@@ -1,0 +1,46 @@
+[
+  {
+    "id": "audio-preparation-start",
+    "title": "Keep one bank across repeated sound requests",
+    "tags": [
+      "unlock",
+      "cancel",
+      "Ton einschalten",
+      "Audiofreigabe",
+      "Abbruch",
+      "doppelte Sounds",
+      "retry"
+    ],
+    "modules": [
+      "audio-preparation",
+      "audio",
+      "synthesis"
+    ],
+    "when": "A gallery creates a new context or overwrites a bank whenever a visitor taps the door button named door.",
+    "do": "Construct AudioStartup once. Launch from the click and play after the shared promise resolves. Call reset when leaving the gallery.",
+    "code": "import {AudioStartup, registerSounds} from 'saltkit-webgl/audio-preparation'\nconst start = new AudioStartup({bytes:262144})\ndoor.onclick = async () => {\n  const mixer = await start.start(m => registerSounds(m, {knock:{kind:'contact', material:'wood'}}))\n  mixer.play('knock')\n}",
+    "tradeoff": "Handle rejection in the application. An interrupted attempt rejects with AbortError. A resolved start reuses the mix and does not unpause a shared context.",
+    "verify": "Click twice. Expect a single asset in start.mixer.report(). After reset expect start.mixer to be null."
+  },
+  {
+    "id": "audio-preparation-pcm",
+    "title": "Prepare PCM before the first activation",
+    "tags": [
+      "PCM",
+      "Float32",
+      "RAM",
+      "Audio vorberechnen",
+      "Klangbank",
+      "AudioBuffer"
+    ],
+    "modules": [
+      "audio-preparation",
+      "synthesis"
+    ],
+    "when": "Small cues are cheap to store but expensive to synthesize on the play button. A Mixer named mixer is unlocked later.",
+    "do": "Keep renderSound results until activation and install them once with pcmBuffer. Drop references to the original arrays after copying.",
+    "code": "import {pcmBuffer, registerSounds} from 'saltkit-webgl/audio-preparation'\nimport {renderSound} from 'saltkit-webgl/synthesis'\nconst tap = renderSound({kind:'contact', material:'glass', sampleRate:16000})\nfunction install(mixer) {\n  registerSounds(mixer, {tap}, {render:pcmBuffer})\n}",
+    "tradeoff": "Input and native copies both occupy memory during the handoff. Large beds are better prepared in slices or streamed.",
+    "verify": "Check tap.bytes against the change in mixer.report().used. Existing keys must survive a failed bank installation."
+  }
+]

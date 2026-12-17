@@ -1,0 +1,27 @@
+[
+  {
+    "id": "life-street-trees",
+    "title": "Plant shaded broadleaf trees by cell",
+    "tags": [
+      "Bäume",
+      "Allee",
+      "Laub",
+      "Blattschatten",
+      "wind",
+      "canopy",
+      "street trees",
+      "grove",
+      "cutout"
+    ],
+    "modules": [
+      "street-trees",
+      "lighting",
+      "sun"
+    ],
+    "when": "A park or courtyard needs individual tree silhouettes and moving shadows with few draws. A Stage and Lighting are ready.",
+    "do": "Batch nearby trees. Each tuple gives X, Z, total height, species 0 to 2 and radius in metres. Use lean for fewer branches and smaller atlases.",
+    "code": "import {plantTrees} from 'saltkit-webgl/street-trees'\nconst trees = stage.own(plantTrees({root:stage.scene, lighting, lean:true,\n  trees:[[1,1,8,1,1.5], [6,1,7,0,2.6]]}))\nstage.use(() => trees.update(stage.time))",
+    "tradeoff": "Two visible draws per occupied cell plus one leaf shadow proxy with SunCache. Build detailed trees during loading.",
+    "verify": "Inspect trees.cells and compare the leaf silhouette to its shadow. After disposal no generated mesh should remain."
+  }
+]

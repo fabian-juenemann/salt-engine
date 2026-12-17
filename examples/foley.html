@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#10151b">
+  <title>Hörraum · Geräusche, Musik und Raumklang</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./foley.css">
+</head>
+<body>
+  <svg class="symbols" aria-hidden="true" focusable="false">
+    <symbol id="i-note" viewBox="0 0 24 24"><path d="M8 16V6l13-3v12M8 10l13-3"/><ellipse cx="5" cy="17.5" rx="3" ry="2.5"/><ellipse cx="18" cy="15.5" rx="3" ry="2.5"/></symbol>
+    <symbol id="i-back" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-audio" viewBox="0 0 24 24"><path d="M2 9v6m4-9v12m4-16v20m4-16v12m4-14v16m4-11v6"/></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M7 4 20 12 7 20Z" fill="currentColor"/></symbol>
+    <symbol id="i-pause" viewBox="0 0 24 24"><path d="M7 5h3v14H7zm7 0h3v14h-3z" fill="currentColor"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><path d="M6 6h12v12H6z" fill="currentColor"/></symbol>
+    <symbol id="i-seek" viewBox="0 0 24 24"><path d="M5 5v14M19 5 8 12l11 7z"/></symbol>
+    <symbol id="i-loop" viewBox="0 0 24 24"><path d="M3 11V9a3 3 0 0 1 3-3h14m-3-3 3 3-3 3m4 4v2a3 3 0 0 1-3 3H4m3-3-3 3 3 3"/></symbol>
+    <symbol id="i-volume" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm12-1q4 4 0 8m3-11q7 7 0 14"/></symbol>
+    <symbol id="i-mute" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zm13 1 5 5m0-5-5 5"/></symbol>
+    <symbol id="i-file" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></symbol>
+    <symbol id="i-code" viewBox="0 0 24 24"><path d="M9 3H8q-2 0-2 2v4q0 3-3 3 3 0 3 3v4q0 2 2 2h1m6-18h1q2 0 2 2v4q0 3 3 3-3 0-3 3v4q0 2-2 2h-1"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></symbol>
+    <symbol id="i-undo" viewBox="0 0 24 24"><path d="M3 10h11a5 5 0 1 1 0 10h-3M8 5l-5 5 5 5"/></symbol>
+    <symbol id="i-reset" viewBox="0 0 24 24"><path d="M3 5v6h6M3 11a9 9 0 1 1 2 7"/></symbol>
+    <symbol id="i-remove" viewBox="0 0 24 24"><path d="M3 6h18M9 3h6M6 6l1 15h10l1-15m-8 4v7m4-7v7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16V4a1 1 0 0 1 1-1h10"/></symbol>
+    <symbol id="i-go" viewBox="0 0 24 24"><path d="M6 18 18 6M7 6h11v11"/></symbol>
+  </svg>
+
+  <header>
+    <div class="brand">
+      <a href="../#szenen" aria-label="Zurück zu allen Szenen" title="Alle Szenen"><svg><use href="#i-back"/></svg></a>
+      <svg class="mark"><use href="#i-audio"/></svg><strong>Hörraum</strong>
+    </div>
+    <nav id="scenes" aria-label="Klangszene">
+      <button data-mode="rain" aria-pressed="true">Stadt</button>
+      <button data-mode="wood" aria-pressed="false">Wald</button>
+      <button data-mode="sea" aria-pressed="false">Küste</button>
+      <button data-mode="concert" id="concert" aria-pressed="false" title="Musik in echten Räumen hören" hidden><svg><use href="#i-note"/></svg>Konzert</button>
+      <button data-mode="new" aria-pressed="false"><svg><use href="#i-plus"/></svg>Eigene Szene</button>
+    </nav>
+    <div class="export">
+      <button id="script" class="inHall" title="Aufruf für die Engine"><svg><use href="#i-code"/></svg>Code</button>
+      <button id="permalink" class="inHall" title="Link zum Konzert kopieren"><svg><use href="#i-copy"/></svg>Link</button>
+      <button id="json" title="Als KI-Vorlage öffnen" disabled><svg><use href="#i-code"/></svg>JSON</button>
+      <button id="wav" title="Als Stereo-WAV speichern" disabled><svg><use href="#i-file"/></svg>WAV</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="mix" aria-label="Mischpult">
+      <div id="hero">
+        <canvas id="view" aria-label="Stereobühne mit Lautstärkeverlauf" role="button" tabindex="0" aria-keyshortcuts="Space Enter"></canvas>
+        <div class="heading">
+          <h1 id="title">Regenfahrt</h1>
+          <p id="subtitle">Von der nassen Straße ins Cockpit.</p>
+        </div>
+      </div>
+      <div id="transport">
+        <button id="play" class="round" disabled aria-label="Szene abspielen" title="Abspielen · Leertaste"><svg><use href="#i-play"/></svg></button>
+        <button id="rewind" aria-label="Zum Anfang" title="Zum Anfang"><svg><use href="#i-seek"/></svg></button>
+        <button id="repeat" aria-label="Wiederholen" aria-pressed="false" title="Wiederholen"><svg><use href="#i-loop"/></svg></button>
+        <time id="clock">00:00,0</time><small class="duration">/ 00:12</small>
+        <div id="vu" aria-label="Pegel links und rechts">
+          <span>L</span><i><b id="vuL"></b></i>
+          <span>R</span><i><b id="vuR"></b></i>
+        </div>
+        <button id="mute" title="Stummschalten" aria-label="Stummschalten" aria-pressed="false"><svg><use href="#i-volume"/></svg></button>
+        <input id="master" type="range" min="0" max="100" step="1" value="65" aria-label="Abhörlautstärke" title="Abhörlautstärke">
+        <button id="shelf" class="primary" aria-controls="library" aria-expanded="false"><svg><use href="#i-plus"/></svg>Ton</button>
+      </div>
+      <section id="concertDesk" class="inHall" aria-label="Konzert mischen">
+        <input id="musicSeek" type="range" min="0" step=".01" value="0" aria-label="Position im Musikstück">
+        <div class="roomHead">
+          <h2>Raumklang</h2>
+          <button id="gong" title="Einen tiefen Gong anschlagen und den Raum ausklingen lassen"><svg><use href="#i-audio"/></svg>Gong</button>
+          <button id="compare" aria-pressed="false" title="Eine Musikpassage nacheinander ohne Hall und in mehreren echten Räumen hören"><svg><use href="#i-play"/></svg>Rundgang</button>
+          <a id="impulseLink" target="_blank" rel="noreferrer"><span></span><svg><use href="#i-go"/></svg></a>
+        </div>
+        <div id="rooms" role="group" aria-label="Gemessene Impulsantwort wählen"></div>
+        <div id="spatial">
+          <div id="orbit" role="slider" tabindex="0" aria-label="Richtung der Musik" aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <circle cx="60" cy="60" r="52" stroke-dasharray="2 4"/><circle cx="60" cy="60" r="35" stroke-dasharray="1 3"/>
+              <path d="M8 60h33m38 0h33M60 8v33m0 38v33" opacity=".5"/>
+              <path class="head" d="M49 61q0-12 8-12l3-4 3 4q8 0 8 12a11 11 0 1 1-22 0M45 59v5m30-5v5"/>
+              <g id="beacon"><path d="M60 39 48 11Q60 7 72 11Z" fill="currentColor" opacity=".14"/><path d="M48 11q12-4 24 0"/><circle cx="60" cy="10" r="5" fill="currentColor"/></g>
+            </svg>
+          </div>
+          <div class="acoustics">
+            <div class="orientation">
+              <output id="angle"></output>
+              <button id="front" aria-label="Bühne wieder vorne ausrichten" title="Bühne wieder vorne ausrichten"><svg><use href="#i-reset"/></svg></button>
+              <button id="spin" aria-pressed="false" title="Musik um mich bewegen"><svg><use href="#i-loop"/></svg>Kreisen</button>
+            </div>
+            <div class="mixSliders">
+              <label>Hall <output for="reverb" id="amount"></output><input id="reverb" type="range" min="0" max="100" step="1" value="70"></label>
+              <label>Abstand <output for="distance" id="meters"></output><input id="distance" type="range" min="1" max="9" step=".1" value="2"></label>
+              <label>Höhe <output for="height" id="altitude"></output><input id="height" type="range" min="-2" max="6" step=".1" value=".4"></label>
+            </div>
+          </div>
+        </div>
+      </section>
+      <section id="score" aria-label="Zeitachse">
+        <div class="ruler">
+          <div class="trackTools">
+            <span id="count"></span>
+            <button id="undo" aria-label="Rückgängig" title="Rückgängig · Strg+Z" disabled><svg><use href="#i-undo"/></svg></button>
+            <button id="reset" aria-label="Ausgangszustand" title="Szene zurücksetzen"><svg><use href="#i-reset"/></svg></button>
+          </div>
+          <div class="scale">
+            <div class="ticks" aria-hidden="true"><span>0</span><span>2</span><span>4</span><span>6</span><span>8</span><span>10</span><span>12 s</span></div>
+            <input id="seek" type="range" min="0" max="12" step=".01" value="0" aria-label="Abspielposition in Sekunden">
+          </div>
+        </div>
+        <div id="tracks"></div>
+        <div class="rail" aria-hidden="true"><div id="cursor"></div></div>
+        <button id="empty" hidden><svg><use href="#i-plus"/></svg>Erste Aufnahme wählen</button>
+      </section>
+      <div id="strip">
+        <div class="current">
+          <strong id="trackTitle">Keine Spur</strong>
+          <button id="hear" aria-label="Aufnahme vorhören" title="Original vorhören"><svg><use href="#i-play"/></svg></button>
+          <button id="loop" aria-label="Aufnahme wiederholen" aria-pressed="false" title="Aufnahme in der Spur wiederholen"><svg><use href="#i-loop"/></svg></button>
+          <button id="duplicate" aria-label="Spur duplizieren" title="Spur duplizieren"><svg><use href="#i-copy"/></svg></button>
+          <button id="remove" aria-label="Spur löschen" title="Spur löschen"><svg><use href="#i-remove"/></svg></button>
+        </div>
+        <fieldset id="settings">
+          <label>Pegel <output for="gain" id="gainVal"></output><input id="gain" type="range" min="0" max="150" value="80" step="1"></label>
+          <label>Von <output for="pan" id="panVal"></output><input id="pan" aria-label="Stereo am Anfang" type="range" min="-100" max="100" value="0" step="1"></label>
+          <label>Nach <output for="to" id="toVal"></output><input id="to" aria-label="Stereo am Ende" type="range" min="-100" max="100" value="0" step="1"></label>
+          <label class="seconds">Start <span><input id="time" aria-label="Start in Sekunden" type="number" step=".01" min="0" max="11.95" value="0"> s</span></label>
+          <label class="seconds">Länge <span><input id="duration" aria-label="Länge in Sekunden" type="number" step=".01" min=".05" max="12" value="1"> s</span></label>
+        </fieldset>
+        <p id="blank" hidden>Über die Bibliothek setzt du Klänge an die Abspielposition.</p>
+      </div>
+      <footer>
+        <span id="status" role="status">Bibliothek wird geöffnet …</span>
+        <span class="cost"><output id="usage"></output><i><b id="budget"></b></i></span>
+      </footer>
+    </section>
+    <button id="veil" aria-label="Bibliothek schließen" hidden></button>
+    <aside id="library" aria-labelledby="libTitle">
+      <div class="libHead">
+        <div><h2 id="libTitle">Bibliothek</h2><output id="found" aria-live="polite"></output><button id="hide" aria-label="Bibliothek schließen"><svg><use href="#i-close"/></svg></button></div>
+        <p id="programHint" class="inHall">Bewege die Bühne im Kreis um dich. Mit Kopfhörern hörst du auch, was hinter dir passiert.</p>
+        <label class="search"><svg><use href="#i-search"/></svg><input id="query" type="search" aria-label="Aufnahmen durchsuchen" placeholder="Regen, Schritte, Motor …" autocomplete="off"></label>
+        <div class="filters">
+          <select id="category" aria-label="Kategorie"><option value="">Alle Kategorien</option></select>
+          <button id="loops" aria-pressed="false" aria-label="Nur Schleifen anzeigen"><svg><use href="#i-loop"/></svg>Loops</button>
+        </div>
+      </div>
+      <div id="program" class="inHall" role="group" aria-label="Musikauswahl"></div>
+      <div id="results" role="list" aria-label="Aufnahmen"></div>
+      <section class="info inHall" aria-label="Details zur Musik">
+        <h3 id="musicTitle"></h3>
+        <p id="musicDetails"></p>
+        <div class="credit"><a id="musicLink" rel="noreferrer" target="_blank"><span></span><svg><use href="#i-go"/></svg></a><span id="musicLicense"></span></div>
+        <p class="streamNote">Musik als Stream. Zeiten im Raumwähler zeigen die Länge der Impulsantworten.</p>
+        <p class="streamNote"><a href="./CREDITS.txt" target="_blank" rel="noreferrer">Foto von Dario Barresi · Groote Kerk ↗</a></p>
+      </section>
+      <section class="info" aria-label="Details zur Aufnahme">
+        <h3 id="recording"></h3>
+        <span id="technical"></span>
+        <div class="credit"><a id="source" rel="noreferrer" target="_blank"><span id="author"></span><svg><use href="#i-go"/></svg></a><span id="license"></span></div>
+        <div class="listenAdd">
+          <button id="listen" disabled><svg><use href="#i-play"/></svg><span>Vorhören</span></button>
+          <button id="add" class="primary" disabled><svg><use href="#i-plus"/></svg>Einfügen</button>
+        </div>
+        <p id="libStatus" role="status"></p>
+      </section>
+    </aside>
+  </main>
+
+  <dialog id="share" aria-labelledby="shareTitle">
+    <div class="shareHead"><h2 id="shareTitle">Klangszene für die KI</h2><button id="done" aria-label="Schließen"><svg><use href="#i-close"/></svg></button></div>
+    <div class="shareModes">
+      <button id="standalone" aria-pressed="true">Partitur</button>
+      <button id="snippet" aria-pressed="false">Für eine Szene</button>
+      <button id="incoming" aria-pressed="false">Einlesen</button>
+    </div>
+    <label id="codeInfo" for="code"></label>
+    <textarea id="code" maxlength="49153" readonly spellcheck="false"></textarea>
+    <div class="copyBar"><span id="copyStatus" role="status"></span><button id="apply" class="primary" hidden>Übernehmen</button><button id="save"><svg><use href="#i-file"/></svg>Speichern</button><button id="copy" class="primary"><svg><use href="#i-copy"/></svg>Kopieren</button></div>
+  </dialog>
+  <noscript>Diese Klanglandschaft benötigt JavaScript.</noscript>
+  <script type="module" src="./foley.js"></script>
+</body>
+</html>

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "weather-chain-flux",
+    "title": "Drive rain chains and grouped spray from real runoff",
+    "tags": [
+      "Regenkette",
+      "Abfluss",
+      "Tropfen",
+      "Wasserkaskade",
+      "rain chain",
+      "droplet seeds",
+      "runoff"
+    ],
+    "modules": [
+      "rain-chain"
+    ],
+    "when": "Several outlets form a vertical cascade. Water level and discharge already come from a simulation.",
+    "do": "Use one shared cylinder template. Feed normalized flow and the receiving height each step. For spray, a grouped dropGeometry puts the branch ID into the fourth attribute component.",
+    "code": "import {RainChain} from 'saltkit-webgl/rain-chain'\nconst thread = new RainChain(light,{origin:[0,3,0],links:8,spacing:0.27,gap:0.14})\nscene.add(thread.mesh)\nfunction tick(dt,discharge,level) { thread.update(dt,discharge,level) }",
+    "tradeoff": "Vertex work scales with links and tessellation. Keep the final outlet above its receiving level. The stream is visual and consumes no simulated water.",
+    "verify": "Compare the same discharge curve at two time steps. Inspect the smoothed thread.flow.x, landing height, draw calls and dry-state visibility. Call thread.dispose() on removal."
+  }
+]

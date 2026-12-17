@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141518"><title>Atmosphäre · Salt Engine</title>
+  <link rel="stylesheet" href="../style.css"><link rel="stylesheet" href="./fx.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Salt Engine, zurück zum Labor"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span></a>
+    <a href="../" id="back">← Techniklabor</a>
+    <button id="fps" aria-expanded="false" title="Messwerte anzeigen"><i></i><span id="rate">GPU</span></button>
+    <button id="full" aria-label="Vollbild" title="Vollbild"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+  </header>
+  <main>
+    <canvas id="view" aria-label="Kamera drehen und zoomen"></canvas>
+    <output id="data" hidden></output>
+    <div id="state" role="status">Die Halle wird vorbereitet …</div>
+    <div id="position">
+      <span id="guide" aria-hidden="true">Tippen zum Lenken · Ziehen zum Drehen</span>
+      <button id="burst" class="go" title="Feuervogel rufen. Tippe ins Bild, um seinen Flug zu lenken.">Feuervogel</button>
+      <button id="move" aria-pressed="false">Kamerafahrt</button>
+      <button id="slow" aria-pressed="false">Zeitlupe</button>
+      <button id="freeze" aria-pressed="false" title="Effekte anhalten und Kamera frei bewegen">Stillstand</button>
+      <button id="sound" aria-label="Ton" aria-pressed="false" title="Ton einschalten">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M3 9h4l5-5v16l-5-5H3z"/>
+          <path class="off" d="m16 9 6 6m-6 0 6-6"/>
+          <path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/>
+        </svg>
+      </button>
+      <button id="home" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 11a9 9 0 1 1 1.8 6.4M3 4v7h7"/></svg>
+      </button>
+    </div>
+  </main>
+  <footer>
+    <div class="legend"><b>Atmosphäre</b><span id="help">Tippen zum Lenken · Ziehen zum Drehen · Rad zum Zoomen</span></div>
+    <div id="tools">
+      <button id="fire" aria-pressed="true">Feuer</button>
+      <button id="smoke" aria-pressed="true">Rauch</button>
+      <button id="fog" aria-pressed="true">Nebel</button>
+      <button id="diffuse" aria-pressed="true" title="Diffuse Lichtstreuung im Nebel">Streulicht</button>
+      <button id="rays" aria-pressed="true" title="Gerichtete Lichtstreuung im Nebel">Lichtstrahlen</button>
+      <button id="glass" aria-pressed="false">Farbglas</button>
+      <button id="spot" aria-pressed="false" title="Spotlicht auf Flächen und im Nebel">Spot</button>
+      <button id="sparks" aria-pressed="true">Funken</button>
+      <button id="motes" aria-pressed="true">Staub</button>
+      <button id="bloom" aria-pressed="true">Glühen</button>
+      <button id="focus" aria-pressed="false">Fokusfahrt</button>
+      <button id="motion" aria-pressed="false" title="Bewegungsunschärfe der Kamera"><span>Bewegungsunschärfe</span><span>Motion Blur</span></button>
+    </div>
+  </footer>
+  <script type="module" src="./fx.js"></script>
+</body></html>

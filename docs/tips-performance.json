@@ -1,0 +1,308 @@
+[
+  {
+    "id": "performance-travel",
+    "title": "Reduce flicker and shimmer during fast camera travel",
+    "tags": [
+      "Flimmern bei schneller Fahrt",
+      "Flimmernde Kanten",
+      "Bild flimmert beim Fahren",
+      "Straße flackert",
+      "schnell fahre",
+      "Geschwindigkeit",
+      "Kamerafahrt",
+      "Kamerabewegung",
+      "TAA",
+      "Belichtung springt",
+      "Fahrzeug",
+      "fast moving camera",
+      "driving shimmer",
+      "camera judder",
+      "temporal history",
+      "TravelLens",
+      "maxSpeed"
+    ],
+    "modules": [
+      "travel-lens",
+      "lens",
+      "temporal"
+    ],
+    "when": "A WebGL2 camera moves continuously by more than two world units per frame. Thin road markings crawl or exposure keeps restarting, even with steady frame intervals. Use a fresh stage or replace a pass you own.",
+    "do": "Opt into TravelLens as the stage pass. Give maxSpeed a small margin over peak camera motion in world units per second, including any chase rig. Call lens.cut() immediately before drawing a teleport, respawn or deliberate camera cut.",
+    "code": "import {TravelLens} from 'saltkit-webgl/travel-lens'\n\nconst lens = stage.own(new TravelLens(stage.renderer, {\n  maxSpeed:100, autoExposure:true,\n  temporal:{history:0.81, jitter:0.58, compact:true}\n}))\nstage.pass = lens\nfunction onCameraCut() { lens.cut() }",
+    "tradeoff": "The speed hint changes a history reset threshold. It does not cap movement. Temporal buffers cost memory and moving subjects can ghost. For tight budgets try exposure alone. Canvas needs its own rendering path.",
+    "verify": "In docs/travel-lens.md compare the same straight run at 30 Hz with maxSpeed 0 and 100. At 90 units/s each step covers three units. Check the first real cut for stale imagery. Compare lens.bytes and GPU p95. If detail still crawls, inspect mipmaps and LOD changes."
+  },
+  {
+    "id": "performance-mobile",
+    "title": "Improve mobile FPS on a phone with an adaptive pixel budget",
+    "tags": [
+      "mehr FPS auf Handy",
+      "Smartphone Bildrate",
+      "niedrige Framerate auf dem Smartphone",
+      "Handy ruckelt",
+      "phone performance",
+      "faster mobile rendering",
+      "Android",
+      "iPhone",
+      "Touchscreen",
+      "GPU limited"
+    ],
+    "modules": [
+      "capabilities",
+      "runtime"
+    ],
+    "when": "A WebGL2 scene misses its frame target on a phone. Compare the same camera move at two pixel counts first. Use this starting profile when fewer pixels help.",
+    "do": "Opt in to a capability-based starting size. Pass the application canvas and its WebGL2 features. Stage already defaults to uncapped browser callbacks and adaptive resolution. Keep one resolution controller.",
+    "code": "import {chooseProfile} from 'saltkit-webgl/capabilities'\nimport {Stage} from 'saltkit-webgl/runtime'\n\nexport function mobileStage(canvas, caps) {\n  if (!caps.webgl2) return null\n  const {maxPixels, minScale} = chooseProfile(caps)\n  return new Stage({canvas, maxPixels, minScale, fps:0, minFps:30, adaptive:true})\n}",
+    "tradeoff": "The app must handle null with its Canvas path. The smaller buffer trades detail for fill cost. It cannot remove a CPU bottleneck or guarantee 30 FPS.",
+    "verify": "In docs/runtime.md check stage.report() dimensions. Compare the same active route at the same browser zoom. Track worst second and longest frame with device-worst-second. If fewer pixels do little, try device-work-slice."
+  },
+  {
+    "id": "performance-parallel",
+    "title": "Preload textures in parallel with a shared image queue",
+    "tags": [
+      "Texturen parallel vorladen",
+      "Bilder gleichzeitig laden",
+      "mehrere Texturen gleichzeitig laden",
+      "Texturdecoding",
+      "paralleles Laden",
+      "Bilddekodierung",
+      "Worker",
+      "Web Worker",
+      "concurrent texture loading",
+      "parallel image decode",
+      "imagePolicy",
+      "ImageBank"
+    ],
+    "modules": [
+      "image-policy",
+      "image-bank",
+      "device-budget",
+      "scene-stream"
+    ],
+    "when": "Adjacent scenes need several square color maps. The app already owns stage, caps and one DeviceBudget. Run the loader inside a SceneStream factory with its scope.",
+    "do": "Create one bank outside the factory. Start both requests before awaiting either. The opt-in policy checks available capacity as each job starts. Reuse identical views across cuts.",
+    "code": "import {ImageBank} from 'saltkit-webgl/image-bank'\nimport {imagePolicy} from 'saltkit-webgl/image-policy'\n\nconst bank = stage.own(new ImageBank({\n  bytes:budget.limits.textureBytes, ...imagePolicy(budget, caps)\n}))\nasync function loadPair(a, b, scope) {\n  const view = {width:512, signal:scope.signal}\n  const pair = [a,b].map(url => scope.own(bank.acquire(url, view)))\n  return Promise.all(pair.map(lease => lease.ready))\n}",
+    "tradeoff": "The policy allows one to three starts and at most two decoder workers. Pressure can serialize loads. Check budget.canLoad before optional work. These are color maps. Use srgb:false for data and preserve each image aspect.",
+    "verify": "Follow docs/image-policy.md for activity and frame accounting. Compare bank.decodeReport() on a fast and a constrained profile. Cancel a seek and check pool.reserved returns to baseline after settlement. Use device-upload-queue for the later GPU uploads."
+  },
+  {
+    "id": "performance-memory",
+    "title": "Track GPU memory estimates and shared RAM peaks",
+    "tags": [
+      "GPU Speicher",
+      "Grafikspeicher sparen",
+      "VRAM Verbrauch",
+      "Speicherbedarf",
+      "geteilten Arbeitsspeicher",
+      "shared GPU memory",
+      "reduce GPU memory usage",
+      "iGPU",
+      "peak bytes",
+      "DeviceBudget",
+      "Speicherdruck"
+    ],
+    "modules": [
+      "device-budget",
+      "lifetime",
+      "runtime"
+    ],
+    "when": "An integrated GPU shares system RAM. This example assumes a new WebGL Stage with no existing activity or draw handlers, measured capabilities caps and an external ImageBank named bank.",
+    "do": "Opt in to browser CPU pressure hints. Account for the image pool once per draw. Use budget.usage for additional external geometry, audio and scratch bytes. Inspect the scene tree separately outside the measured loop.",
+    "code": "import {DeviceBudget} from 'saltkit-webgl/device-budget'\nimport {memoryOf} from 'saltkit-webgl/lifetime'\n\nconst gl = stage.renderer.getContext()\nconst budget = stage.own(new DeviceBudget(caps, {\n  width:stage.dimensions.x, height:stage.dimensions.y, pressure:true\n}))\nstage.onActivity = live => budget.setActive(live)\nstage.afterDraw = s => {\n  budget.usage({texture:bank.pool.used + bank.pool.reserved})\n  budget.frame(s, gl)\n}\nconst inspect = () => ({budget:budget.report(), tree:memoryOf(stage.scene)})",
+    "tradeoff": "The estimates can overlap. Do not sum tree bytes and pool totals. Driver residency and OS utilization are unobserved. CPU pressure may be null. Chain any existing handlers.",
+    "verify": "Use docs/device-budget.md. Call inspect before a cut, during overlap and after release. Compare peakBytes, overBytes and limits.freeBytes. Reduce map sizes with assets-map-size before retrying a refused load."
+  },
+  {
+    "id": "performance-scene-switch",
+    "title": "Avoid stutter when switching scenes by preparing the next shot early",
+    "tags": [
+      "Ruckler beim Szenenwechsel",
+      "Szenen vorladen",
+      "Szenenwechsel ruckelt",
+      "Weltenwechsel",
+      "Ladepause",
+      "Kameraschnitt",
+      "Szene wechselt",
+      "scene transition stutter",
+      "hitch on scene change",
+      "prefetch",
+      "leadMS",
+      "SceneStream"
+    ],
+    "modules": [
+      "scene-stream",
+      "device-transfer"
+    ],
+    "when": "A directed transition stalls at the first visible frame. The owner has a SceneStream whose factory loads, builds and warms the next scene. The next key, memory headroom and playback clock are known.",
+    "do": "Ask for the lead time in milliseconds while playing forward. Start one request for the destination when it fits. Activate only at the intended cut and only when ready.",
+    "code": "function prepareNext(stream, next, remainingMS, fits, onFailure) {\n  if (next == null || !fits || stream.key === next || stream.pending === next) return\n  if (remainingMS <= stream.leadMS(1300, 10000)) {\n    stream.prepare(next).catch(onFailure)\n  }\n}\nfunction atCut(stream, next) {\n  return stream.activate(next)\n}",
+    "tradeoff": "Lead time learns from completed loads. An unusually heavy destination may still miss the cut. Handle false by keeping the current view and coordinating audio. Cancel obsolete seeks. Stop scheduling a failed key until the app chooses to retry.",
+    "verify": "Use docs/scene-stream.md. Test cold playback, a slow load and a jump across chapters. Confirm that atCut returns false before preparation completes, the old view stays live and the next lease survives the switch."
+  },
+  {
+    "id": "performance-shadows",
+    "title": "Warm the destination shadow shaders before the first lit frame",
+    "tags": [
+      "Shaderkompilierung",
+      "erster Schatten",
+      "Schatten vorwärmen",
+      "Schattenruckler",
+      "shader warmup",
+      "shadow shader compilation",
+      "first shadow",
+      "warmDevice",
+      "erste Schatten ruckeln"
+    ],
+    "modules": [
+      "device-transfer",
+      "device-budget"
+    ],
+    "when": "The incoming Three.js scene uses a shadow-casting light. Its final camera, materials, lights, renderer, DeviceBudget and cancellation signal are available.",
+    "do": "In the chapter loader opt into the destination shadow variant for compilation. Pass the actual incoming camera and scene. Let the app enable shadows for the visible shot.",
+    "code": "import {warmDevice} from 'saltkit-webgl/device-transfer'\n\nconst work = await warmDevice(stage, incoming, budget, {\n  scene:incoming, camera, shadows:true, signal, budgetMs:0.75\n})\nsignal.throwIfAborted()\nconsole.log(work.slices, work.peakMs, work.bytes)",
+    "tradeoff": "This warms one producer and resolves after submission. Shadow textures, vertex buffers or deferred driver work may still cost time on first draw. Match the destination render target if it differs from the active pass.",
+    "verify": "See docs/device-transfer.md. Compare the cold first shadowed angle and new shader programs against the same shot without warmup. Check that the visible scene kept its original shadow state during preparation."
+  },
+  {
+    "id": "performance-compose",
+    "title": "Build a custom interactive browser experience from scratch with a Canvas fallback",
+    "tags": [
+      "eigene Experience",
+      "eigenes Erlebnis erstellen",
+      "freie JS Komposition",
+      "Spiel selbst bauen",
+      "ohne Vorlage",
+      "ohne Template",
+      "eigene Welt",
+      "eigene Idee umsetzen",
+      "Echtzeit",
+      "alle Geräte",
+      "kein WebGL",
+      "ohne GPU",
+      "Ausweichpfad",
+      "WebGL fehlt",
+      "browser game",
+      "custom JavaScript",
+      "no kit",
+      "createPortableStage",
+      "audio input"
+    ],
+    "modules": [
+      "fallback",
+      "runtime",
+      "asset-recipe",
+      "score"
+    ],
+    "when": "Build a custom browser instrument or visual interaction outside the four JSON kits. The app supplies a fresh, CSS-sized canvas and the installed SDK. No media catalog is required.",
+    "do": "Save this module as iris.js and bundle it for the browser. Pass the canvas and its enclosing button to mount. A click, tap or key press brightens the lamp, adds spin and plays three notes. Call the returned cleanup function when leaving.",
+    "code": "import {HemisphereLight, PointLight} from 'three'\nimport {createPortableStage} from 'saltkit-webgl/fallback'\nimport {makeAsset} from 'saltkit-webgl/asset-recipe'\nimport {Score} from 'saltkit-webgl/score'\n\nexport function mount(canvas, trigger = canvas) {\n  const {stage, backend, caps} = createPortableStage({canvas, fps:0, minFps:30, offscreen:true})\n  const n = backend === 'canvas' ? 6 : 12\n  const iris = stage.own(makeAsset({parts:[{\n    repeat:{count:n, turn:[0,0,360/n]},\n    parts:[{shape:'box', size:[0.13,0.68,0.09], at:[0,0.53,0], material:'#27aaa5'}]\n  }]}))\n  const lamp = new PointLight(0xffbf73, 1, 4)\n  lamp.position.set(0.45,0.3,1)\n  stage.scene.add(iris.root, lamp, new HemisphereLight(0xc9f0ff, 0x714621, 1.4))\n  stage.camera.position.z = 3\n  const score = stage.own(new Score([{gain:0.3,\n    synth:{kind:'cue', notes:[60,67,74], voice:'bell'}}], {duration:2}))\n  let audio, energy = 0, active = false\n  stage.continuous = !caps.reduceMotion\n  stage.onActivity = live => {\n    active = live\n    if (!live) score.pause()\n  }\n  async function strike() {\n    if (!active) return\n    energy = 1\n    stage.request()\n    if (!globalThis.AudioContext) return\n    try {\n      audio ??= new AudioContext()\n      await audio.resume()\n      if (active && audio.state === 'running') score.play(audio)\n    } catch (error) { console.warn('Audio unavailable', error) }\n  }\n  trigger.addEventListener('click', strike)\n  stage.start(dt => {\n    energy *= Math.exp(-3*dt)\n    lamp.intensity = 1 + 6*energy\n    if (stage.continuous) iris.root.rotation.z += dt*(0.14 + 3*energy)\n    else if (energy > 0.001) stage.request()\n  })\n  return () => {\n    trigger.removeEventListener('click', strike)\n    stage.dispose()\n    audio?.close()\n  }\n}",
+    "tradeoff": "The portable stage chooses WebGL2 or a smaller Canvas renderer. Canvas supports a subset of materials and lighting. It needs a functioning 2D context. Audio requires browser support and permission. Offer text if neither rendering path works.",
+    "verify": "See LLMS.md and docs/fallback.md. Test auto and canvas mode on separate fresh canvases. Inspect stage.report(), try a tap and the Enter key, then check cleanup. Block audio and enable reduced motion. The flash should still work, then drawing should stop."
+  },
+  {
+    "id": "performance-discovery",
+    "title": "Discover performance settings, automatic defaults and opt-in optimizations",
+    "tags": [
+      "Optimierungen automatisch aktiv",
+      "Welche Optimierungen kennt die Engine",
+      "automatische Optimierungen",
+      "Tricks der Engine",
+      "Performance Tricks",
+      "alle Verbesserungen",
+      "alle Spiele",
+      "selbst einstellen",
+      "standardmäßig aktiv",
+      "Freischalten",
+      "Einsteiger",
+      "Wissensabdeckung",
+      "Rezepte auflisten",
+      "Liste aller Tricks",
+      "Leitfaden",
+      "automatic optimizations",
+      "optimisations",
+      "all recipes",
+      "enabled by default",
+      "feature coverage",
+      "opt in",
+      "discover settings",
+      "What needs to be enabled"
+    ],
+    "modules": [
+      "knowledge",
+      "runtime",
+      "performance-advice"
+    ],
+    "when": "You are new to Salt or need to find which optimizations carry across projects. Run this in Node with a connected MCP client m from tools/salt-client.mjs. Browser settings depend on the chosen player.",
+    "do": "WebGL Stage defaults to uncapped browser callbacks, adaptive resolution toward 30 FPS and pausing hidden tabs. Opt in to pressure hints, shared image loading, TravelLens or a Canvas fallback. Look up optional world modules by exact key before importing. Choose real cut points, shadow casters, map sizes and LODs per scene.",
+    "code": "async function inventory(m) {\n  const overview = await m.call('salt_guide', {})\n  async function list(kind) {\n    const rows = []\n    let offset = 0\n    while (offset != null) {\n      const page = await m.call('salt_guide', {kind, offset, limit:50})\n      rows.push(...page.hits)\n      offset = page.next\n    }\n    return rows\n  }\n  return {recipes:await list('tips'), modules:await list('modules'),\n    groups:overview.groups, coverage:overview.coverage,\n    missing:overview.withoutTips, pending:overview.pending ?? []}\n}\nconst topics = await inventory(m)\nconst start = await m.call('salt_guide', {id:'first-frame'})\nconsole.log(topics.recipes.length, topics.missing, topics.pending, start.file)\nfor (const id of ['cloud-layer','open-water']) {\n  if (!topics.modules.some(row => row.key === id)) continue\n  const mod = await m.call('salt_guide', {id})\n  console.log(mod.path, mod.runtime, mod.peers, mod.tips)\n}",
+    "tradeoff": "The inventory lists available recipe IDs, titles and modules. A listed technique still needs matching code in the player. A model sees only the pages it reads. Complete module coverage cannot prove that every possible optimization is documented or active.",
+    "verify": "Compare unique recipe and module counts with the overview from salt_guide. Read docs/first-frame.md or salt://guide/first-frame. Select one ID for code and checks, inspect the installed module types, then compare matching runs with salt_diagnose."
+  },
+  {
+    "id": "performance-cinematic-lens",
+    "title": "Add HDR bloom, grading, vignette and sun glare to a standard Three.js Stage",
+    "tags": [
+      "LensPass",
+      "LensGlare",
+      "bloom",
+      "vignette",
+      "grading",
+      "postprocessing",
+      "post-processing",
+      "glare",
+      "TAA",
+      "Three.js",
+      "MeshStandardMaterial",
+      "localClippingEnabled",
+      "Farbkorrektur",
+      "Blendung",
+      "Nachbearbeitung",
+      "Kino Look"
+    ],
+    "modules": [
+      "runtime",
+      "lens",
+      "glare"
+    ],
+    "when": "A custom Three.js WebGL2 scene using MeshStandardMaterial, shadow maps or localClippingEnabled wants HDR bloom, subtle filmic grading, vignette or depth-occluded sun glare without rewriting materials.",
+    "do": "Leave Stage on its default linear:false so LensPass applies ACESFilmicToneMapping exactly once on final screen output. Assign stage.pass = lens, optionally attach LensGlare, warm both targets concurrently, and let Stage own resize and disposal.",
+    "code": "import { Vector3 } from 'three'\nimport { Stage } from 'saltkit-webgl/runtime'\nimport { LensPass } from 'saltkit-webgl/lens'\nimport { LensGlare } from 'saltkit-webgl/glare'\n\nconst stage = new Stage({ canvas, antialias: false, adaptive: true, minFps: 30, maxPixels: 2073600, measure: true })\nconst lens = stage.own(new LensPass(stage.renderer, {\n  hdr: true, packed: true, bloom: 0.18, threshold: 0.92,\n  contrast: 1.05, saturation: 1.04, warmth: 0.04, vignette: 0.18,\n  temporal: { history: 0.9, jitter: 1, compact: true }\n}))\nstage.pass = lens\nconst glare = stage.own(new LensGlare({ maxLights: 2 }).attach(lens))\nconst sun = { direction: new Vector3(0.4, 0.5, 0.7).normalize(), color: 0xffe4be, intensity: 4 }\nawait Promise.all([stage.warmup(), lens.warmup(stage)])\nstage.start(dt => {\n  glare.update(stage.camera, [sun], dt)\n})",
+    "tradeoff": "LensPass allocates an offscreen linear HDR buffer and depth texture (about 16 MiB at 1080p, or 40 MiB with compact TAA). Set temporal:false on tight GPU budgets or track moving foreground meshes with ObjectMotion to avoid trails. Call lens.cut() and glare.cut() before hard camera cuts.",
+    "verify": "Check stage.report() GPU p95 at 1920x1080, confirm highlights glow without double-tonemapped clipping, resize the window and call stage.dispose() to verify zero leaked targets."
+  },
+  {
+    "id": "performance-narrative-player",
+    "title": "Wire Stage, Director and Mixer for a voiced interactive story with captions and music ducking",
+    "tags": [
+      "Director",
+      "CameraTrack",
+      "Mixer",
+      "Untertitel",
+      "captions",
+      "subtitles",
+      "duck music",
+      "Musik absenken",
+      "interactive story",
+      "Erzählung",
+      "Wartepunkt",
+      "gate",
+      "seek",
+      "pause",
+      "mute",
+      "restart",
+      "voice",
+      "Stimme"
+    ],
+    "modules": [
+      "runtime",
+      "director",
+      "audio"
+    ],
+    "when": "A custom browser piece combines timed camera shots, spoken dialogue, live captions, background music that ducks automatically under voice, interactive choice gates, pause, mute, restart and fast seek for testing late scenes.",
+    "do": "Share one Mixer across music streams and speech buffers. Pass camera and mixer into Director so speech:true cues duck music automatically, onCaption updates subtitles, gates pause until release() (with optional hintAfter/onHint and autoAfter idle timeout), and state:true cues replay cleanly on seek().",
+    "code": "import { Stage } from 'saltkit-webgl/runtime'\nimport { Director, CameraTrack } from 'saltkit-webgl/director'\nimport { Mixer } from 'saltkit-webgl/audio'\n\nconst stage = new Stage({ canvas, measure: true })\nconst audio = stage.own(new Mixer({ volume: 0.85, duck: 0.28 }).arm())\naudio.stream('bed', './audio/music.mp3')\nawait audio.load('intro', './audio/intro.mp3')\nconst track = new CameraTrack([\n  { at: 0, eye: [0, 2.2, 9], look: [0, 1.2, 0], fov: 42, curve: 'paced' },\n  { at: 4, eye: [2.5, 1.8, 5.5], look: [0, 1.2, 0], fov: 38 }\n])\nconst film = stage.own(new Director({\n  act1: {\n    duration: 5, camera: track,\n    cues: [\n      { at: 0.4, duration: 2.8, sound: 'intro', options: { speech: true } },\n      { at: 1.5, state: true, fire() { beacon.visible = true } }\n    ],\n    captions: [{ at: 0.4, end: 3.2, text: 'Spoken line synced with ducking.' }],\n    gates: [{ at: 3.5, id: 'prompt', hintAfter: 5, onHint: () => showHint(), autoAfter: 14, choices: { go: null } }]\n  }\n}, { camera: stage.camera, mixer: audio, onCaption: text => { captionEl.textContent = text } }))\nwindow.__saltDirector = film\nstage.onActivity = live => { film.pause(!live) }\nstage.start(dt => { film.advance(dt); audio.update(stage.camera) })\n// On user start gesture: audio.crossfade('bed', 0.6); film.play('act1')\n// On user action: film.release('prompt', 'go')  |  Jump while testing: film.seek(3.5)",
+    "tradeoff": "One-shot cue.fire callbacks are skipped during seek() (with a console warning); mark persistent state cues with { state: true } or drive continuous state from clip.enter() / clip.sample(t).",
+    "verify": "Test start click, voice ducking under music, pause/resume (Space), mute (M), restart (R), gate release and film.seek() to the final act without replaying from zero."
+  }
+]

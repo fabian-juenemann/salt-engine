@@ -1,0 +1,24 @@
+[
+  {
+    "id": "assets-preview-isolate",
+    "title": "Change one occurrence without expanding an entire batch",
+    "tags": [
+      "recipe",
+      "instance",
+      "Wiederholung",
+      "Bauteil",
+      "einzelne Kopie",
+      "editing",
+      "GLB"
+    ],
+    "modules": [
+      "recipe-preview",
+      "asset-recipe"
+    ],
+    "when": "A user picks the fourth slat of an instanced fence. The rest should keep their shared material and transforms.",
+    "do": "Get the authored row from the ray hit, split just its repeat ancestry, and validate the new version before replacing the old one.",
+    "code": "import {isolatePart} from 'saltkit-webgl/recipe-preview'\nconst row = current.row(hit)\nif (row) {\n  const draft = isolatePart(current.recipe, row)\n  draft.part.material = '#456f70'\n  const next = await workshop.build(draft.recipe)\n  scene.add(next.asset.root)\n  current.dispose()\n  current = next\n}",
+    "tradeoff": "Keep room for overlapping versions of geometry. Matching serialized surface descriptions reuse the same pooled maps.",
+    "verify": "The number and world positions of the slats should stay fixed. Only the selected row should change color. Inspect next.stats.draws and workshop.report().hits."
+  }
+]

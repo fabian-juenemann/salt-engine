@@ -1,0 +1,360 @@
+[
+  {
+    "id": "sea-rotate-surge",
+    "title": "Steer a waterspout over a moving sea",
+    "tags": [
+      "Wasserhose",
+      "Tornado",
+      "Wirbelsturm",
+      "windhose",
+      "waves",
+      "storm",
+      "boat",
+      "hurricane",
+      "Meer",
+      "Sturmflut"
+    ],
+    "modules": [
+      "sea-front",
+      "storm-sea",
+      "vortex",
+      "swell",
+      "funnel",
+      "supercell",
+      "foam-crown",
+      "vortex-debris"
+    ],
+    "when": "A moving wind column should disturb the ocean, throw spray and remain aligned with its cloud base.",
+    "do": "Use one Vortex and one Swell. Give the same instances to the ocean and the director. Reuse the noise texture from Lighting. Register the effects once. Advance the director once per simulation tick.",
+    "code": "import {Vortex} from 'saltkit-webgl/vortex'\nimport {Swell} from 'saltkit-webgl/swell'\nimport {StormSea} from 'saltkit-webgl/storm-sea'\nimport {Funnel} from 'saltkit-webgl/funnel'\nimport {Supercell} from 'saltkit-webgl/supercell'\nimport {FoamCrown} from 'saltkit-webgl/foam-crown'\nimport {VortexDebris} from 'saltkit-webgl/vortex-debris'\nimport {SeaFront} from 'saltkit-webgl/sea-front'\nconst vortex = new Vortex({x:14,z:-83,height:34,radius:3.74,topRadius:16,leanX:-7})\nconst swell = new Swell({height:0})\nconst sea = new StormSea(light,{vortex,swell,lean})\nconst opts = {noise:light.noise}\nconst effects = [new Supercell(vortex,opts),new Funnel(vortex,opts),\n  new FoamCrown(vortex,opts),new VortexDebris(vortex,{count:lean?430:1200})]\nfor(const effect of [sea,...effects]) scene.add(stage.own(effect).mesh)\nconst ocean = new SeaFront({sea,vortex,swell,effects,wet:1,sun:light.uniforms.saltSun.value})\nconst launch = () => ocean.launch({z:-76,bearing:Math.PI/2,height:2.86,width:5.7,speed:10.4})\nconst tick = (dt,frame) => ocean.set(frame).step(dt)",
+    "tradeoff": "The fast path shades one continuous shell. A shared vapor texture enables volume integration. Cost follows screen coverage. Start without debris on constrained devices. A launch replaces the previous crest, so let it leave the shot first.",
+    "verify": "Check the base at water level and from above. Drag the core across the camera. Set intensity to zero, confirm the effects stop drawing, then restart without new shader programs."
+  },
+  {
+    "id": "sea-five-point-hull",
+    "title": "Follow waves with a hull, foam and bow spray",
+    "tags": [
+      "Schlepper",
+      "Boot",
+      "Schiff",
+      "Auftrieb",
+      "Gischt",
+      "Kielwasser",
+      "Seegang",
+      "Schiffssimulation",
+      "ship",
+      "boat",
+      "buoyancy",
+      "roll",
+      "pitch",
+      "heave"
+    ],
+    "modules": [
+      "sea-motion",
+      "sea-trail",
+      "bow-spray",
+      "storm-sea",
+      "swell"
+    ],
+    "when": "A ship should roll and pitch at the same time that its bow meets a wave.",
+    "do": "Pass a SeaTrail into StormSea at construction. Sample the sea after updating it. Use a world-space hull with the bow facing local positive Z. Keep the spray mesh outside the vessel transform.",
+    "code": "import {SeaMotion} from 'saltkit-webgl/sea-motion'\nimport {SeaTrail} from 'saltkit-webgl/sea-trail'\nimport {BowSpray} from 'saltkit-webgl/bow-spray'\nimport {StormSea} from 'saltkit-webgl/storm-sea'\nconst size = {length:22,beam:8}\nconst motion = new SeaMotion(size), trail = new SeaTrail(size)\nconst sea = stage.own(new StormSea(light,{swell,trail}))\nconst spray = stage.own(new BowSpray({...size,count:720}))\nscene.add(sea.mesh,spray.mesh)\nconst wake = {}\nfunction sail(dt,t,x,z,yaw,speed,windX,windZ){\n  swell.step(t)\n  sea.update(t,{windX,windZ})\n  const s = motion.step(dt,sea,x,z,yaw,speed)\n  hull.position.set(x,s.y,z)\n  hull.rotation.set(s.pitch,yaw,s.roll,'YXZ')\n  Object.assign(wake,s,{speed,windX,windZ})\n  trail.update(t,wake)\n  spray.update(t,wake)\n}",
+    "tradeoff": "Five samples and damped angles approximate a rigid vessel. The optional trail changes the sea shader. This is a visual controller with no rigid-body collision response.",
+    "verify": "Send a crest broadside and then head-on. Verify the sign of roll and pitch. Stop on flat water and check that the splash instances disappear. Reset motion after teleporting."
+  },
+  {
+    "id": "sea-distance-roar",
+    "title": "Spatialize a moving storm on an audio budget",
+    "tags": [
+      "Donner",
+      "Tornado",
+      "Wind",
+      "Schalllaufzeit",
+      "Abstand",
+      "Entfernung",
+      "Sturm",
+      "Geräusche",
+      "thunder",
+      "doppler",
+      "sound",
+      "roar"
+    ],
+    "modules": [
+      "vortex-audio",
+      "storm-audio",
+      "storm-front"
+    ],
+    "when": "Wind and thunder should move with the viewer and with the storm rather than play as one loop.",
+    "do": "Create one audio context on a gesture. Use the same StormFront frame as the flash. Distance in metres divided by 343 gives the propagation estimate in seconds. Use a separate continuous voice for the vortex.",
+    "code": "import {VortexAudio} from 'saltkit-webgl/vortex-audio'\nimport {StormAudio} from 'saltkit-webgl/storm-audio'\nconst thunder = new StormAudio(ctx,{volume:.47})\nconst roar = new VortexAudio(ctx,{volume:.26})\nthunder.start()\nroar.start()\nfunction updateAudio(t,frame,distance,pan,intensity){\n  thunder.update(frame)\n  roar.update(t,{distance,pan,intensity,wet:1,speed:40})\n}\nconst stop = () => { roar.dispose(); thunder.dispose() }",
+    "tradeoff": "Muted or hidden scenes should suspend a private context. Never suspend a shared context for other scenes. Allow output headroom for voices and music. Hardware latency is additional.",
+    "verify": "Compare a 115 m strike and a 1000 m strike. Expect roughly 2.58 s between their propagation times. Check stereo peaks at both extremes and silence after disposal."
+  },
+  {
+    "id": "wake-local-ripples",
+    "title": "Leave short tracks in a local wave grid",
+    "tags": [
+      "ripple",
+      "Kielwasser",
+      "Boat",
+      "Lake",
+      "Teich",
+      "Fluss",
+      "Hafen",
+      "boat wake"
+    ],
+    "modules": [
+      "hull-wake",
+      "ripples"
+    ],
+    "when": "A small boat crosses a bounded canal or lake and the ripples need to interact with other contacts.",
+    "do": "Share one RippleField for the water patch. Move each emitter before updating the grid once. Keep the speed, grid spacing and tick rate within the solver stability limit.",
+    "code": "import {RippleField} from 'saltkit-webgl/ripples'\nimport {HullWake} from 'saltkit-webgl/hull-wake'\nconst field = new RippleField({size:96,span:12,hz:30,speed:.84,displacement:true})\nconst wake = new HullWake(field,{length:2.4,beam:1.2,spacing:.2})\nfunction drift(x,z,dt){\n  wake.move(x,z,dt)\n  if(field.awake) field.update(dt)\n}",
+    "tradeoff": "A fixed local grid costs CPU time and texture transfers only while awake. Use SeaTrail for analytical ocean shading. A local wave grid must be connected to the receiving water material.",
+    "verify": "Compare equal paths sampled at 30 and 120 Hz, cross the sponge border, then stop. Expect a return to sleep. Reset the emitter before reusing it for another boat."
+  },
+  {
+    "id": "storm-volume-density",
+    "title": "Integrate density through a rotating vapor field",
+    "tags": [
+      "Volumen",
+      "Nebel",
+      "Wolken",
+      "3D noise",
+      "volume",
+      "density",
+      "raymarch",
+      "Windhose"
+    ],
+    "modules": [
+      "funnel",
+      "vapor-noise",
+      "vortex",
+      "supercell"
+    ],
+    "when": "A translucent funnel looks like overlapping sheets, especially in close-ups.",
+    "do": "Generate one repeating 3D density texture at scene setup. Reuse it across funnels. Omit it on constrained devices and supply the shared Lighting noise map for the lighter procedural path.",
+    "code": "import {vaporNoise} from 'saltkit-webgl/vapor-noise'\nimport {Funnel} from 'saltkit-webgl/funnel'\nconst vapor = lean?null:stage.own(vaporNoise({size:48,seed:421}))\nconst funnel = stage.own(new Funnel(vortex,{noise:light.noise,vapor}))\nscene.add(funnel.mesh)\nfunction tick(t,intensity,flash){\n  vortex.step(t,intensity)\n  funnel.update(t,{sun:light.uniforms.saltSun.value,intensity,flash,wet:1})\n}",
+    "tradeoff": "The 48 cubed density texture is 108 KiB at level zero and about 123 KiB with mipmaps. Ray integration costs more than the fast path at high screen coverage. Procedural noise is generated on the CPU once.",
+    "verify": "Inspect near, overhead and backlit views. Check the edges in motion, compare median GPU time and verify that the texture owner releases it exactly once."
+  },
+  {
+    "id": "boat-route-and-audio",
+    "title": "Synchronize a curved route with a spatial engine and hull sounds",
+    "tags": [
+      "Boot",
+      "Schlepper",
+      "Kurvenfahrt",
+      "Hafen",
+      "Schiffsmotor",
+      "Diesel",
+      "kurve",
+      "arc length",
+      "diesel",
+      "engine sound"
+    ],
+    "modules": [
+      "sea-route",
+      "sea-motion",
+      "hull-audio"
+    ],
+    "when": "A boat needs a continuous turn rate, consistent water response and sound tied to speed and impact.",
+    "do": "Build a route once in the horizontal XZ plane and move by distance. Feed the same pose to the hull response and sound. Create audio after a user gesture.",
+    "code": "import {SeaRoute} from 'saltkit-webgl/sea-route'\nimport {SeaMotion} from 'saltkit-webgl/sea-motion'\nimport {HullAudio} from 'saltkit-webgl/hull-audio'\nconst path = new SeaRoute({points:[[-19,-25],[2,-16],[9,-44],[-22,-55]],speed:2.5})\nconst motion = new SeaMotion({length:22,beam:8})\nconst audio = new HullAudio(ctx,{volume:.22})\naudio.start()\nconst voice = {}\nfunction travel(dt,t,sea){\n  const p = path.step(dt)\n  const pose = motion.step(dt,sea,p.x,p.z,p.yaw,p.speed)\n  Object.assign(voice,pose)\n  voice.speed = p.speed\n  voice.rpm = 380+Math.abs(p.speed)*60\n  audio.update(t,voice)\n  return pose\n}",
+    "tradeoff": "The route and motion object return mutable state. Keep one per vessel. Dispose audio and route on exit. A visible physical engine model still requires a separate propulsion simulation.",
+    "verify": "Traverse the closing seam. Verify continuous heading and stable speed. Compare engine idle, slam and silence after mute."
+  },
+  {
+    "id": "wet-paint-orm",
+    "title": "Transfer packed glTF material detail into metal flakes and rain",
+    "tags": [
+      "Lack",
+      "Autolack",
+      "Metall",
+      "Regen",
+      "Tropfen",
+      "Glanz",
+      "ORM",
+      "PBR",
+      "clearcoat",
+      "material",
+      "paint",
+      "wet",
+      "glTF"
+    ],
+    "modules": [
+      "gltf-coat",
+      "rain-film",
+      "flake-coat",
+      "lighting"
+    ],
+    "when": "A detailed vehicle loses roughness, wet highlights or metal when its glTF materials are replaced.",
+    "do": "Reuse the original textures. Read a packed occlusion, roughness and metallic texture once when the texture object is shared. Use UV space on a moving hull and choose just one wet surface response.",
+    "code": "import {gltfCoat} from 'saltkit-webgl/gltf-coat'\nimport {flakeCoat} from 'saltkit-webgl/flake-coat'\nimport {rainFilm} from 'saltkit-webgl/rain-film'\nconst maps = gltfCoat(sourceMaterial)\nconst paint = flakeCoat({...maps,wet:false},{strength:.08,gloss:.12,wetness:0})\nconst finish = lean?paint:rainFilm(paint,{uv:true,strength:.72})\nconst material = light.surface(finish)\nlight.uniforms.saltWet.value=.65\nlight.uniforms.saltRain.value=.7",
+    "tradeoff": "This bridge expects static materials sharing a UV set and transform. Anisotropic normal scale, separate UV channels and animated UV transforms need explicit hooks. The shader adds work on covered pixels. Keep source textures leased until the replacement materials leave the scene.",
+    "verify": "Inspect dry and wet paint in motion. Confirm a single sampler for packed ORM. Check for normal seams at UV boundaries and stable distant highlights at reduced internal resolution."
+  },
+  {
+    "id": "storm-common-clock",
+    "title": "Drive illumination, lightning, particles and delayed thunder together",
+    "tags": [
+      "Gewitter",
+      "Blitz",
+      "Donner",
+      "Sturm",
+      "Blitzlicht",
+      "Tageslicht",
+      "thunderstorm",
+      "lightning",
+      "clouds",
+      "storm lighting"
+    ],
+    "modules": [
+      "storm-front",
+      "storm-light",
+      "storm-sky",
+      "storm-audio",
+      "sky-bolt",
+      "tempest",
+      "maritime-sky"
+    ],
+    "when": "A storm must feel spatial and timed across materials, sky and audio.",
+    "do": "Create the lamp before Lighting and bind the sky once. Use the same StormFront frame for light and sound. Relative strike coordinates are measured from the listener. Set reducedMotion from user preference to suppress the flash.",
+    "code": "import {StormFront} from 'saltkit-webgl/storm-front'\nimport {StormLight} from 'saltkit-webgl/storm-light'\nimport {stormSky} from 'saltkit-webgl/storm-sky'\nimport {SkyBolt} from 'saltkit-webgl/sky-bolt'\nimport {Lighting} from 'saltkit-webgl/lighting'\nconst front = new StormFront({initial:'thunderstorm',radius:620,reducedMotion:reduced})\nconst key = new StormLight({power:6.5,elevation:.32})\nconst light = stage.own(new Lighting({lamp:key}))\nconst sky = stage.own(light.sky({stars:false}))\nconst clouds = stage.own(stormSky(sky.material,{cloudAltitude:85}))\nconst bolt = stage.own(new SkyBolt({width:.39}))\nstage.scene.add(sky,bolt.mesh)\nconst origin = {x:0,z:0,height:99}\nfunction weather(dt,t,audio){\n  const f = front.step(dt)\n  origin.x = stage.camera.position.x\n  origin.z = stage.camera.position.z\n  light.setTime(t)\n  light.uniforms.saltRain.value = f.rain\n  key.update(f)\n  clouds.update(f,f.cloud)\n  bolt.update(f,origin)\n  audio?.update(f)\n}",
+    "tradeoff": "Use the optional maritimeSkyGLSL in the sky shader slot for an open ocean. A full sky shades many pixels. Control its cost through the internal pixel budget. Audio needs a user gesture.",
+    "verify": "Switch to calm, then back to thunderstorm. Check zero flash in reduced motion, strike bearing, timing in metres divided by 343 and silence while hidden."
+  },
+  {
+    "id": "snow-live-deformation",
+    "title": "Drive snow, footprints, drifting and the surface from one bed",
+    "tags": [
+      "Fußspuren",
+      "Schneedecke",
+      "Schneeverwehung",
+      "Verwehung",
+      "Schneepflug",
+      "Eis",
+      "Schnee formen",
+      "tracks",
+      "snow sculpt",
+      "ice",
+      "deform",
+      "footsteps"
+    ],
+    "modules": [
+      "snow-cover",
+      "snow-brush",
+      "snow-clock",
+      "snow-bed",
+      "snow-walk",
+      "snow-drift",
+      "snow-shade",
+      "ice-shade"
+    ],
+    "when": "An artist or a player should shape the terrain and immediately reveal the ice below it.",
+    "do": "Attach one mutable bed to one cover. Feed world x and z from ground hits. Reset each path on pointer down or teleport, then update only dirty areas after the fixed weather step.",
+    "code": "import {SnowBed} from 'saltkit-webgl/snow-bed'\nimport {SnowCover} from 'saltkit-webgl/snow-cover'\nimport {SnowBrush} from 'saltkit-webgl/snow-brush'\nimport {SnowWalk} from 'saltkit-webgl/snow-walk'\nimport {SnowClock} from 'saltkit-webgl/snow-clock'\nimport {SnowDrift} from 'saltkit-webgl/snow-drift'\nconst bed = new SnowBed({size:13,cells:lean?160:240,base:-.18,ice:.18,depth:.18})\nconst cover = stage.own(new SnowCover(bed,light,{skirt:.18}))\nstage.scene.add(cover.mesh)\nconst path = new SnowWalk(bed,{stride:.48,depth:.08})\nconst brush = new SnowBrush(bed,{mode:'sweep',radius:.36,depth:.20})\nconst clock = new SnowClock(bed,{drift:new SnowDrift(bed),period:.25,maxCatchup:.5})\nfunction tick(dt,windX,windZ){\n  clock.step(dt,{windX,windZ,snowfall:.000011})\n  return cover.sync()\n}",
+    "tradeoff": "Terrain memory and triangle count scale quadratically in cells. Keep dense snow near the viewer and use a cheaper static mesh farther away. Avoid simulating missed hours when returning to the tab.",
+    "verify": "Follow the same path with few and many pointer events, then call sync again with no changes and expect zero updated vertices. Check volume and bed height before and after the edit."
+  },
+  {
+    "id": "snow-traction-sound",
+    "title": "Share snow contacts between tyres, terrain and ice sounds",
+    "tags": [
+      "Schnee",
+      "Winterreifen",
+      "Reifenspuren",
+      "Eis",
+      "Grip",
+      "Knacken",
+      "Rallye",
+      "ice",
+      "vehicle",
+      "road",
+      "friction"
+    ],
+    "modules": [
+      "snow-road",
+      "snow-bed",
+      "ice-crack",
+      "snow-cover"
+    ],
+    "when": "Traction and audio should follow the actual terrain a wheel or character touches.",
+    "do": "Sample before pressing the surface. Trigger one crack on entry to exposed ice at a meaningful load. Spawn sounds only when the context is running and enforce a short cooldown.",
+    "code": "import {SnowRoad} from 'saltkit-webgl/snow-road'\nimport {iceCrack} from 'saltkit-webgl/ice-crack'\nconst road = new SnowRoad(bed)\nconst sample = {}\nlet next = 0\nfunction press(x,z,t,ctx){\n  const hit = road.sample(x,z,sample)\n  if(hit.ice>0 && hit.snow<.006 && t>=next && ctx?.state==='running'){\n    iceCrack(ctx,ctx.destination,{thickness:hit.ice,volume:.17})\n    next=t+.3\n  }\n  road.contact(x,z,{radius:.12,depth:.025,compact:.76})\n  return hit\n}",
+    "tradeoff": "The returned contact is reused. Copy it to keep a history. Avoid a new audio voice for every wheel every frame.",
+    "verify": "Compare bare ice, compressed snow and the underlying road. Verify the visual indentation matches the contact location."
+  },
+  {
+    "id": "weather-layered-ground",
+    "title": "Make a wind field visible at ground level and near lamps",
+    "tags": [
+      "Flugschnee",
+      "Lichtkegel",
+      "Nebel",
+      "Schneesturm",
+      "Streulicht",
+      "Laterne",
+      "lamp",
+      "snow",
+      "wind",
+      "haze"
+    ],
+    "modules": [
+      "spindrift",
+      "halo-volume",
+      "blizzard",
+      "storm-front"
+    ],
+    "when": "Wind needs visible motion cues and lamps need depth in blowing snow.",
+    "do": "Place local scattering on the emitter. Use a single shared gust vector throughout flakes, loose snow and warm mist. Pass the drawing buffer height each frame.",
+    "code": "import {Spindrift} from 'saltkit-webgl/spindrift'\nimport {HaloVolume} from 'saltkit-webgl/halo-volume'\nconst drift = stage.own(new Spindrift({count:80,radius:9}))\nconst halo = stage.own(new HaloVolume({position:lampPoint,radius:.9,color:0xff9f50}))\nstage.scene.add(drift.mesh,halo.mesh)\nfunction update(t,windX,windZ,snow){\n  drift.update(t,{windX,windZ,intensity:snow,ground:.2,pixels:stage.dimensions.y})\n  halo.update(t,{windX,windZ,intensity:.4+snow})\n}",
+    "tradeoff": "Use local volumes only where they are visible. A transparent mesh can shade the same pixels repeatedly when very close to the camera.",
+    "verify": "Check parallax on a lateral move and overlap against the opaque lamp. Toggle the drift to verify the GPU cost."
+  },
+  {
+    "id": "instance-static-stand",
+    "title": "Batch repeated trees and props without cloning textures",
+    "tags": [
+      "Bäume",
+      "Wald",
+      "Instanzen",
+      "Requisiten",
+      "Prop",
+      "foliage",
+      "forest",
+      "instancing",
+      "model"
+    ],
+    "modules": [
+      "model-stand"
+    ],
+    "when": "A backdrop contains many copies of one static, multi-part model.",
+    "do": "Use the same model lease for every placement in a spatial group. Supply the catalog bounds and desired world height in metres. Keep the original buffers alive until all groups release them.",
+    "code": "import {modelStand} from 'saltkit-webgl/model-stand'\nconst placements = [{x:2,y:0,z:-5,height:7,yaw:.72},{x:4,y:0,z:-6,height:6}]\nconst stand = stage.own(modelStand(actor.root,entry.bounds,placements))\nstage.scene.add(stand.group)",
+    "tradeoff": "Batch per spatial region. One enormous batch can defeat frustum culling. Animated skins need a separate rig.",
+    "verify": "Count draws for one and many repeated placements. Check feet on terrain and confirm that removing one stand keeps other stands intact."
+  },
+  {
+    "id": "device-resolution-feedback",
+    "title": "Lower pixel cost only when the frame needs it",
+    "tags": [
+      "1080p",
+      "Full HD",
+      "Zielbildrate",
+      "Adaptive Auflösung",
+      "Leistung",
+      "FPS",
+      "frame pacing",
+      "uncapped"
+    ],
+    "modules": [
+      "runtime"
+    ],
+    "when": "A custom render loop needs a bounded internal resolution without an engine-imposed frame ceiling.",
+    "do": "For Stage use its adaptive option. In a separate loop pass measured frame intervals and available CPU and GPU timings. Apply a changed scale only at a frame boundary.",
+    "code": "import {ResolutionBudget} from 'saltkit-webgl/runtime'\nconst budget = new ResolutionBudget({target:44,minScale:.62,maxScale:1})\nconst sample = (ms,gpu,cpu,refresh) => budget.sample(ms,gpu,cpu,refresh)",
+    "tradeoff": "A target is a policy input. A browser, display, thermal limits or a busy main thread can prevent it from being met. Resizing re-creates dependent render targets.",
+    "verify": "Record minimum and maximum drawing-buffer size, p99 and longest frame, then compare against fixed native resolution at the same camera pose."
+  }
+]

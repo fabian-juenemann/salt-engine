@@ -1,0 +1,77 @@
+[
+  {
+    "id": "vehicle-rig-hidden",
+    "title": "Carry tyre mud across a camera cut",
+    "tags": [
+      "wheel rig",
+      "mud",
+      "tyres",
+      "Radaufhängung",
+      "Schlamm",
+      "Reifen",
+      "hidden",
+      "Reifenschmutz",
+      "nasse Reifen",
+      "Reifen Schlamm"
+    ],
+    "modules": [
+      "vehicle-rig",
+      "vehicle"
+    ],
+    "when": "A rover loses wet tracks when its mesh is hidden. Assume a Vehicle named rover and a mesh already aligned with its pose.",
+    "do": "Keep WheelSkin alive. Pass null in place of matrixWorld while hidden. On return refresh the matrix and bind the same matrices, road and spin uniform arrays.",
+    "code": "import {WheelSkin} from 'saltkit-webgl/vehicle-rig'\nconst rig = new WheelSkin(rover)\nfunction update(pose,wet,rain) {\n  if (mesh.visible) mesh.updateWorldMatrix(true,false)\n  rig.update(pose,mesh.visible ? mesh.matrixWorld : null,wet,rain)\n}",
+    "tradeoff": "The hidden path still needs four wheel samples and advancing simulation time. Cosmetic dirt resets on rewind.",
+    "verify": "Hide the rover on wet soil. Confirm unchanged transforms and rising road[0].x. On reveal inspect tyre alignment, then rewind and check dirt."
+  },
+  {
+    "id": "vehicle-rig-links",
+    "title": "Skip stationary suspension uploads",
+    "tags": [
+      "spinning wheels",
+      "struts",
+      "instance matrix",
+      "Federbein",
+      "Räder",
+      "Fahrwerk",
+      "Instanzen",
+      "Federung",
+      "Radaufhängung",
+      "Drehbewegung",
+      "wheel spin"
+    ],
+    "modules": [
+      "vehicle-rig"
+    ],
+    "when": "An inspection cart has four tyres, four brakes, one InstancedMesh of rods and four wheel records with pivot, origin, scale and anchors. Only wheel spin changes.",
+    "do": "Use WheelLinks.sync with inverse chassis rotation and centre in world coordinates. Place the chassis below an identity root.",
+    "code": "import {WheelLinks} from 'saltkit-webgl/vehicle-rig'\nimport {Quaternion} from 'three'\nconst rig = new WheelLinks({tyres,brakes,rods,wheels,radius:.35})\nconst q = new Quaternion()\nfunction draw(pose) { rig.sync(pose,q.copy(body.quaternion).invert(),body.position) }",
+    "tradeoff": "Each rod needs a unit Y mesh from 0 to 1. Configure bounds for full travel and use an unscaled chassis. Keep scratch pivots dedicated to this rig.",
+    "verify": "Observe the three instanceMatrix.version counters at rest and during spin. Only the tyre version should rise for pure spin. Steer and verify all three advance."
+  },
+  {
+    "id": "vehicle-rig-spokes",
+    "title": "Filter spinning spokes without a new instance column",
+    "tags": [
+      "Felgen",
+      "Speichen",
+      "Räder",
+      "Radflimmern",
+      "Bremslicht",
+      "Autos",
+      "wheel aliasing",
+      "brake lights",
+      "spoke blur",
+      "instance data"
+    ],
+    "modules": [
+      "vehicle-rig",
+      "instance-stream"
+    ],
+    "when": "A fleet has a vec4 paint attribute with a free fourth component on an InstanceStream. Wheel spokes flicker at speed.",
+    "do": "After placing each matrix, write the packed signal together with its paint. Include trafficRigGLSL in the vertex header. Read saltWheelSignal(paint.w) as ID, spoke attenuation and brake intensity.",
+    "code": "import {packWheelSignal} from 'saltkit-webgl/vehicle-rig'\nfunction submit(car,dt) {\n  const signal = packWheelSignal(car.id,car.brake,car.speed,car.radius,car.spokes,dt)\n  fleet.place(car.matrix).write(1,car.r,car.g,car.b,signal)\n}",
+    "tradeoff": "Highp float32 holds IDs 0 through 131071. Near the upper limit the brake fraction becomes nearly binary. Use compact IDs for continuous dimming.",
+    "verify": "Drive forward and backward at equal speed. Attenuation should match. Compare IDs under full braking and check that changing one brake leaves the matrix version stable."
+  }
+]

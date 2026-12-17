@@ -1,0 +1,151 @@
+{
+  "version": 1,
+  "accessed": "2026-12-13",
+  "files": [
+    {
+      "file": "canopy.webp",
+      "bytes": 93162,
+      "sha256": "84a3cf5196b199b1478078b81df22215e8b15bbd7fc5b76cd1ee6856320bf669",
+      "title": "Orthographic Norway spruce and Scots pine views",
+      "license": "CC0-1.0",
+      "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sources": [
+        {
+          "key": "tevy/norway-spruce",
+          "author": "Tevy",
+          "source": "https://tevy.dev/models/norway-spruce",
+          "license": "CC0-1.0",
+          "sha256": "1a99b9b1d8c5307337c204e4db26cecaf6493e4c2e11f51f6254d822dd1e6d07"
+        },
+        {
+          "key": "tevy/scots-pine",
+          "author": "Tevy",
+          "source": "https://tevy.dev/models/scots-pine",
+          "license": "CC0-1.0",
+          "sha256": "9b6b04bd8c42f94abb5f6553106642eec808439ae2309846583b915c9b1c8d90"
+        }
+      ],
+      "conversion": "CPU rasterization of two shelf LOD1 meshes in linear geometry with sRGB color, vertex tint, opacity cutout and simple vertical shading. Each orthographic view was resolved from 1152 to 384 px and packed in WebP with quality 90 and alpha quality 96. Both views centre on the stem axis. Pine bark and deadwood were omitted because a separate 3D trunk supports the canopy.",
+      "layout": {
+        "columns": [
+          "Norway spruce",
+          "Scots pine"
+        ],
+        "rowsFromTop": [
+          "0.40 radians",
+          "1.99 radians"
+        ],
+        "cellPixels": 384,
+        "worldWidthInTreeHeights": 1.09
+      }
+    },
+    {
+      "file": "verge.webp",
+      "bytes": 52606,
+      "sha256": "986c004159c102b13fd6eec2638bf8a4438b334e360d0cda07dfbcea4c7f43ca",
+      "title": "Reed and juniper at the roadside",
+      "license": "CC0-1.0",
+      "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sources": [
+        {
+          "key": "tevy/common-reed",
+          "author": "Tevy",
+          "source": "https://tevy.dev/models/common-reed",
+          "license": "CC0-1.0",
+          "sha256": "2f828380660cc87e638e1c360fef6043115ff16dea1e2be61a1c0ac1d294da9c"
+        },
+        {
+          "key": "tevy/juniper-shrub",
+          "author": "Tevy",
+          "source": "https://tevy.dev/models/juniper-shrub",
+          "license": "CC0-1.0",
+          "sha256": "bdb61a885d4a711853345c9886c770d75cf81db0764ea62158bd266141c5cf17"
+        }
+      ],
+      "conversion": "CPU rasterization of two shelf meshes in linear geometry with sRGB color, vertex tint, opacity cutout and simple vertical shading. Each orthographic view was resolved from 480 to 160 px and packed in WebP with quality 90 and alpha quality 96.",
+      "layout": {
+        "columns": [
+          "Common reed",
+          "Juniper shrub"
+        ],
+        "rowsFromTop": [
+          "0.40 radians",
+          "1.99 radians"
+        ],
+        "cellPixels": 160,
+        "worldWidthInTreeHeights": 1.09
+      }
+    }
+  ],
+  "defaultSources": [
+    {
+      "role": "asphalt",
+      "key": "material/clean_asphalt",
+      "provider": "Poly Haven",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "source": "https://polyhaven.com/a/clean_asphalt",
+      "license": "CC0-1.0",
+      "sha256": "08d17d7aa372e078386ee7de22a56667eb59aa94bcb6f6787f4e1f48543061d9"
+    },
+    {
+      "role": "gravel",
+      "key": "material/rocky_trail",
+      "provider": "Poly Haven",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "source": "https://polyhaven.com/a/rocky_trail",
+      "license": "CC0-1.0",
+      "sha256": "f8a404db966393417cd7d593b79ccdb7cde0db2587f51bf06f47b262189d521a",
+      "normalSha256": "27f755125a6485d9f803f9fd41e08048674b86e2755cc668bbe18066d9b6ee63"
+    },
+    {
+      "role": "dirt",
+      "key": "material/rocky_trail_02",
+      "provider": "Poly Haven",
+      "authors": [
+        "Amal Kumar"
+      ],
+      "source": "https://polyhaven.com/a/rocky_trail_02",
+      "license": "CC0-1.0",
+      "sha256": "51630090e798d450d2bb585e2131cd985b7e0df5db60b1c921cafbcd8228c5fb"
+    },
+    {
+      "role": "grass",
+      "key": "material/leafy_grass",
+      "provider": "Poly Haven",
+      "authors": [
+        "Charlotte Baglioni"
+      ],
+      "source": "https://polyhaven.com/a/leafy_grass",
+      "license": "CC0-1.0",
+      "sha256": "cfa40bc9d9417d1852db8753a8d5917f110c40101179f63543c382e39bc05e4a"
+    },
+    {
+      "role": "rock",
+      "key": "material/mossy_rock",
+      "provider": "Poly Haven",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "source": "https://polyhaven.com/a/mossy_rock",
+      "license": "CC0-1.0",
+      "sha256": "4dbf37f1b0465c9c8914213163923be159716f5b97fb6946437b6c5e143ef540"
+    },
+    {
+      "role": "bark",
+      "key": "material/pine_bark",
+      "provider": "Poly Haven",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "source": "https://polyhaven.com/a/pine_bark",
+      "license": "CC0-1.0",
+      "sha256": "7f507616696e387742548489e98ddb2fb2914e1e0c4fdb398964df5216d7f5be"
+    }
+  ],
+  "materialTerms": "https://polyhaven.com/license",
+  "materialNote": "Images are resolved from the local catalog. Other profiles carry their own catalog entries."
+}

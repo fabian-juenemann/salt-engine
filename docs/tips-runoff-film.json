@@ -1,0 +1,26 @@
+[
+  {
+    "id": "runoff-film-tracks",
+    "title": "Pool water in tracks without adding a mesh",
+    "tags": [
+      "puddle",
+      "shallow water",
+      "Pfützen",
+      "Reifenspuren",
+      "Wasserfilm",
+      "Abfluss",
+      "Nässe",
+      "RGBA8"
+    ],
+    "modules": [
+      "runoff-film",
+      "runoff",
+      "trails"
+    ],
+    "when": "A small wet patch must follow the existing ground and pressure marks. Assume a RunoffField named basin, TrailField named tracks, and Lighting named light.",
+    "do": "Keep a rest-height baseline by passing trails. Apply film.surface to the trail options. Pour cubic metres, then update the film after trail changes.",
+    "code": "import {RunoffFilm} from 'saltkit-webgl/runoff-film'\nconst film = new RunoffFilm(basin,{trails:tracks,interval:.08})\nconst soil = light.surface(film.surface(tracks.surface()))\nfilm.pour(.25,.5,.00003)\nfilm.update(.08,{rain:.4})",
+    "tradeoff": "Place the source inside the field and set level near the terrain height. The level encoding spans minus 128 to plus 127 mm. The film steps the borrowed field itself.",
+    "verify": "Check film.report().balance.error near zero. Edit a track while paused and call film.update(0). Compare retained volume and displayed wetness."
+  }
+]

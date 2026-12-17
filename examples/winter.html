@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111a24">
+<title>Am Nordhang · Salt</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="winter.css">
+</head>
+<body>
+<canvas id="view" aria-label="Verschneites Ufer mit Fichten, Laterne und Eis. Ziehen formt den Schnee." tabindex="0"></canvas>
+<header>
+  <div class="brand"><a href="../#szenen" aria-label="Zurück zum Labor"><svg viewBox="0 0 32 32" width="32" height="32" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M22 16H10m5-5-5 5 5 5"/></svg></a>
+  <div><small>Salt &nbsp; / &nbsp; Winter</small><h1>Am Nordhang</h1></div></div>
+  <nav aria-label="Wiedergabe">
+    <button id="sound" aria-pressed="false">Ton</button>
+    <button id="meter" aria-pressed="false">Messwerte</button>
+    <button id="pause" aria-label="Pause" title="Pause"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="icon" d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg></button>
+  </nav>
+</header>
+<section id="values" aria-label="Live-Messwerte" hidden></section>
+<aside id="start" role="status">Die Lichtung wird geladen …</aside>
+<footer>
+  <div class="rail">
+    <div><small>Wetter</small>
+      <div class="tray" role="group" id="weather" aria-label="Wetter">
+        <button data-k="calm">Klar</button><button data-k="flurry" aria-pressed="true">Flocken</button>
+        <button data-k="blizzard">Schneesturm</button><button data-k="thunderstorm">Gewitter</button>
+      </div>
+    </div>
+    <div class="gust"><label for="wind"><small>Wind</small><output id="speed">0 km/h</output></label>
+      <input type="range" min="0" max="160" value="100" step="5" id="wind" aria-label="Windstärke in Prozent">
+    </div>
+    <div><small>Schnee formen</small>
+      <div class="tray" role="group" id="tools" aria-label="Werkzeug">
+        <button data-k="push" aria-pressed="true">Schieben</button><button data-k="walk">Spuren</button>
+        <button data-k="sweep">Freilegen</button><button data-k="deposit">Aufhäufen</button>
+        <button id="reset" title="Schneedecke zurücksetzen" aria-label="Schneedecke zurücksetzen"><svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M4.6 6.8A6.5 6.5 0 1 1 4 13M4 2v5h5"/></svg></button>
+      </div>
+    </div>
+  </div>
+  <p id="hint">Über den Schnee ziehen, um ihn zur Seite zu schieben.</p>
+</footer>
+<script type="module" src="winter.js"></script>
+</body></html>

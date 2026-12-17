@@ -1,0 +1,74 @@
+[
+  {
+    "id": "instruments-steady-digits",
+    "title": "Change cockpit numbers without rebuilding a canvas texture",
+    "tags": [
+      "Ganganzeige",
+      "Instrumente",
+      "Flugzeug",
+      "Schriftatlas",
+      "cockpit",
+      "digital dashboard",
+      "segment display",
+      "Drehzahlmesser",
+      "digitaler Tacho",
+      "Tacho"
+    ],
+    "modules": [
+      "instruments"
+    ],
+    "when": "A cockpit material already has segment quads with channel and bit stored in UVs and two live Vector4 uniforms.",
+    "do": "Build the quads once with segmentDigit and add segmentGLSL to the vertex header. Use saltSegment(digits,uv) and update the same vectors.",
+    "code": "import {setDriveReadout} from 'saltkit-webgl/instruments'\nfunction display(gear,speed,revFraction,gas,brake) {\n  return setDriveReadout(digits,bars,gear,speed,revFraction,gas,brake)\n}",
+    "tradeoff": "Use unnormalized UVs. Speed is in m/s. Digits are limited to one gear and 0..999 km/h. For static labels use the separate instrumentAtlas.",
+    "verify": "Display -5 m/s in reverse, then neutral at zero. Check R 18 and N 0 without changes to geometry or texture versions."
+  },
+  {
+    "id": "instruments-panel-bank",
+    "title": "Batch buttons and labels in a single packed mesh",
+    "tags": [
+      "Knöpfe",
+      "Armaturenbrett",
+      "Bedienfeld",
+      "Cockpit",
+      "thermostat",
+      "control panel",
+      "dial",
+      "Beschriftung",
+      "3D instrument panel"
+    ],
+    "modules": [
+      "instruments"
+    ],
+    "when": "A thermostat or cockpit has many small controls with labels. One custom shader can interpret their modes.",
+    "do": "Build the panel once and use mode.y to select the glyph in instrumentAtlas when mode.x is 13.",
+    "code": "import {panelBank, panelFrame, panelInk} from 'saltkit-webgl/instruments'\nconst bank = panelBank({capacity:512, lean:true})\nconst face = panelFrame(0, 1.4, .5)\nbank.pad(face, panelInk(0x293038), 0, 0, 0, .4, .18, .018, .025, .003)\nbank.type(face,'12 C',0,0,.002,.048)\nconst geometry = bank.geometry()",
+    "tradeoff": "The custom vertex layout needs a matching shader. Use signed 16-bit normals and normalized UVs. Keep each bank within its explicit vertex and index capacities.",
+    "verify": "Compare the sum of non-index attribute byte lengths to 28 times the vertex count. Moving a needle separately should not rebuild the panel."
+  },
+  {
+    "id": "instruments-drive-gauge",
+    "title": "Prevent gear chatter near shift speed",
+    "tags": [
+      "Drehzahl",
+      "Motordrehzahl",
+      "Drehzahlmesser",
+      "Gangwechsel",
+      "Ganganzeige",
+      "Instrumente",
+      "Tacho",
+      "rpm",
+      "dashboard",
+      "gear display"
+    ],
+    "modules": [
+      "instruments",
+      "vehicle"
+    ],
+    "when": "A speed-only moving vehicle needs plausible display values, while a driven one already carries rpm and gear. digits and bars are Vector4 uniforms.",
+    "do": "Keep one DriveGauge per display. Feed measured gear and rpm together when available. Convert rpm to a redline fraction for setDriveReadout.",
+    "code": "import {DriveGauge,setDriveReadout} from 'saltkit-webgl/instruments'\nconst gauge = new DriveGauge()\nfunction draw(frame,dt) {\n  const d = gauge.update({speed:frame.speed,gear:frame.gear,rpm:frame.rpm,time:frame.time,dt},.34)\n  setDriveReadout(digits,bars,d.gear,frame.speed,d.rpm/8000,0,0)\n}",
+    "tradeoff": "`.34` is the example wheel radius in metres. Use your own redline, gear ratios and shift speeds. A speed estimate cannot identify reverse reliably.",
+    "verify": "Cross 19 km/h upwards and then fall back to 18. The estimate should stay in second gear. Supply measured gear -1 and 900 rpm and check the reverse indication."
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": "water-window-roll",
+    "title": "Crop the reflected image safely during camera rolls",
+    "tags": [
+      "water reflection",
+      "scissor",
+      "Spiegelung",
+      "Wellen",
+      "Kamerarolle",
+      "Wasser",
+      "iGPU"
+    ],
+    "modules": [
+      "water-window",
+      "planar"
+    ],
+    "when": "A horizontal reflecting pool covers a small fraction of a moving view. Assume a PlanarReflection named pool and a camera.",
+    "do": "Keep a single WaterWindow for the mirror. Set front to the largest covered world Z. Call fit before capture with the steepest possible slope, including ripples.",
+    "code": "import {WaterWindow} from 'saltkit-webgl/water-window'\nconst crop = new WaterWindow(pool,{front:3,maxRoughness:.48})\ncamera.updateWorldMatrix(true,false)\nconst shouldCapture = crop.fit(camera,.35)",
+    "tradeoff": "Skip capture when fit returns false. The target still occupies full memory. Underestimated slopes or roughness can reveal unrendered rows.",
+    "verify": "Roll close to the surface during a splash. Compare the shoreline with crop.enabled set to false and check crop.coverage."
+  }
+]

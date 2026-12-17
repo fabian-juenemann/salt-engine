@@ -1,0 +1,26 @@
+[
+  {
+    "id": "score-editor-local",
+    "title": "Validate a local clip timeline before playback",
+    "tags": [
+      "timeline",
+      "audio",
+      "import",
+      "Spuren",
+      "Aufnahmen",
+      "Speicherbudget",
+      "Automatisierung",
+      "Tonspur"
+    ],
+    "modules": [
+      "score-editor",
+      "score",
+      "sound-library"
+    ],
+    "when": "A tool accepts generated sound timelines for editing. A SoundLibrary is available as library.",
+    "do": "Set the document duration and limits up front. Parse into a fresh list and publish only after validation. The editor accepts local sound IDs and a limited timeline format.",
+    "code": "import {ScoreEditor, trackCost} from 'saltkit-webgl/score-editor'\nconst editor = new ScoreEditor({seconds:30, bytes:12*1024**2})\nconst tracks = editor.parse(text, library, 48000)\nconst costs = trackCost(tracks, library)\nconst clip = editor.data(tracks)",
+    "tradeoff": "Whole recordings count against decoded memory even after trimming. Silent clips are omitted from export. Use Score directly for synthesis and 3D emitters.",
+    "verify": "Inspect costs.pcm and error.path on rejection. Validate the output using validateScore(clip.cues, {duration:clip.duration})."
+  }
+]

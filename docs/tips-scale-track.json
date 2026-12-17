@@ -1,0 +1,24 @@
+[
+  {
+    "id": "scale-track-symmetric-sampling",
+    "title": "Round bends in a long logarithmic zoom without frame history",
+    "tags": [
+      "ScaleTrack",
+      "Zoom ruckelt",
+      "Flugbahn glätten",
+      "Kamerafahrt",
+      "scrub timeline",
+      "camera smoothing",
+      "log zoom",
+      "reverse seek"
+    ],
+    "modules": [
+      "scale-track"
+    ],
+    "when": "A keyed inspection dives from aerial distances to a small object. Playback and reverse seeks should show the same pose.",
+    "do": "Use a positive log channel for distance. Supply a persistent row and a small sample step in timeline units. Reduce the step to zero near an exact key.",
+    "code": "import {ScaleTrack} from 'saltkit-webgl/scale-track'\nconst track = new ScaleTrack([[0,900],[4,8],[8,0.08]], {log:[0]})\nconst row = new Float64Array(track.size)\nconst distanceAt = t => track.sample(t,row,0.06)[0]",
+    "tradeoff": "Seven weighted evaluations cover three steps either side of t. They round exact keys. Only use this for a path known in advance. The default step of zero keeps single-sample behaviour.",
+    "verify": "Read the same time before and after a reverse seek. Compare the distance and projected speed near a key with steps 0 and 0.06."
+  }
+]

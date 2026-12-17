@@ -1,0 +1,24 @@
+[
+  {
+    "id": "live-meter-chart",
+    "title": "Measure a custom chart without a second animation loop",
+    "tags": [
+      "chart",
+      "custom loop",
+      "canvas",
+      "telemetry",
+      "Messaufwand",
+      "Diagramm",
+      "Leerlauf"
+    ],
+    "modules": [
+      "live-meter",
+      "render-meter"
+    ],
+    "when": "A chart already has a canvas and drawChart function. A view change may hide the page or replace the chart.",
+    "do": "Bind the source once and report only actual draws. Read a summary on demand. Call live.dispose() when the chart is removed.",
+    "code": "import {LiveMeter} from 'saltkit-webgl/live-meter'\nconst live = new LiveMeter({enabled:true})\nconst frames = live.custom({canvas, backend:'Canvas 2D', timer:false})\nfunction draw() { frames.begin(); drawChart(); frames.end() }\nconst read = () => live.read().render",
+    "tradeoff": "Only active completions count. The first second has no FPS value. The meter owns no polling timer.",
+    "verify": "Hide the document and check live.active becomes false. On return, one draw must report one frame. Confirm that replacing the canvas removes the old listeners."
+  }
+]

@@ -1,0 +1,45 @@
+[
+  {
+    "id": "lens-views-odd",
+    "title": "Share a lens across an odd-width split screen",
+    "tags": [
+      "split view",
+      "post processing",
+      "resize spikes",
+      "geteilter Bildschirm",
+      "ungerade Breite",
+      "Kamera"
+    ],
+    "modules": [
+      "lens-views",
+      "views",
+      "lens"
+    ],
+    "when": "Equal split views resize post-processing targets on every frame. Assume a stage, LensPass and second perspective camera.",
+    "do": "Reuse LensViews from one stage pass. Equal fractions share physical dimensions and receive separate scissors.",
+    "code": "import {LensViews} from 'saltkit-webgl/lens-views'\nconst screen = new LensViews(stage.renderer,lens)\nconst views = [{camera:stage.camera,rect:[0,0,.5,1]},{camera:second,rect:[.5,0,.5,1]}]\nstage.pass = {main:lens.main,render(){screen.render(stage.scene,views,stage.time)}}",
+    "tradeoff": "Canvas only. Split mode resets temporal history and the smaller side may resample one pixel. Distinct target sizes still cause reallocations.",
+    "verify": "At 1001 by 561 inspect the seam and count resizes after warmup. Switch back to a single view and look for stale glare."
+  },
+  {
+    "id": "lens-views-arc",
+    "title": "Move an orbit pivot around a tall subject and rack focus",
+    "tags": [
+      "camera glide",
+      "rack focus",
+      "Kameraschwenk",
+      "Fokus ziehen",
+      "Kamerarolle"
+    ],
+    "modules": [
+      "lens-views",
+      "input",
+      "lens"
+    ],
+    "when": "A camera crosses its subject when switching views. Assume stage, input, orbit rig and LensPass.",
+    "do": "Offset the eye at mid-flight. Hand control back to the operator on input. Apply absolute roll after the rig update.",
+    "code": "import {OrbitGlide,focusPull} from 'saltkit-webgl/lens-views'\nconst move = new OrbitGlide(rig).move([2,3,5],[0,1,0],{arc:[0,2,0],roll:.03})\nstage.step = dt => {\n  input.frame()\n  move.update(dt,input.active)\n  rig.update(input,dt)\n  move.orient()\n  lens.focus = focusPull(1,4,move.progress)\n}",
+    "tradeoff": "The arc is authored geometry. Validate clearance at intermediate points and use duration zero for reduced motion.",
+    "verify": "Repeat the final pose for 100 frames. Check that roll stays fixed and interrupt halfway to inspect the handoff."
+  }
+]

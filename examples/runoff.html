@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Am Regenhaus • Salt</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="runoff.css">
+</head>
+<body>
+<canvas id="view" aria-label="Regengarten in 3D"></canvas>
+<header>
+<div class="place"><a class="brand" href="../" aria-label="Zurück zu allen Szenen"><svg width="35" height="35" viewBox="0 0 36 36" fill="none" stroke="currentColor" stroke-width="1.65" aria-hidden="true"><circle cx="18" cy="18" r="16"/><path d="M24 18H11m6-6-6 6 6 6"/></svg></a>
+<div><small>Salt &nbsp; / &nbsp; Wasser</small><h1>Am Regenhaus</h1></div></div>
+<nav aria-label="Ausgabe">
+<button id="sound" aria-pressed="false">Ton</button>
+<button id="meter" aria-pressed="false">Messwerte</button>
+<button id="pause" aria-label="Pause" title="Pause"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg></button>
+</nav>
+</header>
+<section id="values" hidden>
+<small>Wasserbilanz in Litern</small>
+<dl>
+<dt>Regen</dt><dd id="total">0</dd>
+<dt>Zugabe und Start</dt><dd id="extra">0</dd>
+<dt>Dach und Blatt</dt><dd id="roof">0</dd>
+<dt>Im Gelände</dt><dd id="land">0</dd>
+<dt>Abläufe</dt><dd id="drained">0</dd>
+<dt>Versickert</dt><dd id="soil">0</dd>
+<dt>Verdunstet</dt><dd id="air">0</dd>
+</dl>
+<small id="data"></small>
+</section>
+<aside id="start" role="status">Der Garten wird geladen …</aside>
+<footer>
+<div class="label"><b id="rainfall">0,0</b> <span>l/s vom Dach</span> <i></i> <span id="level">0,0 cm am Wehr</span></div>
+<div class="bar">
+<div id="conditions" role="group" aria-label="Wetter im Zeitraffer"><button aria-pressed="true">Regen</button><button>Regenband</button><button>Wolkenbruch</button><button>Trocknen</button></div>
+<div id="manual"><button id="weir" aria-pressed="false">Wehr schließen</button><button id="add">+ 28 l</button><button id="reset" title="Ausgangslage" aria-label="Ausgangslage"><svg width="17" height="17" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 3v6h6M3.3 8a7 7 0 1 1 1 6"/></svg></button></div>
+<div id="cameras" role="group" aria-label="Blickwinkel"><button>Haus</button><button>Blatt</button><button>Lauf</button><button>Kette</button></div>
+</div>
+<p>Wetter im Zeitraffer <span>·</span> Ziehen zum Drehen <span>·</span> <span id="suggestion">Für 28 Liter auf den Boden tippen</span></p>
+</footer>
+<script type="module" src="runoff.js"></script>
+</body>
+</html>

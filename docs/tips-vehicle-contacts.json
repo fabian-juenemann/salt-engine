@@ -1,0 +1,171 @@
+[
+  {
+    "id": "vehicle-contacts-sweep",
+    "title": "Catch thin rails between rendered frames",
+    "tags": [
+      "vehicle collision",
+      "continuous collision",
+      "CCD",
+      "guardrail",
+      "Auto",
+      "Leitplanke",
+      "Kollision",
+      "Tunnelproblem",
+      "Hindernis"
+    ],
+    "modules": [
+      "vehicle-contacts",
+      "vehicle"
+    ],
+    "when": "A fast car can pass a narrow rail when the application checks only the end of a render frame.",
+    "do": "Pass VehicleContacts.afterStep directly to Vehicle. Keep one sweep per active fixed step. Width and length are full local X and Z dimensions. Yaw rotates +Z toward +X.",
+    "code": "import {VehicleContacts} from 'saltkit-webgl/vehicle-contacts'\nimport {Vehicle} from 'saltkit-webgl/vehicle'\nconst world = new VehicleContacts()\nworld.add({x: 0, z: 3, width: 9, length: .05, yaw: .15})\nconst car = new Vehicle({afterStep: world.afterStep}).reset({speed: 32})\ncar.advance(1 / 30)",
+    "tradeoff": "The car has a rigid horizontal footprint. For an existing hook, call world.resolve(car, h, time) first, exactly once. A sleeping vehicle skips the callback.",
+    "verify": "At the end of this frame the car should be short of the rail. Repeat with four advances of 1/120 s from reset and compare position, speed and yaw."
+  },
+  {
+    "id": "vehicle-contacts-dents",
+    "title": "Put an impact crease on the correct body panel",
+    "tags": [
+      "dent",
+      "local contact",
+      "body panel",
+      "car damage",
+      "Delle",
+      "Beule",
+      "Schaden",
+      "Karosserie",
+      "Motorhaube",
+      "Aufprall"
+    ],
+    "modules": [
+      "vehicle-contacts",
+      "vehicle",
+      "dents"
+    ],
+    "when": "The existing Dents controller dents uses a metre-scale body facing +Z with +X to the left. Its local origin lies under the centre of gravity at road level.",
+    "do": "Pass the borrowed local point and inward direction directly to Dents. They already include pitch and roll. Use the world point for sound and dust.",
+    "code": "import {VehicleContacts} from 'saltkit-webgl/vehicle-contacts'\nimport {Vehicle} from 'saltkit-webgl/vehicle'\nconst world = new VehicleContacts({onHit: e => dents.impact(e.point, e.inward, e.severity)})\nworld.add({x: 0, z: 3, radius: .35})\nconst car = new Vehicle({afterStep: world.afterStep}).reset({speed: 15})\ncar.advance(.05)",
+    "tradeoff": "The callback reuses its arrays. Copy data needed later. Offset submeshes need a further transform into their undeformed geometry coordinates.",
+    "verify": "With a detailed front panel near local Z 2.22, expect dents.hits to increase once, inward Z near -1 and the rear panel unchanged. Check wheel clearance after the crease."
+  },
+  {
+    "id": "vehicle-contacts-break",
+    "title": "Release a lightweight prop on the first strong contact",
+    "tags": [
+      "demolition",
+      "breakaway",
+      "traffic cone",
+      "crate",
+      "Zerstörung",
+      "Kiste",
+      "Pylon",
+      "zerstörbar",
+      "Durchbruch",
+      "Dämpfung"
+    ],
+    "modules": [
+      "vehicle-contacts",
+      "vehicle"
+    ],
+    "when": "An existing VehicleContacts world handles the car and has no current callback. A cone mesh named cone should release at the same moment as its collision shape.",
+    "do": "Set breakSpeed in m/s and a small damping fraction. Read the broken flag to retire the matching visual. Use minus the world normal to direct a separate prop animation.",
+    "code": "const id = world.add({x: 0, z: 3, radius: .15, minY: 0, maxY: .6,\n  breakSpeed: 2, damping: .03})\nworld.onHit = e => {\n  if (e.id === id && e.broken) cone.visible = false\n}",
+    "tradeoff": "The static shape disables immediately. The application owns the released mesh and any motion. A break can have zero severity and still produce a callback.",
+    "verify": "Below 2 m/s normal speed check that world.active(id) remains true. Retry at 15 m/s. Expect one break event, an invisible cone and a clear path for the next pass."
+  },
+  {
+    "id": "vehicle-contacts-elevation",
+    "title": "Keep guardrails on their own road level",
+    "tags": [
+      "bridge",
+      "elevation filter",
+      "collision layer",
+      "Höhenbereich",
+      "Brücke",
+      "Unterführung",
+      "Leitplanke",
+      "Baumstamm"
+    ],
+    "modules": [
+      "vehicle-contacts",
+      "road-surface"
+    ],
+    "when": "Upper-level scenery blocks traffic passing below it. A flat RoadSurface serves the lower road.",
+    "do": "Set obstacle minY and maxY in absolute world metres. Set bottom and top relative to the vehicle road origin. Register a rotated box for the rail and a circle for the trunk.",
+    "code": "import {VehicleContacts} from 'saltkit-webgl/vehicle-contacts'\nconst world = new VehicleContacts({bottom: .16, top: 1.66})\nworld.add({x: 0, z: 10, width: .18, length: 14, yaw: .3, minY: 4.3, maxY: 5})\nworld.add({x: -4, z: 10, radius: .28, minY: 0, maxY: 8})",
+    "tradeoff": "Height limits gate side collisions only. The wheel sampler must supply the actual bridge surface. The upright contact volume ignores chassis tilt.",
+    "verify": "Drive through the rail footprint on the lower road at elevation zero. Repeat at elevation four. Only the upper pass should touch the rail. Check trunk contact on both levels."
+  },
+  {
+    "id": "vehicle-contacts-cooldown",
+    "title": "Suppress repeated crash effects while the car slides",
+    "tags": [
+      "collision audio",
+      "impact event",
+      "cooldown",
+      "Kontaktgeräusch",
+      "Scheppern",
+      "Kamerawackeln",
+      "Abklingzeit",
+      "Aufprall"
+    ],
+    "modules": [
+      "vehicle-contacts",
+      "vehicle"
+    ],
+    "when": "Repeated contact with a long rail triggers many sound or camera effects. The application supplies a playImpact(x, y, z, severity) function.",
+    "do": "Filter ordinary notifications by closing speed and by seconds since this car last hit the same object. Read numeric values inside the callback.",
+    "code": "import {VehicleContacts} from 'saltkit-webgl/vehicle-contacts'\nconst world = new VehicleContacts({cooldown: .25, minSpeed: 1, fullSpeed: 18,\n  onHit(e) { playImpact(e.x, e.y, e.z, e.severity) }\n})",
+    "tradeoff": "Physical responses continue during cooldown. Broken objects always report their release. A separate obstacle can still trigger a second sound.",
+    "verify": "Compare two contacts at the same rail 80 ms apart and another 300 ms later. Expect two audible events. Confirm the car is blocked on every pass."
+  },
+  {
+    "id": "vehicle-contacts-index",
+    "title": "Keep roadside collision queries local",
+    "tags": [
+      "spatial hash",
+      "broad phase",
+      "cell size",
+      "CPU",
+      "RAM",
+      "Performance",
+      "Raster",
+      "Speicher",
+      "Verkehr",
+      "Engpass"
+    ],
+    "modules": [
+      "vehicle-contacts"
+    ],
+    "when": "Thousands of static props surround the road. An array named shapes contains circles and oriented boxes in metres.",
+    "do": "Build the sparse grid once and compare several cell sizes on the same recorded drive. Inspect the active candidate and exact sweep counts after each world.resolve call.",
+    "code": "import {VehicleContacts} from 'saltkit-webgl/vehicle-contacts'\nconst world = new VehicleContacts({cellSize: 8, maxObstacles: 16000, maxLinks: 96000})\nfor (const shape of shapes) world.add(shape)\nconsole.log(world.count, world.cells, world.links, world.bytes)",
+    "tradeoff": "Smaller cells increase links along long rails. The typed-array byte count excludes meshes and callback bookkeeping. Budget exhaustion throws before inserting the rejected shape.",
+    "verify": "Drive outside the full scenery bounds and check world.candidates and world.tested are zero. Compare p95 CPU time in dense turns. Confirm the same contact IDs and no unexpected world.limited flags."
+  },
+  {
+    "id": "vehicle-contacts-restart",
+    "title": "Restart a drive without rebuilding the obstacle grid",
+    "tags": [
+      "restart",
+      "respawn",
+      "reuse",
+      "vehicle damage",
+      "Neustart",
+      "Wiederverwendung",
+      "Reparatur",
+      "Zurücksetzen"
+    ],
+    "modules": [
+      "vehicle-contacts",
+      "vehicle",
+      "dents"
+    ],
+    "when": "The scene has one Vehicle car, a Dents controller dents, a VehicleContacts world and a map of obstacle IDs to originally visible objects named props.",
+    "do": "Restore active obstacles, event cooldowns, visual state and car pose together. Keep the existing IDs and geometry index. For a single prop use setActive and its matching mesh.",
+    "code": "world.reset()\nfor (const object of props.values()) object.visible = true\ndents.reset()\ncar.reset({x: 0, z: 0, speed: 0})",
+    "tradeoff": "Reset affects all cars sharing the same obstacles. Clear releases the entire index and invalidates IDs. Moving a static mesh separately leaves its collider at the registered position.",
+    "verify": "After a break and restart, check the prop is visible and active at its saved pose. Repeat the drive. The first contact should report again while world.bytes stays constant."
+  }
+]

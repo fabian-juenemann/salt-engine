@@ -1,0 +1,26 @@
+[
+  {
+    "id": "weather-rain-cover",
+    "title": "Keep a covered platform dry and rain outside the camera",
+    "tags": [
+      "rain",
+      "Regen unter Dach",
+      "Windschutzscheibe",
+      "Kabine",
+      "Unterstand",
+      "shelter",
+      "rain clearance",
+      "splash"
+    ],
+    "modules": [
+      "sheltered-rain",
+      "surface-contacts",
+      "rain"
+    ],
+    "when": "A fixed canopy covers part of a rainy scene. A Stage is ready and the camera can enter a cabin.",
+    "do": "Bake the sky fraction once. Reuse rain.sample for ripple or audio responses and adjust clearance on camera changes.",
+    "code": "import {ShelteredRain} from 'saltkit-webgl/sheltered-rain'\nconst rain = stage.own(new ShelteredRain({exposure:(x,z) => z < 0 ? 0 : 1}))\nstage.scene.add(rain.mesh)\nrain.clearance = 1.2\nstage.use((s,dt) => rain.update(dt, .9, null, s.dimensions.y))",
+    "tradeoff": "One byte per cell and an extra vertex texture sample. Use Rain for a separate water-depth field.",
+    "verify": "Walk across the cover boundary. Streaks and ripple events should fade together. Changing clearance should leave seed uploads unchanged."
+  }
+]

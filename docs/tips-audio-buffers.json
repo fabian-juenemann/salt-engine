@@ -1,0 +1,70 @@
+[
+  {
+    "id": "audio-buffers-mode",
+    "title": "Build a strike from two resonant modes",
+    "tags": [
+      "resonance",
+      "partial",
+      "Klang",
+      "Metall",
+      "Glocke",
+      "Resonanz",
+      "Speicher",
+      "PCM"
+    ],
+    "modules": [
+      "audio-buffers",
+      "audio-preparation"
+    ],
+    "when": "A project needs a distinct metal chime without another asset. The destination is a fresh Float32Array named x at 16000 Hz.",
+    "do": "Add modes to the same channel using radians per sample. Give high frequencies a faster exponential decay.",
+    "code": "import {addPartial} from 'saltkit-webgl/audio-buffers'\nimport {prepareAudio} from 'saltkit-webgl/audio-preparation'\nawait prepareAudio(addPartial(x, 2*Math.PI*440/16000, .2, 0, 7/16000))\nawait prepareAudio(addPartial(x, 2*Math.PI*793/16000, .1, 0, 12/16000))",
+    "tradeoff": "Keep below the Nyquist frequency. High amplitudes can clip when many modes or voices are mixed.",
+    "verify": "Inspect the peak and the last 50 ms. Leave sufficient headroom and allow the amplitude to decay near zero."
+  },
+  {
+    "id": "audio-buffers-hall",
+    "title": "Prepare a bounded stereo room return",
+    "tags": [
+      "room",
+      "impulse",
+      "Hall",
+      "Impulsantwort",
+      "Raum",
+      "Faltung",
+      "Klangraum"
+    ],
+    "modules": [
+      "audio-buffers",
+      "audio-preparation",
+      "room"
+    ],
+    "when": "An atrium needs a short shared reflection model. The context and a new ConvolverNode named fx already exist.",
+    "do": "Derive a room model, cap the PCM allocation, disable normalization and set the prepared response once.",
+    "code": "import {roomResponse} from 'saltkit-webgl/room'\nimport {roomImpulse} from 'saltkit-webgl/audio-buffers'\nimport {prepareAudio} from 'saltkit-webgl/audio-preparation'\nconst model = roomResponse({size:[9,7,5], material:'brick'})\nfx.normalize = false\nfx.buffer = (await prepareAudio(roomImpulse(context, model, {maxFrames:48000}))).value",
+    "tradeoff": "A 48000-frame tail lasts one second at 48 kHz. Native convolution uses additional memory. Set the wet return conservatively.",
+    "verify": "Expect two channels and at most 384000 PCM bytes. Compare a dry click with a click sent through the shared return."
+  },
+  {
+    "id": "audio-buffers-reset",
+    "title": "Keep old reverb tails out of the next scene after a seek",
+    "tags": [
+      "seek",
+      "wet send",
+      "hall",
+      "Impulsantwort",
+      "Hallfahne",
+      "Sprung",
+      "Rücklauf"
+    ],
+    "modules": [
+      "audio-buffers",
+      "buffer-track"
+    ],
+    "when": "A cut would carry a previous room into the next cue. A prepared impulse named ir and the send and wet buses share context.",
+    "do": "Use a dedicated ImpulseReturn. Invoke reset inside the BufferTrack onReset callback after the downstream gate closes. Keep the dry path intact.",
+    "code": "import {ImpulseReturn} from 'saltkit-webgl/audio-buffers'\nconst room = new ImpulseReturn(context, ir, send, wet)\nfunction onReset() { room.reset() }",
+    "tradeoff": "The processor is recreated on reset. Use a single callback after a scrub settles. A reset on an audible bus could click. Dispose the return on exit.",
+    "verify": "Play a loud tap and seek into a quiet interval. Check for no previous tail and one active return. After dispose only the dry path should remain."
+  }
+]

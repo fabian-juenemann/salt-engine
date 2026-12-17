@@ -1,0 +1,44 @@
+[
+  {
+    "id": "studio-light-bounce",
+    "title": "Drive direct light and baked probes with the same fractional key",
+    "tags": [
+      "daylight interpolation",
+      "GI",
+      "ProbeTrack",
+      "Tageszeit",
+      "indirektes Licht",
+      "Lichtwechsel"
+    ],
+    "modules": [
+      "studio-light",
+      "probes",
+      "lighting"
+    ],
+    "when": "Baked bounce lags a designed sunset. Assume Lighting with two aligned ProbeTrack fields and a stage.",
+    "do": "Set one sun direction and linear colour set per field. Sample before weather, shadows and reflection updates.",
+    "code": "import {LightTrack} from 'saltkit-webgl/studio-light'\nconst sun = new LightTrack(light,{\n  directions:[[1,1,0],[1,.1,0]],energy:[[4,4,4],[1,.38,.1]],\n  zenith:[[.3,.5,1],[.08,.1,.2]],horizon:[[1,1,1],[1,.51,.28]],\n  ground:[[.3,.3,.2],[.13,.09,.07]],day:t=>1-.7*t\n})\nstage.use(() => sun.sample(Math.min(1,stage.time/20)))",
+    "tradeoff": "The track interpolates existing data. It requires matching GI fields and does not compute new bounce or schedule shadow draws.",
+    "verify": "At key 0.5 inspect shadow direction, irradiance and horizon. Seek backward twice to check that weather multipliers do not accumulate."
+  },
+  {
+    "id": "studio-light-cove",
+    "title": "Draw a studio background behind opaque surfaces",
+    "tags": [
+      "studio backdrop",
+      "depth rejection",
+      "Studiowand",
+      "Hintergrund",
+      "Tiefentest"
+    ],
+    "modules": [
+      "studio-light",
+      "runtime"
+    ],
+    "when": "A product fills most of the canvas and a full-screen background shades those pixels first. Assume a normal depth buffer and a stage.",
+    "do": "Add studioBackdrop to the same render group as opaque geometry. Keep its far depth and turn off any second full-screen sky.",
+    "code": "import {studioBackdrop} from 'saltkit-webgl/studio-light'\nconst cove = studioBackdrop(stage,{wall:[.01,.012,.02],key:[.1,.13,.16]})\nstage.scene.add(cove)",
+    "tradeoff": "One extra draw remains. Actual early fragment rejection depends on the GPU and material. The built-in gradient uses screen coordinates.",
+    "verify": "Inspect glass, opaque edges and uncovered pixels at high zoom. Compare GPU time with a nearly full-screen subject."
+  }
+]

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "transfer-first-chapter",
+    "title": "Warm the next scene before the stage starts",
+    "tags": [
+      "startup",
+      "Start",
+      "Vorwärmen",
+      "chapter",
+      "Szenenwechsel",
+      "first frame",
+      "texture upload"
+    ],
+    "modules": [
+      "device-transfer"
+    ],
+    "when": "The first view stutters, or a scene loader waits for a draw that can only happen after startup. Assume a WebGL stage, a DeviceBudget named budget and a built scene.",
+    "do": "Await warmDevice with the stage camera before Stage.start(). Keep the current image visible until preparation completes. Use the same render target as the incoming scene.",
+    "code": "import {warmDevice} from 'saltkit-webgl/device-transfer'\nconst warm = await warmDevice(stage, scene, budget, {\n  camera: stage.camera, scene, signal, budgetMs: 0.75\n})\nconsole.log(warm.textures, warm.slices, warm.peakMs)",
+    "tradeoff": "A single oversized map can exceed the slice. The call resolves on submission. Driver work and geometry uploads can remain.",
+    "verify": "Compare time to first useful frame and the longest interval with identical maps. Confirm that small maps share slices and the first visible frame uses the intended materials."
+  },
+  {
+    "id": "transfer-gpu-backlog",
+    "title": "Give a busy GPU time between texture batches",
+    "tags": [
+      "GPU backlog",
+      "Übertragung",
+      "iGPU",
+      "Framezeit",
+      "mobile",
+      "fences",
+      "Ruckler",
+      "Vorladen"
+    ],
+    "modules": [
+      "device-transfer"
+    ],
+    "when": "A chapter preloads while a WebGL stage is drawing. Assume nextScene, a live DeviceBudget called budget and the chapter cancellation signal.",
+    "do": "Use background mode and a bounded extra delay. Signal cancellation when the chapter is abandoned. Compare with maxDeferrals set to zero using the same route.",
+    "code": "import {warmDevice} from 'saltkit-webgl/device-transfer'\nconst warm = await warmDevice(stage, nextScene, budget, {\n  signal, background: true, maxDeferrals: 2\n})\nconsole.log(warm.fenceStalls, warm.deferrals, warm.totalMs)",
+    "tradeoff": "Delays extend chapter preparation. Fence checks cover earlier commands in this context and can be unavailable. A stop or hidden stage can cancel background work.",
+    "verify": "Compare visible p95 intervals, missed frames and chapter readiness at the crossing. Verify that pending work and listeners disappear when the chapter is cancelled."
+  },
+  {
+    "id": "transfer-reuse-live-maps",
+    "title": "Keep shared chapter textures warm",
+    "tags": [
+      "cache",
+      "texture reuse",
+      "Wiederverwendung",
+      "Texturspeicher",
+      "Kapitelwechsel",
+      "pool",
+      "Texture.version"
+    ],
+    "modules": [
+      "device-transfer"
+    ],
+    "when": "The same scene returns through a shared asset pool. Assume a WebGL stage, a DeviceBudget named budget and a root using loaded texture objects.",
+    "do": "Hold the original texture leases as long as needed. Submit with warmDevice, then warm the same live objects again only when a transition requires it. Mark changed pixels with texture.needsUpdate = true.",
+    "code": "import {warmDevice} from 'saltkit-webgl/device-transfer'\nawait warmDevice(stage, root, budget)\nconst again = await warmDevice(stage, root, budget)\nconsole.log(again.reused, again.bytes, again.yields)",
+    "tradeoff": "Only unchanged supported textures on the same renderer can match. Keeping leases alive consumes memory. Release them when headroom runs low.",
+    "verify": "For unchanged ordinary maps, check that reused equals textures, bytes is zero and yields is zero. Change one map and verify its next draw and the new submission count."
+  }
+]

@@ -1,0 +1,99 @@
+[
+  {
+    "id": "core-start",
+    "title": "Create a small uncapped WebGL stage",
+    "tags": [
+      "start",
+      "setup",
+      "quickstart",
+      "erstes Bild",
+      "einstieg",
+      "hello world",
+      "scene",
+      "render",
+      "einfach"
+    ],
+    "modules": [
+      ".",
+      "three",
+      "runtime"
+    ],
+    "when": "A browser page has a sized canvas, WebGL 2 and a bundler resolving the Three.js peer. The camera looks along local negative Z.",
+    "do": "Use one Stage, position a test mesh in front of the camera and animate in seconds. Use one shared Three.js instance.",
+    "code": "import {Stage} from 'saltkit-webgl'\nimport {Mesh, BoxGeometry, MeshNormalMaterial} from 'saltkit-webgl/three'\nconst stage = new Stage({canvas, fps: 0, minFps: 30})\nconst box = new Mesh(stage.own(new BoxGeometry()), stage.own(new MeshNormalMaterial()))\nbox.position.z = -3; stage.scene.add(box)\nstage.start(dt => { box.rotation.y += dt })",
+    "tradeoff": "A normal material does not react to scene lights. Release the stage with stage.dispose() when leaving permanently. Use targeted subpath imports for optional modules.",
+    "verify": "Look for a rotating cube, verify one owner per geometry and material, then dispose and check that the frame counter stops."
+  },
+  {
+    "id": "core-discover",
+    "title": "Search the installed engine before choosing an API",
+    "tags": [
+      "find",
+      "knowledge",
+      "discovery",
+      "hilfe",
+      "lernen",
+      "dokumentation",
+      "API",
+      "tricks",
+      "MCP",
+      "snippets"
+    ],
+    "modules": [
+      "knowledge"
+    ],
+    "when": "You have the parsed ai-reference.json as reference and the concatenated tips arrays as tips. A model needs an exact example for a particular symptom.",
+    "do": "Get the topic map and inspect a single hit. For a known public module key, pass within to retrieve its recipes. The MCP and CLI already do this for installed copies.",
+    "code": "import {indexKnowledge} from 'saltkit-webgl/knowledge'\nconst guide = indexKnowledge(reference, tips)\nconst found = guide.search('first shader hitch', {kind: 'tips', limit: 3})\nconst example = found.hits[0]\nif (example && 'id' in example) console.log(guide.inspect(example.id))",
+    "tradeoff": "Text matching can miss intent. Inspect prerequisites and use actual declarations when wiring together examples. Keep these records outside the game bundle.",
+    "verify": "Try both an exact id and a symptom. Read the verify field and run that check in the target application."
+  },
+  {
+    "id": "core-assess",
+    "title": "Separate a slow frame from a missed one-second FPS floor",
+    "tags": [
+      "diagnostics",
+      "gpu",
+      "cpu",
+      "stalls",
+      "ruckler",
+      "spitzen",
+      "leistungsanalyse",
+      "min fps",
+      "draw time"
+    ],
+    "modules": [
+      "performance-advice",
+      "frame-audit",
+      "runtime"
+    ],
+    "when": "A live stage and an array of active, consecutive, unclamped frame intervals in milliseconds are available. Loading, hidden tabs and user pauses have separate traces.",
+    "do": "Compare the strict maximum to the rolling minimum. Inspect the suggested tests before changing quality.",
+    "code": "import {diagnosePerformance} from 'saltkit-webgl/performance-advice'\nconst check = diagnosePerformance({render: stage.report(), intervals, phase: 'active'}, {minFps: 30})\nconsole.log(check.observed, check.findings)",
+    "tradeoff": "CPU and GPU overlap. Frame delivery, display refresh, power and thermal conditions need separate evidence. A short run cannot establish a rolling floor.",
+    "verify": "Insert one known long interval in a copy. The strict result must change even when the average stays above the target. Restore the original trace."
+  },
+  {
+    "id": "core-spending",
+    "title": "Check streaming peaks against the actual device policy",
+    "tags": [
+      "Speicher sparen",
+      "VRAM",
+      "UMA",
+      "integrierte grafik",
+      "shared memory",
+      "memory diagnostic",
+      "residency"
+    ],
+    "modules": [
+      "performance-advice",
+      "device-budget",
+      "runtime"
+    ],
+    "when": "The current Stage is stage and policy is a DeviceBudget fed by the application after draws. Only charge assets once, including optional and pending work.",
+    "do": "Diagnose the application budget alongside render counters. Compare the largest tracked category to allocations in progress.",
+    "code": "import {diagnosePerformance} from 'saltkit-webgl/performance-advice'\nconst report = diagnosePerformance({render: stage.report(), budget: policy.report()})\nconsole.log(report.estimates, report.findings.filter(f => f.kind === 'budget'))",
+    "tradeoff": "An application charge estimates a resource lifetime. Shared RAM, GPU residency and JS heap may overlap. Summing them can count the same bytes more than once.",
+    "verify": "Repeat a camera crossing while logging peakBytes and chargedBytes. Release unused leases. Verify the steady baseline and check for visible fallback frames."
+  }
+]

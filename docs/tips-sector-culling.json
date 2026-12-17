@@ -1,0 +1,23 @@
+[
+  {
+    "id": "performance-cull-ridges",
+    "title": "Cull long curved patches in a mirror or main view",
+    "tags": [
+      "Bergkamm",
+      "Sichtprüfung",
+      "Spiegel",
+      "curved mesh",
+      "sector bounds",
+      "frustum",
+      "scissor"
+    ],
+    "modules": [
+      "sector-culling"
+    ],
+    "when": "Ridges or amphitheatre rows occupy narrow arcs but the default spheres cover a large part of the view.",
+    "do": "Use one root with rigid direct child meshes. Specify the centre of curvature in each patch’s local XZ plane and a margin exceeding wind displacement.",
+    "code": "import {installSectorCulling} from 'saltkit-webgl/sector-culling'\nconst detach = installSectorCulling(scene, tiers, {\n  origin:[0,0], margin:0.03, target:mirror.target\n})\nfunction unloadTiers() { detach() }",
+    "tradeoff": "Adds plane tests per patch and camera. Skinned, instanced and shadow-casting meshes bypass the extra rejection. Reinstall after editing positions.",
+    "verify": "At a grazing angle compare submitted triangles with the detached pass. Check reflected corners, waving silhouettes and visibility after detaching."
+  }
+]

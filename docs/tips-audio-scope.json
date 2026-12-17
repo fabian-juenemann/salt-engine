@@ -1,0 +1,49 @@
+[
+  {
+    "id": "audio-scope-visualize",
+    "title": "Drive visuals from a borrowed stereo monitor",
+    "tags": [
+      "analyser",
+      "spectrum",
+      "audio",
+      "Musik",
+      "Pegel",
+      "Klang",
+      "Spektrum",
+      "Licht"
+    ],
+    "modules": [
+      "audio-scope",
+      "rhythm"
+    ],
+    "when": "A stereo source already reaches a speaker and needs low-cost animation or meter data.",
+    "do": "Attach once on a separate branch. Reuse wave arrays and read the frequency bins only for visible spectrum effects. Feed an Envelope with sample rather than reading the tap twice.",
+    "code": "import {AudioScope} from 'saltkit-webgl/audio-scope'\nimport {Envelope} from 'saltkit-webgl/rhythm'\nconst scope = new AudioScope(output)\nconst left = new Envelope()\nfunction draw(t) {\n  const frame = scope.read()\n  left.sample(frame.wave[0], t)\n  return left.level\n}",
+    "tradeoff": "Hold decay follows the audio clock. Pass seconds to Envelope as well. A paused or interrupted scope returns silence without reading the device.",
+    "verify": "Look for reused wave arrays over consecutive frames. Pause the scope and verify that speaker output continues. Dispose the envelope and scope when done."
+  },
+  {
+    "id": "score-preview-leases",
+    "title": "Prepare catalog clips once per score and keep byte previews",
+    "tags": [
+      "Wellenform",
+      "Vorschau",
+      "WAV",
+      "Speicher",
+      "PCM",
+      "parallel",
+      "waveform",
+      "timeline"
+    ],
+    "modules": [
+      "audio-scope",
+      "score",
+      "sound-library"
+    ],
+    "when": "A timeline needs previews for reused clips. The library is unlocked and score has catalog cues.",
+    "do": "Limit parallel acquisition, derive previews from borrowed samples and release the score before unloading clips. Use playbackMode for independent auditions.",
+    "code": "import {WaveformCache} from 'saltkit-webgl/audio-scope'\nconst peaks = new WaveformCache({bytes:65536})\nawait score.prepare(library, {\n  parallel:2,\n  onBuffer(id, buffer) { peaks.capture(library.get(id), buffer) }\n})\nconst wav = score.wav({seconds:3, sampleRate:48000})",
+    "tradeoff": "Reduction reads all decoded samples once. The cache stores peak bytes only. The WAV overload factor applies equally to both channels.",
+    "verify": "Check peaks.captured, peaks.bytes, library.report().leases and wav.scale. Dispose the score and clear the peaks cache."
+  }
+]

@@ -1,0 +1,13 @@
+[
+  {
+    "id": "performance-strip-geometry",
+    "title": "Fold distant rows onto a coarser surface without a visible jump",
+    "tags": ["road LOD", "strip geometry", "draw range", "Fahrbahn", "Streckenabschnitt", "ferne Dreiecke", "Poppen", "StripVisibility"],
+    "modules": ["strip-geometry"],
+    "when": "A long, evenly sampled surface needs detailed bends nearby and fewer triangles far from the camera.",
+    "do": "Build one indexed strip per chunk. Include the same end row in the next chunk. In the vertex shader, add saltStripOffset to XY gradually before switching to the coarse draw range.",
+    "code": "import {stripGeometry, stripLod} from 'saltkit-webgl/strip-geometry'\nconst belt = stripGeometry(3, 65, (i, j, k, {position}) => {\n  position[3*k] = i\n  position[3*k+1] = Math.sin(j * 0.2)\n  position[3*k+2] = j\n})\nconst select = stripLod(belt, 3, 4)\nfunction beforeDraw(cameraZ) { select(Math.max(-cameraZ, cameraZ-64) > 95) }",
+    "tradeoff": "Requires uniformly spaced Z rows and a step dividing the interval count. Extra storage is two floats per vertex plus the coarse indices.",
+    "verify": "Check the vertex transition in docs/strip-geometry.md. Verify that far drawRange.count is one quarter of near, and pan through the switch with both primary and reflected cameras."
+  }
+]

@@ -1,0 +1,45 @@
+[
+  {
+    "id": "static-surface-packed-parts",
+    "title": "Combine a rigid assembly into one opaque surface",
+    "tags": [
+      "draw calls",
+      "Material-ID",
+      "statische Geometrie",
+      "Objekte zusammenfassen",
+      "front to back",
+      "geometry merge",
+      "mergeSurfaceParts"
+    ],
+    "modules": [
+      "static-surface"
+    ],
+    "when": "Many already positioned rigid parts share a shader. Only their finish differs. Assume indexed triangles with separate Float32 positions, normals and optional UVs.",
+    "do": "Supply a byte label for each part and put the expected front layers first with larger front values. Read attribute float finish in a single shader.",
+    "code": "import {mergeSurfaceParts} from 'saltkit-webgl/static-surface'\nconst geometry = mergeSurfaceParts([{geometry:housing,finish:1},{geometry:dial,finish:4,front:1}])",
+    "tradeoff": "The order is fixed. Transparent parts, independent movement or large culling regions need other strategies. Dispose source geometries separately unless using dispose:true on private inputs.",
+    "verify": "Check the draw count with the entire assembly visible, then test side views. Inspect the finish label and bounding sphere. Compare GPU time with per-part culling when only a corner is visible."
+  },
+  {
+    "id": "static-surface-triplanar",
+    "title": "Texture rock without UVs and skip weak axis projections",
+    "tags": [
+      "triplanar",
+      "Stein ohne UV",
+      "Texturprojektion",
+      "Fels",
+      "textureGrad",
+      "steep wall",
+      "GLSL"
+    ],
+    "modules": [
+      "static-surface",
+      "lighting"
+    ],
+    "when": "A static cliff has no usable UVs. You have a Lighting rig and a repeat-wrapped mipmapped colour texture.",
+    "do": "Include triplanarGLSL in the fragment header. Call saltTriplanar in uniform control flow using the same coordinate system for position and unit normal. Density is repetitions per unit.",
+    "code": "import {triplanarGLSL} from 'saltkit-webgl/static-surface'\nconst material = light.surface({uniforms:{rock:{value:rock}},fragmentHeader:triplanarGLSL+'uniform sampler2D rock;',paint:'base *= saltTriplanar(rock,P,N,0.25);'})",
+    "tradeoff": "One to three colour samples per fragment. This projection does not reorient normal maps.",
+    "verify": "Rotate the camera past sharp edges and compare shimmer and timing against a three-sample reference. Check for texture motion on any moving object."
+  }
+]

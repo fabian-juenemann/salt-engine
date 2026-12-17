@@ -1,0 +1,43 @@
+[
+  {
+    "id": "crowd-stream-dirty",
+    "title": "Skip unchanged packed instance colors",
+    "tags": [
+      "dirty rows",
+      "GPU upload",
+      "Instanzdaten",
+      "Farben unverändert",
+      "weniger Bandbreite",
+      "bufferSubData"
+    ],
+    "modules": [
+      "crowd-stream"
+    ],
+    "when": "A large lamp grid moves often but changes color rarely. lamps holds rows with integer red, green and blue values from 0 to 255.",
+    "do": "Create a tracked byte column once. Write each active row with putRaw4 and flush the active prefix before drawing.",
+    "code": "import {instanceColumns,putRaw4,flushInstances} from 'saltkit-webgl/crowd-stream'\nconst {glass} = instanceColumns(lamps.length,{glass:'unorm8'},{track:['glass']})\nfunction refresh() {\n  lamps.forEach((v,i)=>putRaw4(glass,i,v.r,v.g,v.b,255))\n  flushInstances(glass,lamps.length)\n}",
+    "tradeoff": "Tracking adds a comparison on each write. Use its writers consistently. Direct array mutation bypasses tracking. Bind glass to the instanced geometry once.",
+    "verify": "After the first draw, refresh with identical values and compare glass.version. Change one lamp and inspect glass.updateRanges before rendering."
+  },
+  {
+    "id": "crowd-stream-stable",
+    "title": "Preserve resident rows when an opaque crowd clips the screen edge",
+    "tags": [
+      "stable slots",
+      "Frustum",
+      "Sichtbarkeit",
+      "Randflackern",
+      "zu viele Uploads",
+      "opaque instances",
+      "Instanzpuffer"
+    ],
+    "modules": [
+      "crowd-stream"
+    ],
+    "when": "Removing the first visible actor shifts many unchanged rows. attributes contains immutable InstancedBufferAttributes. geometry is the output and ids holds unique visible source indices.",
+    "do": "Create one stable selector at startup. Reuse it for each camera change. Assign the returned count to every geometry sharing these columns.",
+    "code": "import {compactInstances} from 'saltkit-webgl/crowd-stream'\nconst visible = compactInstances(attributes,{stable:true})\nfunction select(ids) {\n  visible.reset()\n  for (const id of ids) visible.push(id)\n  geometry.instanceCount = visible.commit()\n}",
+    "tradeoff": "This duplicates the source and changes draw order. Use the default mode for alpha blending or ordered picking. Keep mutable simulation values separate.",
+    "verify": "Toggle the first visible actor 200 times and sum pending upload counts before each draw. Compare sorted source IDs, visible pixels and timing against ordered mode."
+  }
+]

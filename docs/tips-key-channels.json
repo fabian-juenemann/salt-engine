@@ -1,0 +1,22 @@
+[
+  {
+    "id": "motion-named-channels",
+    "title": "Animate named JSON properties without new vectors every frame",
+    "tags": [
+      "keyframes",
+      "JSON tracks",
+      "motion sampling",
+      "Schlüsselbilder",
+      "Animation per JSON",
+      "Kamerafahrt"
+    ],
+    "modules": [
+      "key-channels"
+    ],
+    "when": "An interactive part moves through known knots and needs repeatable seeks or event-driven transitions.",
+    "do": "Give each property one track. Keep input keys unchanged. Copy an output vector before storing it for an interrupted transition.",
+    "code": "import {KeyChannels} from 'saltkit-webgl/key-channels'\n\nconst lift = new KeyChannels([{target: 'cabin', ease: 'smooth', keys: [\n  {time: 0, at: [0, 0, 0]}, {time: 4, at: [0, 8, 0]}\n]}])\nplatform.position.fromArray(lift.sample(2).cabin.at)",
+    "tradeoff": "Samples reuse internal arrays. The sampler handles scalar and XYZ properties and leaves scene binding to the application.",
+    "verify": "Seek to two seconds from either direction. The cabin should be four units high both times. Check a loop boundary and a fresh reset."
+  }
+]

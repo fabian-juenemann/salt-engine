@@ -1,0 +1,42 @@
+[
+  {
+    "id": "rig-tools-snapshot",
+    "title": "Restore a rig after cancellation or a failed bake",
+    "tags": [
+      "skeleton restore",
+      "Rig zurücksetzen",
+      "Abbruch",
+      "GLB",
+      "bone transforms",
+      "Pose wiederherstellen"
+    ],
+    "modules": [
+      "rig-tools"
+    ],
+    "when": "A private actor is temporarily posed for an offline bake. root contains skin.bones, signal is an AbortSignal and capture(i) reads the current pose.",
+    "do": "Save bone position, orientation and scale once. Use cooperative pauses between bounded samples and restore the snapshot in finally.",
+    "code": "import {rigBakePause,saveRig} from 'saltkit-webgl/rig-tools'\nconst restore = saveRig(root,skin)\nconst pause = rigBakePause(signal,4)\ntry {\n  for (let i=0; i<32; i++) { await pause(); capture(i) }\n} finally { restore() }",
+    "tradeoff": "Each snapshot stores 80 numeric bytes per bone and references. Morph weights and external objects need separate handling.",
+    "verify": "Cancel on the fifth sample. Compare all bone matrices to their initial values and verify no later sample was captured."
+  },
+  {
+    "id": "rig-tools-project",
+    "title": "Update skeleton labels only when a joint changes pixels",
+    "tags": [
+      "joint projection",
+      "Knochen anzeigen",
+      "Skelett",
+      "Screen coordinates",
+      "SVG overlay",
+      "DOM writes"
+    ],
+    "modules": [
+      "rig-tools"
+    ],
+    "when": "An inspector redraws every bone label while the actor is stationary. root and camera already have current world matrices. moveLabel accepts a bone and pixel coordinates.",
+    "do": "Build the projection list once. Skip the update for a hidden overlay. Redraw only the changed endpoints.",
+    "code": "import {rigProjection} from 'saltkit-webgl/rig-tools'\nconst labels = rigProjection(root)\nfunction draw(camera,w,h) {\n  if (!labels.update(camera,w,h)) return\n  for (const p of labels.nodes) if (p.changed) moveLabel(p.bone,p.x,p.y)\n}",
+    "tradeoff": "Projection is linear in joints. Handle clipping independently. Lines must account for both child and parent changes.",
+    "verify": "Repeat with the same matrices. The second update should return zero. Move a parent joint and compare the affected endpoints."
+  }
+]

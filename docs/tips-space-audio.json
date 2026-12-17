@@ -1,0 +1,108 @@
+[
+  {
+    "id": "space-audio-stream",
+    "title": "Keep long music out of the decoded sound budget",
+    "tags": [
+      "music",
+      "streaming",
+      "Hintergrundmusik",
+      "Soundtrack",
+      "Speicher",
+      "RAM",
+      "lange Musikstücke",
+      "MP3"
+    ],
+    "modules": [
+      "space-audio",
+      "sound-library"
+    ],
+    "when": "A soundtrack would exhaust the PCM cache. Your library serves a v1 sound catalog with score-hot-roadway. The play button is named play.",
+    "do": "Create a single SpaceAudio. Call unlock inside the click and start the track with stream. Change music to control just the track in the shared room.",
+    "code": "import {SpaceAudio} from 'saltkit-webgl/space-audio'\nconst space = new SpaceAudio(library, {music:.7})\nplay.onclick = async () => {\n  if (await space.unlock()) await space.stream('score-hot-roadway', {loop:true})\n}",
+    "tradeoff": "The browser manages media buffering. Playback may be blocked and loops may have gaps. Use a same-origin URL or a server allowing CORS. Catch activation and playback errors in your UI.",
+    "verify": "Look for advancing space.report().mediaTime and one stream. With no room selected, library.report().reserved should stay at its previous value. Call space.dispose() on exit."
+  },
+  {
+    "id": "space-audio-room",
+    "title": "Carry a scene from a chapel into a larger space",
+    "tags": [
+      "room impulse",
+      "IR",
+      "reverb",
+      "convolution",
+      "Hall",
+      "Impulsantwort",
+      "Raumwechsel",
+      "Kirche",
+      "Trockenanteil"
+    ],
+    "modules": [
+      "space-audio",
+      "sound-library",
+      "score"
+    ],
+    "when": "You want music and a prepared Score to share a room. The unlocked SpaceAudio named space uses a live SoundLibrary containing the two sampled responses.",
+    "do": "Route the Score into space.input. Crossfade between impulse IDs and adjust direct and reflected gains together. Pass null to release the room on exit.",
+    "code": "await space.room('ir-chapel', {seconds:.15})\nscore.play(space.context, {output:space.input})\nasync function enterNave() {\n  await space.room('ir-karlskirche', {seconds:1.2})\n  space.mix({dry:.65, wet:.55}, .6)\n}",
+    "tradeoff": "Two processors overlap during a change. Leave gain and PCM headroom. A failed replacement leaves the current response active. The music bus also follows mixer dialogue ducking.",
+    "verify": "Check report().convolvers during enterNave. Expect two then one. After await space.room(null,{seconds:0}) expect zero and no impulseBytes. Keep the Score on a single output path."
+  },
+  {
+    "id": "space-audio-behind",
+    "title": "Keep a stereo source behind a moving listener",
+    "tags": [
+      "HRTF",
+      "rear",
+      "headphones",
+      "position",
+      "Richtung",
+      "hinter mir",
+      "Rücken",
+      "Kopfhörer",
+      "Raumklang"
+    ],
+    "modules": [
+      "space-audio",
+      "sound-library"
+    ],
+    "when": "The music moves to the front every time the camera turns. Your space is unlocked on library and a Three.js camera updates the same listener.",
+    "do": "Set a half-width in metres. After each camera update, call behind to put the two emitters behind the listener and align them with the current ears.",
+    "code": "await space.stream('score-hot-roadway', {width:.7})\nfunction updateAudio(camera) {\n  library.update(camera)\n  space.behind(2.4)\n}",
+    "tradeoff": "A generic HRTF cannot guarantee front/back recognition for every listener. Use width zero for one point source. Use position null for unmodified stereo without spatial processing.",
+    "verify": "Rotate the camera 180 degrees at the origin. Its rear direction and space.report().position should reverse together. Compare both settings on headphones and a mono device."
+  },
+  {
+    "id": "space-audio-player",
+    "title": "Pause and scrub a soundtrack without waking a hidden scene",
+    "tags": [
+      "transport",
+      "seek",
+      "pause",
+      "playhead",
+      "Vorspulen",
+      "Abspielposition",
+      "Fortschritt",
+      "Pause",
+      "Ton aus"
+    ],
+    "modules": [
+      "space-audio"
+    ],
+    "when": "A menu should hold a playing soundtrack while the player reviews the scene. The controller is named space.",
+    "do": "Pause the active media, seek inside its known duration, then resume explicitly from a control. Call stream again if a track has naturally ended.",
+    "code": "await space.pause()\nconst r = space.report()\nif (r.track && !r.ended && r.duration) space.seek(r.duration / 2)\nresume.onclick = () => space.pause(false)\nexit.onclick = () => space.stop(0)",
+    "tradeoff": "The stream is independent of externally connected nodes. Pause the Score separately. Stop leaves the room active, so call dispose when closing the full scene.",
+    "verify": "Read mediaTime twice during the pause. It should hold after the seek settles and advance after resume. After natural end expect ended true, progress 1 and zero streams."
+  },
+  {
+    "id": "space-audio-test-orbit",
+    "title": "Move a stage and audition the room without a second track",
+    "tags": ["HRTF", "orbit", "impulse", "Gong", "Drehung", "Raumklang", "Hörprobe", "Hallfahne"],
+    "modules": ["space-audio", "sound-library", "audio-controls"],
+    "when": "An unlocked SpaceAudio named space should move a streamed source or test the selected reverb with a short AudioBuffer named bell.",
+    "do": "Place the stage on the audio clock. Use a single strike for a short accent. Enable transientImpulses at construction to release exclusively borrowed room PCM after each fade.",
+    "code": "import {SoundOrbit} from 'saltkit-webgl/space-audio'\nconst orbit = new SoundOrbit({speed:18}).reset(space.context.currentTime)\nspace.strike(bell, {position:orbit.position(2)})\nfunction update() {\n  if (orbit.advance(space.context.currentTime)) space.place(orbit.position(2), .085)\n}",
+    "tradeoff": "The position is reused. Each strike replaces the previous one and holds the caller's short sample until it ends. The media stream keeps playing independently.",
+    "verify": "Inspect space.report().position and strikeBytes. The strike byte count returns to zero after natural completion. Check that the library still holds any separate lease."
+  }
+]

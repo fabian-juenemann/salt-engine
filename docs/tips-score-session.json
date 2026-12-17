@@ -1,0 +1,27 @@
+[
+  {
+    "id": "score-session-revision",
+    "title": "Cancel stale audition and score requests",
+    "tags": [
+      "preview",
+      "revision",
+      "timeline",
+      "clip",
+      "Vorhören",
+      "Abbruch",
+      "Tonspur",
+      "Bearbeitung"
+    ],
+    "modules": [
+      "score-session",
+      "score-editor",
+      "sound-library",
+      "audio-scope"
+    ],
+    "when": "A user or scene editor changes recordings while the previous score is still preparing.",
+    "do": "Use one ScoreSession with a monotonic revision per document. Increment for every timing or source change. Start playback in a gesture and treat AbortError as a superseded request.",
+    "code": "import {ScoreSession} from 'saltkit-webgl/score-session'\nconst session = new ScoreSession(library, {parallel:2})\nasync function play(document, revision) {\n  try {\n    await session.prepare(document, revision)\n    session.play(0)\n  } catch (e) { if (e.name !== 'AbortError') throw e }\n}",
+    "tradeoff": "A replacement releases the old score before decoding the new one. Auditioning pauses the active score and keeps its pins available for resumption.",
+    "verify": "Issue two overlapping preparations, confirm session.current is the newest score and verify that session.dispose() releases only session-owned leases."
+  }
+]

@@ -1,0 +1,28 @@
+[
+  {
+    "id": "windscreen-local-rain",
+    "title": "Attach the wipe and refracting drops to the same moving window",
+    "tags": [
+      "Scheibenwischer",
+      "Regenperlen",
+      "Windschutzscheibe",
+      "Cockpit",
+      "wiper",
+      "rain slides with camera",
+      "train cab",
+      "Regentropfen",
+      "Autoscheibe",
+      "Wischer",
+      "windscreen"
+    ],
+    "modules": [
+      "windscreen",
+      "lighting"
+    ],
+    "when": "A cab window on trainCab needs rain that stays put while the driver looks around.",
+    "do": "Provide a local pane with +Z pointing out. Update once per frame using seconds, rain in 0..1 and speed in m/s.",
+    "code": "import {createWindscreen} from 'saltkit-webgl/windscreen'\nconst glass = createWindscreen({root:trainCab, width:1.9, height:1, lean:true,\n  pane(style,u,v,p) { p.set(.95*u, 1+v, 1.4-.08*u*u) }\n})\nfunction tick(dt,rain,speed) { glass.update({dt,rain,speed}) }",
+    "tradeoff": "Two dry draws and one extra wet draw. A curved windscreen needs clearance for both sweeps. Hide it in exterior views and call glass.dispose() on teardown.",
+    "verify": "Turn the camera at rest. The drops should stay on the pane. Stop rain mid-wipe and confirm the blades park and glass.wet eventually becomes false."
+  }
+]

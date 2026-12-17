@@ -1,0 +1,261 @@
+[
+  {
+    "id": "world-example-search",
+    "title": "Start from a scene with the right behavior",
+    "tags": [
+      "working code",
+      "source",
+      "Beispiel",
+      "Quellcode",
+      "MCP",
+      "LLM"
+    ],
+    "modules": [
+      "experience-search",
+      "experience-route"
+    ],
+    "when": "A writer knows what should happen but has no engine vocabulary.",
+    "do": "Call salt_examples with a short German or English description. Pass the returned key and a zero-based doc index to read its source. For local UIs index docs/experiences.json once.",
+    "code": "import {indexExperiences} from 'saltkit-webgl/experience-search'\nimport {experienceURL} from 'saltkit-webgl/experience-route'\nconst index = indexExperiences(rows)\nconst first = index.search('Landung mit Autopilot', {limit:1}).hits[0]\nif (first) console.log(experienceURL(first.id, {base:'/lab/'}))",
+    "tradeoff": "The metadata is small. A launch URL needs a separately hosted lab directory with media. Search works offline.",
+    "verify": "Check that the best match is flight and that search loads no textures or GLB files."
+  },
+  {
+    "id": "world-embed-scene",
+    "title": "Load one interactive view on demand",
+    "tags": [
+      "iframe",
+      "lazy",
+      "einbetten",
+      "Ansicht",
+      "Steuerung",
+      "Entladen"
+    ],
+    "modules": [
+      "experience-page",
+      "experience-route"
+    ],
+    "when": "A host page needs one interactive exhibit without keeping every scene running.",
+    "do": "Mount after selection, await the page, inspect controls, then dispose the iframe before switching scenes.",
+    "code": "import {mountExperience} from 'saltkit-webgl/experience-page'\nconst view = mountExperience(host, 'quay', {base:'/lab/',params:{view:'cockpit',car:0}})\nawait view.ready\nconsole.log(view.controls())\nconst leave = () => view.dispose()",
+    "tradeoff": "Requires the optional lab on the same origin. Ready signals document load. Some controls depend on later media decoding. Sound still needs a user gesture.",
+    "verify": "After leave(), verify the frame is detached, controls() is empty and no further scene frames are submitted."
+  },
+  {
+    "id": "device-depth-link",
+    "title": "Prepare directional shadow programs before the reveal",
+    "tags": [
+      "shadows",
+      "warmup",
+      "shader",
+      "Schatten",
+      "Vorbereiten",
+      "PCF"
+    ],
+    "modules": [
+      "prime-shadows",
+      "device-transfer"
+    ],
+    "when": "The first lit frame stalls despite a successful color pass compilation.",
+    "do": "Use warmDevice with a camera, shadows and a retained owner. For separate preparation pass the real scene, camera and render target to primeShadows.",
+    "code": "import {primeShadows} from 'saltkit-webgl/prime-shadows'\nconst lease = await primeShadows(renderer, group, {scene, camera, target, signal})\nconsole.log(lease.count)\nconst release = () => lease.dispose()",
+    "tradeoff": "Keep the lease alive through the first use. Depth variants cost link time and program storage. Unsupported shadow modes can return zero.",
+    "verify": "Compare p99 and the slowest reveal frame. Abort once, confirm the prior target and shadow state and check the lifetime count after release."
+  },
+  {
+    "id": "device-ant-entry",
+    "title": "Build the macro subject off the main thread",
+    "tags": [
+      "Ameise",
+      "worker",
+      "thread",
+      "CPU",
+      "transfer",
+      "macro"
+    ],
+    "modules": [
+      "ant-worker",
+      "ant"
+    ],
+    "when": "The final close-up needs detailed insect geometry while the camera is approaching.",
+    "do": "Bundle a dedicated module worker entry and install its one-shot port. Use the ant module on the host. Keep a direct path if workers are unavailable.",
+    "code": "import {installAntWorker} from 'saltkit-webgl/ant-worker'\ninstallAntWorker(self)",
+    "tradeoff": "Only use this entry inside the worker. Starting a worker and rebuilding buffers on the GPU still takes time.",
+    "verify": "Confirm that the port closes after the first response and compare first-use frame intervals."
+  },
+  {
+    "id": "camera-exposure-card",
+    "title": "Meter a camera before grading linear light",
+    "tags": [
+      "aperture",
+      "ISO",
+      "white balance",
+      "Blende",
+      "Weißabgleich",
+      "EV100"
+    ],
+    "modules": [
+      "exposure",
+      "photographic"
+    ],
+    "when": "Physical illuminance or camera settings are available.",
+    "do": "Compute one linear gain from the shutter, aperture and ISO, or supply incident lux. Apply that gain once. Use 6500 K as the neutral reference.",
+    "code": "import {ev100,sceneExposure,whiteBalance} from 'saltkit-webgl/exposure'\nconst ev = ev100({aperture:4,seconds:1/125,iso:100})\nconst gain = sceneExposure(ev, {compensation:.5})\nconst balance = whiteBalance(6500)",
+    "tradeoff": "These gains assume physical luminance units. Authored exposure values in arbitrary units need calibration. Very warm illuminants can produce large blue gains.",
+    "verify": "Double shutter duration. EV falls one stop and gain doubles. At 6500 K each color channel has unit gain."
+  },
+  {
+    "id": "camera-print-contrast",
+    "title": "Keep detail on a bright horizon",
+    "tags": [
+      "tone mapping",
+      "Schärfe",
+      "Kontrast",
+      "überbelichtet",
+      "milky",
+      "photographic",
+      "clarity",
+      "Farben"
+    ],
+    "modules": [
+      "photographic",
+      "exposure",
+      "lens"
+    ],
+    "when": "The sky goes white while the ground looks too flat.",
+    "do": "Grade once at the final SDR output. Apply bounded luminance detail after temporal accumulation so it cannot feed back into history. Set sharpness to zero to skip the four neighbor reads.",
+    "code": "import {photographicOutput,sharpenLens} from 'saltkit-webgl/photographic'\nimport {LensPass} from 'saltkit-webgl/lens'\nconst output = photographicOutput({toe:.36,shoulder:.79,exposure:1.13})\nconst lens = sharpenLens(new LensPass(renderer,{hdr:true,output,sharpness:.65}))",
+    "tradeoff": "sRGB output uses the existing final pass. This adds arithmetic and supports no neural reconstruction. The example is a starting point for the flight camera.",
+    "verify": "Capture matching stills and moving sequences. Inspect dark clipping, sky highlights, saturation, fine structures, shimmer and median GPU time in both test orders."
+  },
+  {
+    "id": "vehicle-light-inside",
+    "title": "Light a moving cabin from windows and displays",
+    "tags": [
+      "cockpit",
+      "Innenraum",
+      "Instrumente",
+      "Spiegel",
+      "Autolicht",
+      "windshield"
+    ],
+    "modules": [
+      "drive-interior",
+      "cabin-light",
+      "instruments"
+    ],
+    "when": "An interior stays flat as the sun moves or the vehicle enters shade.",
+    "do": "Parent the cockpit to the vehicle at the road datum, facing positive Z. Pass a shared Lighting instance and update the gauges and tunnel state each frame. Mirror and display textures stay caller owned.",
+    "code": "import {buildCockpit} from 'saltkit-webgl/drive-interior'\nconst cabin = buildCockpit({scene:vehicle,lighting:light,lean:false})\ncabin.root.visible = true\ncabin.update({time:4,dt:1/60,speed:14,steer:.1,rain:.45,tunnel:.1})",
+    "tradeoff": "The area light and window are analytic approximations. The dashboard needs no separate lamp pass. Any live mirror still needs a reflection source.",
+    "verify": "Rotate the car and enter a tunnel. Look for directional lighting on the door, stable numerals, matching steering and the same draw count with the analytic term active."
+  },
+  {
+    "id": "vehicle-cabin-panel",
+    "title": "Reuse the shared panel light in custom cabins",
+    "tags": [
+      "dashboard",
+      "Flugzeug",
+      "Display",
+      "Cockpitlicht",
+      "lighting"
+    ],
+    "modules": [
+      "cabin-light",
+      "drive-interior",
+      "aircraft-model"
+    ],
+    "when": "An aircraft or racing car needs colored spill with no bulb objects.",
+    "do": "Append cabinLightGLSL once to a fragment header. Pass local position and unit normal, panel center and half size in metres to saltPanelLight. The display faces negative Z.",
+    "code": "import {cabinLightGLSL} from 'saltkit-webgl/cabin-light'\nconst options = {fragmentHeader:cabinLightGLSL}\nconst panel = 'saltPanelLight(localP, localN, vec3(0.,.84,.418), vec2(.1,.04))'",
+    "tradeoff": "The specialized road, flight and race hooks depend on the locals from their respective materials. The two common GLSL helpers are independent.",
+    "verify": "Move a matte test surface toward and behind the panel. Verify falloff and a finite result directly on the panel plane."
+  },
+  {
+    "id": "weather-gale",
+    "title": "Drive wind and lightning from a shared clock",
+    "tags": [
+      "Gewitter",
+      "Wind",
+      "Böen",
+      "Sturm",
+      "Blitz",
+      "thunderstorm",
+      "gusts"
+    ],
+    "modules": [
+      "tempest",
+      "storm-wind",
+      "sky-bolt"
+    ],
+    "when": "Plants and storm light must react to the same gusts, even at different frame rates.",
+    "do": "Sample one Tempest at absolute seconds and reuse its returned object immediately. Wind is in metres per second. Keep an unscaled direction and magnitude for bendInWind. Set flashScale to zero for a low-motion view.",
+    "code": "import {Tempest} from 'saltkit-webgl/tempest'\nimport {SkyBolt} from 'saltkit-webgl/sky-bolt'\nimport {bendInWind} from 'saltkit-webgl/storm-wind'\nconst sky = new Tempest({seed:17,flashScale:0,rate:6})\nconst bolt = new SkyBolt()\nscene.add(bolt.mesh)\nconst trees = light.surface(bendInWind({}, {wind,height:5,flex:.37}))\nfunction animate(seconds) {\n  const pulse = sky.sample(seconds)\n  wind.set(pulse.windX,0,pulse.windZ)\n  light.setTime(seconds)\n  bolt.update(pulse)\n}",
+    "tradeoff": "The bolt is a local mesh. Place the origin near the listener. Wind deformation needs roots at the instance origin and conservative bounds for the canopy.",
+    "verify": "Replay the same timestamp at 30 and 144 Hz. Compare gust and strike IDs. With flashScale zero the bolt stays invisible while wind continues."
+  },
+  {
+    "id": "weather-storm-audio",
+    "title": "Let thunder follow the flash at a distance",
+    "tags": [
+      "wind sound",
+      "Sturmgeräusch",
+      "Donner",
+      "rumble",
+      "3D audio"
+    ],
+    "modules": [
+      "storm-audio",
+      "tempest"
+    ],
+    "when": "Thunder should arrive later than the visible strike.",
+    "do": "Create one audio graph after a user gesture, call start once, and update it from the same tempest frame. The owner resumes and closes the audio context.",
+    "code": "import {StormAudio} from 'saltkit-webgl/storm-audio'\nconst weatherSound = new StormAudio(context, {volume:.35})\nweatherSound.start()\nconst update = seconds => weatherSound.update(storm.sample(seconds))\nconst stop = () => weatherSound.dispose()",
+    "tradeoff": "A bounded pool synthesizes wind and thunder and retains a short noise buffer. Dispose it while a long-lived scene is inactive.",
+    "verify": "Verify the trigger delay equals distance divided by 343. Pause the context and resume after a long gap. Stale strikes must stay silent."
+  },
+  {
+    "id": "weather-deep-tracks",
+    "title": "Move the snow, then query its new surface",
+    "tags": [
+      "Schnee",
+      "Winter",
+      "Fußspuren",
+      "Reifenspuren",
+      "Verdrängung",
+      "Schneedecke",
+      "snow displacement"
+    ],
+    "modules": [
+      "snow-bed",
+      "snow-shade"
+    ],
+    "when": "A track needs real depth instead of a painted decal.",
+    "do": "Use one bed for physics and rendering. Stamp a local brush with a horizontal direction. Compact controls the fraction lost to settlement. Let the renderer consume and clear the dirty area.",
+    "code": "import {SnowBed} from 'saltkit-webgl/snow-bed'\nconst bed = new SnowBed({size:16,cells:128,depth:.24,ice:.08})\nconst before = bed.volume()\nbed.stamp(0,0,{radius:.31,depth:.09,dx:.45,compact:0})\nconsole.log(bed.height(0,0),bed.volume()-before,bed.dirty())",
+    "tradeoff": "A height grid represents one upper surface per horizontal location. It has no caves or overhangs. Each point stores four Float32 values and the mesh requires separate buffers.",
+    "verify": "Compare total cubic metres before and after a conservative stroke including along a boundary. Check the center falls, a side ridge grows and the base remains unchanged."
+  },
+  {
+    "id": "weather-driven-flurries",
+    "title": "Use one camera-local draw for dense flurries",
+    "tags": [
+      "Schneesturm",
+      "Schneefall",
+      "Flugschnee",
+      "wind",
+      "particles",
+      "whiteout"
+    ],
+    "modules": [
+      "blizzard",
+      "tempest",
+      "snow-shade"
+    ],
+    "when": "Strong crosswinds carry snow across the field of view.",
+    "do": "Pass the physical gust vector to the particle field. Set pixels to the drawing buffer height and fade intensity to zero when sheltered. Keep the layer in the linear HDR scene.",
+    "code": "import {Blizzard} from 'saltkit-webgl/blizzard'\nconst flakes = new Blizzard({count:8192,radius:20})\nscene.add(flakes.mesh)\nflakes.update(seconds,{windX:13,windZ:-2,intensity:.7,pixels:height,ground:0})",
+    "tradeoff": "Instancing limits geometry memory. Transparent overlap and close particles can still dominate fragment cost. The ground option is a single reference height.",
+    "verify": "At intensity zero verify zero instances. Check the wrap boundary during lateral movement. Profile GPU time while looking both into and across the storm."
+  }
+]

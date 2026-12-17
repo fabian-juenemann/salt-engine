@@ -1,0 +1,712 @@
+[
+  {
+    "id": "game-scene-swap",
+    "title": "Keep the street playable while the shop loads",
+    "tags": [
+      "loading",
+      "scene switch",
+      "Ladepause",
+      "Szenenwechsel",
+      "Abbruch",
+      "streaming",
+      "leak"
+    ],
+    "modules": [
+      "game"
+    ],
+    "when": "You have an active Stage, its street scene, a loadShop(signal) factory returning a disposable GameScene and a mount hook for scene changes.",
+    "do": "Keep the current scene active until Game.go resolves. Attach resources created before the factory returns with ctx.own and pass the abort signal into asset loads.",
+    "code": "import {Game} from 'saltkit-webgl/game'\nconst game = stage.own(new Game({street: () => ({root: street}), shop: ctx => loadShop(ctx.signal)\n}, {onChange: mount}))\nstage.start(dt => game.update(dt))\nawait game.go('street')\nconst entered = await game.go('shop')",
+    "tradeoff": "go returns false on cancellation and rejects on load failure. Game owns a returned scene with dispose. Registering it again risks double cleanup. Both scenes may briefly occupy memory.",
+    "verify": "Delay the shop load, request the street again, then finish the delayed load. Assert the shop request returns false, its resources release once and game.id stays street."
+  },
+  {
+    "id": "game-checkpoint",
+    "title": "Protect progress when two tabs share a checkpoint",
+    "tags": [
+      "autosave",
+      "save game",
+      "Spielstand",
+      "Speichern",
+      "Konflikt",
+      "localStorage"
+    ],
+    "modules": [
+      "game"
+    ],
+    "when": "A browser game needs to persist a door state at a checkpoint.",
+    "do": "Load WorldState once. Preserve unrecognized or invalid saves, update through change, then handle the returned status before showing a success message.",
+    "code": "import {WorldState} from 'saltkit-webgl/game'\nconst slot = new WorldState({key:'plaza.slot1',initial:{open:false},validate:d=>typeof d.open==='boolean'})\nconst status = slot.load()\nif (['loaded','missing','migrated'].includes(status)) {\n  slot.change(d => { d.open = true })\n  if (slot.dirty) console.log(slot.save()) }",
+    "tradeoff": "Storage is synchronous. Save small JSON at milestones. A conflict requires reconciliation. The change check cannot lock out simultaneous writers.",
+    "verify": "Load two slots with one key, save a change in A, then save in B. Expect conflict in B and unchanged data on reload. Test storage denial separately."
+  },
+  {
+    "id": "game-fixed-steps",
+    "title": "Bound physics work after a long frame",
+    "tags": [
+      "physics",
+      "fixed step",
+      "Physik",
+      "Ruckeln",
+      "Zeitschritt",
+      "catch-up",
+      "CPU",
+      "standby"
+    ],
+    "modules": [
+      "physics",
+      "time"
+    ],
+    "when": "Rigid props change speed with display refresh or the simulation stalls after a delayed frame. You have cannon-es, an unparented crate mesh and Stage.",
+    "do": "Pass frame seconds to Physics.advance once. Its FixedStep clock subdivides the interval and the object receives an interpolated pose. Track dropped time.",
+    "code": "import {Physics} from 'saltkit-webgl/physics'\nconst sim = stage.own(new Physics({hz:60, maxSteps:4}))\nsim.add({shape:'plane'})\nconst body = sim.add({object:crate, mass:2, size:[1,1,1], position:[0,3,0]})\nstage.start(dt => sim.advance(dt))",
+    "tradeoff": "The cap discards excess whole ticks under load. A separate outer fixed clock or another advance call can distort timing. Keep physics units and mesh dimensions consistent.",
+    "verify": "Start each trial from the same pose. Compare body.position after one second at 30 and 120 callbacks. Inject 0.3 s while falling and check sim.clock.count <= 4 and sim.clock.dropped > 0."
+  },
+  {
+    "id": "game-sparse-collisions",
+    "title": "Cull distant pieces of compound colliders",
+    "tags": [
+      "broad phase",
+      "compound",
+      "Kollisionen",
+      "Schlafmodus",
+      "sleep",
+      "collider cost",
+      "Physik",
+      "CPU"
+    ],
+    "modules": [
+      "physics"
+    ],
+    "when": "An existing world has large static compounds built from boxes, such as a dock wall and its supports. You can instantiate a fresh Physics world with cannon-es.",
+    "do": "Keep compoundCull and sparse contact storage enabled. Use simple collision shapes. Register solved for post-step logic that may stop when the world sleeps.",
+    "code": "import {Physics} from 'saltkit-webgl/physics'\nconst sim = new Physics({sparse:true, compoundCull:true})\nlet solves = 0\nsim.solved.add(() => { solves++ })\nconst readPairs = () => ({...sim.compoundStats, solves})",
+    "tradeoff": "The box filter applies to large all-box pairs with at least 128 shape combinations. Worst-case pair work is still quadratic. Use compoundCull:false for custom resolvers inspecting full body arrays.",
+    "verify": "Replay identical compound motion with culling on and off. Check equal poses, fewer candidates than pairs and lower CPU time. Once everything sleeps, confirm solves stops increasing."
+  },
+  {
+    "id": "game-demolition",
+    "title": "Break a wall within a rigid-body budget",
+    "tags": [
+      "demolition",
+      "destruction",
+      "collapse",
+      "Zerstörung",
+      "Abriss",
+      "Einsturz",
+      "Bruchtest",
+      "Trümmer",
+      "FPS",
+      "Physik"
+    ],
+    "modules": [
+      "structure",
+      "physics"
+    ],
+    "when": "You have a Stage, a Physics world sim with a floor plane and a dedicated identity InstancedMesh named wallMesh holding 384 centered unit boxes.",
+    "do": "Use Structure with 24 columns and 16 rows. Chunk standing colliders, cap moving bodies and flush changed instance ranges after each advance. Edit the bottom row once to start a collapse.",
+    "code": "import {Structure,wallGrid} from 'saltkit-webgl/structure'\nconst blocks = wallGrid({cols:24, rows:16})\nconst wall = new Structure(sim, blocks, {mesh:wallMesh, chunk:16, maxBodies:20})\nconst released = wall.edit({remove:[10,11,12,13]})\nstage.start(dt => { sim.advance(dt); wall.flush() })",
+    "tradeoff": "Connected pieces can move as one, disconnected sections may queue and sleepers may become static. Dispose the wall before its physics world. The caller owns the mesh.",
+    "verify": "Check released includes queued blocks and wall.live.size <= 20. Compare wall.pending.length, wall.stats.matrixWrites and CPU time against individual bodies through settling and reset."
+  },
+  {
+    "id": "game-overload",
+    "title": "Trigger a visible collapse by shifting the load",
+    "tags": [
+      "load path",
+      "support",
+      "capacity",
+      "Belastung",
+      "Tragfähigkeit",
+      "Lastverteilung",
+      "Abbruch",
+      "Physik"
+    ],
+    "modules": [
+      "structure"
+    ],
+    "when": "A scene needs a repeatable support failure in a visual simulation. You have a Physics world named sim.",
+    "do": "Build two columns with a common top block. Give each foot enough capacity to share the load but too little to carry it alone. Use stable row-major IDs.",
+    "code": "import {Structure,wallGrid} from 'saltkit-webgl/structure'\nconst blocks = wallGrid({cols:2, rows:1, size:[1,1,1], gap:0})\nfor (const b of blocks) b.capacity = 5\nblocks.push({position:[0,1.5,0], size:[2,1,1], mass:6})\nconst bridge = new Structure(sim, blocks)\nconst falling = bridge.edit({remove:[0]})",
+    "tradeoff": "The support graph uses axis-aligned overlap and mass units. It omits bending and tensile forces. Bind mesh or write to display it. Failed blocks stay released until reset.",
+    "verify": "Expect falling === 2. After reset both feet carry 4 each. Add three units via bridge.edit({loads:[[2,3]]}) and check that all three blocks release."
+  },
+  {
+    "id": "game-replay",
+    "title": "Inspect a collapse from a second camera",
+    "tags": [
+      "instant replay",
+      "rewind",
+      "Zeitlupe",
+      "Rücklauf",
+      "Aufzeichnung",
+      "Kamera",
+      "RAM",
+      "demolition"
+    ],
+    "modules": [
+      "replay",
+      "structure"
+    ],
+    "when": "You have an instanced Structure called wall with 384 blocks, at most 20 moving bodies and an active Stage. You need an instant replay.",
+    "do": "Record before editing. Let tape.advance own both solver advancement and wall flushing. Bind rewind and resume to controls after a few seconds of motion.",
+    "code": "import {StructureReplay} from 'saltkit-webgl/replay'\nconst tape = new StructureReplay(wall,{seconds:5, hz:30, maxBytes:262144}).record()\nwall.edit({remove:[10,11]})\nstage.start(dt => tape.advance(dt))\nconst rewind = () => tape.seek(tape.end).play(-0.5)\nconst resume = () => tape.resume()",
+    "tradeoff": "Replay moves mesh matrices. Physics queries still see the paused live bodies. Capacity covers recorder arrays only. Dispose the tape first. Sample density also depends on frame cadence.",
+    "verify": "After two seconds, log tape.start, tape.end and tape.bytes. Rewind, orbit and resume. Check bounds and matrices match the last live frame and no double step occurred."
+  },
+  {
+    "id": "game-impact-audio",
+    "title": "Limit a pile of fragments to a few spatial sounds",
+    "tags": [
+      "impacts",
+      "debris",
+      "sound",
+      "Kollision",
+      "Bruchgeräusch",
+      "Rollen",
+      "Kratzen",
+      "Stimmen",
+      "audio budget"
+    ],
+    "modules": [
+      "impacts",
+      "physics"
+    ],
+    "when": "A collapse floods the mixer. You have Physics sim and a camera. The enable function runs directly from a sound button.",
+    "do": "Collect nearby hits in ImpactSounds. Keep the highest priority voices within a cap. Call mix after advancing physics and show sound as enabled only when start resolves true.",
+    "code": "import {ImpactSounds} from 'saltkit-webgl/impacts'\nconst fx = new ImpactSounds(sim, {material:'stone', radius:0.45,\n  maxHits:6, maxVoices:8, maxContacts:24, history:0})\nconst enable = () => fx.start()\nconst mix = () => fx.update(camera)",
+    "tradeoff": "A low contact budget can miss quiet rolling. Zero disables the motion scan. Zero history omits replayed sounds. Dispose fx before sim and keep haptics opt-in.",
+    "verify": "Repeat a drop with and without the caps. Inspect fx.report() for merged, dropped, voices and pcmBytes. Check the first hit stays audible, the tail decays and pausing stops new events."
+  },
+  {
+    "id": "game-bullet-time",
+    "title": "Keep camera control during slow motion",
+    "tags": [
+      "bullet time",
+      "slow motion",
+      "Zeitlupe",
+      "Zeitraffer",
+      "day night",
+      "Kamera",
+      "responsive",
+      "physics"
+    ],
+    "modules": [
+      "time",
+      "physics"
+    ],
+    "when": "You have an active Stage, Physics sim and an orbit(seconds) function. The camera should remain responsive when time slows.",
+    "do": "Use TimeDomains and integrated channel deltas. Trigger bullet once per cue. Call lapse(120,4,0.5) on the same clock for an independent environmental time-lapse.",
+    "code": "import {TimeDomains} from 'saltkit-webgl/time'\nconst clock = new TimeDomains().bullet({scale:0.08, hold:1.6, weather:false, sound:0.55})\nstage.start(dt => {\n  clock.advance(dt)\n  sim.advance(clock.world.delta)\n  orbit(clock.camera.delta) })",
+    "tradeoff": "Wire weather to clock.environment.time and audio playback to clock.sound.scale explicitly. Advancing physics with accelerated environment time can exceed the fixed-step budget.",
+    "verify": "Compare a two-second run at 30 and 120 callbacks per second. Check matching world.time, camera.time near two and no new sim.clock.dropped. Verify input response throughout."
+  },
+  {
+    "id": "game-seek-time",
+    "title": "Scrub independent scene clocks without replaying frame deltas",
+    "tags": [
+      "scrub",
+      "timeline",
+      "cinematics",
+      "Zeitspur",
+      "Schnitt",
+      "Rücksprung",
+      "Zeitraffer",
+      "time warp"
+    ],
+    "modules": [
+      "time"
+    ],
+    "when": "A cutscene jumps between timestamps or the sky needs to sweep through dusk while gameplay slows.",
+    "do": "Author ramp starts in real seconds. Pass a previous time only for a continuous forward update. Read channel times at a seek without applying a simulation step.",
+    "code": "import {TimeTrack} from 'saltkit-webgl/time'\nconst track = new TimeTrack([{at:2, world:0.15, environment:240, ramp:0.5},\n  {at:5, world:1, environment:1, ramp:1}])\nconst skySeconds = track.sample(4).environment.time\nconst worldStep = track.sample(4.1,4).world.delta\nconst cut = track.sample(1)",
+    "tradeoff": "The returned frame is reused. Copy scalar values before another sample. To rewind a rigid body, restore a snapshot or use pose replay.",
+    "verify": "Ensure cut.world.delta is zero, worldStep is near 0.015 and direct sampling after a backward jump reproduces skySeconds. Check for duplicate sound triggers at cuts."
+  },
+  {
+    "id": "game-input-pulse",
+    "title": "Catch quick taps across keyboard, touch and gamepad",
+    "tags": [
+      "input",
+      "mobile",
+      "touch",
+      "Tasten",
+      "Controller",
+      "Steuerung",
+      "tap missed",
+      "Eingabe",
+      "Gamepad",
+      "latency"
+    ],
+    "modules": [
+      "input"
+    ],
+    "when": "A short jump press vanishes between frames. The page has a focused HTML canvas and a jump button. Use its click handler to call tapJump.",
+    "do": "Extend the default action with a pulse token. In each active game frame call sampleJump once before other input consumers. Queue the edge if physics performs no tick.",
+    "code": "import {Input,defaultBindings} from 'saltkit-webgl/input'\nconst input = new Input(canvas, {touch:'split', hover:false})\ninput.bind('jump', [...defaultBindings.jump,'JumpButton'])\nconst tapJump = () => input.pulse('JumpButton')\nconst sampleJump = () => input.frame().pressed('jump')",
+    "tradeoff": "A pulse may press and release in the same frame. A second frame() clears the edge. For on-demand rendering, request a frame on input. Re-enable hover for passive picking and dispose on exit.",
+    "verify": "Call tapJump twice before one sample. Expect one true result then false. Check default Space and gamepad jump, simultaneous move and look and cancellation on blur."
+  },
+  {
+    "id": "game-walk",
+    "title": "Walk, sprint and jump without shaking the view",
+    "tags": [
+      "walk",
+      "laufen",
+      "rennen",
+      "springen",
+      "jump",
+      "Schritte",
+      "Treppe",
+      "first person",
+      "Wand",
+      "Bewegungsübelkeit"
+    ],
+    "modules": [
+      "walk",
+      "input"
+    ],
+    "when": "You have a Stage with an unparented Y-up camera, an Input and a playStep(surface,side) sound function. Movement is in metres.",
+    "do": "Use collision boxes for steps. Connect actual foot contacts to sound and allow reducedMotion independently of jumpHeight. Run input.frame once before movement.",
+    "code": "import {Walk,WalkWorld} from 'saltkit-webgl/walk'\nconst world = new WalkWorld({surface:'tile'})\nworld.block('curb',{min:[-2,0,-1],max:[2,0.16,0]},'stone')\nconst walk = stage.own(new Walk(stage.camera,{world,feet:{x:0,z:2},runSpeed:4.1,\n  stepHeight:0.22,jumpHeight:0.48,reducedMotion:true,onStep:playStep}))\nstage.start(dt => walk.update(input.frame(),dt))",
+    "tradeoff": "Use nearby boxes only. Walk checks active boxes during movement. Headroom limits step-up and jumps. Use a physics controller for impact forces.",
+    "verify": "Sprint toward a low curb, then a 0.4 m wall. Expect automatic ascent only on the curb. Check jump on command, alternating steps while moving and no steps while pushing against a wall."
+  },
+  {
+    "id": "game-ladder",
+    "title": "Hand off movement cleanly during a climb",
+    "tags": [
+      "ladder",
+      "climb",
+      "Leiter",
+      "Klettern",
+      "Schwimmbecken",
+      "Eingabe",
+      "steering conflict"
+    ],
+    "modules": [
+      "ladder",
+      "walk",
+      "input"
+    ],
+    "when": "A Walk rig named walk stands on ground at y=0. You have Stage and Input. The actor can climb to a deck at x=1 without passing through other obstacles.",
+    "do": "Build a real landing, define foot anchors, bind climb and let Ladder own the whole traversal. Start from the press edge. Run Walk only on frames the climb leaves free.",
+    "code": "import {Ladder} from 'saltkit-webgl/ladder'\nwalk.world.block('deck',{min:[0.5,0,-2],max:[3,2,2]})\nconst ladder = stage.own(new Ladder(walk,{bottom:[0,0,0],top:[1,2,0]}))\ninput.bind('climb','KeyE')\nstage.start(dt => { if (input.frame().pressed('climb')) ladder.start()\n  if (!ladder.update(dt)) walk.update(input,dt) })",
+    "tradeoff": "The approach and exit must be clear. Use pass only for named rails along the route. Keep advancing after cancel so the actor can return.",
+    "verify": "Start at [0,0,0]. Hold forward while climbing, then release before landing. Expect feet at [1,2,0]. Block the top before a second climb and check available is null."
+  },
+  {
+    "id": "game-hand-action",
+    "title": "Attach a prop precisely when a hand reaches it",
+    "tags": [
+      "pickup",
+      "hand",
+      "inventory",
+      "Interaktion",
+      "greifen",
+      "aufheben",
+      "animation sync",
+      "IK",
+      "cancel"
+    ],
+    "modules": [
+      "interaction"
+    ],
+    "when": "You have a hand bone called socket, a lantern root in a scene and a reach animation that reports contact and interruption.",
+    "do": "Register the portable root once. Reserve it at reach start, call commit on contact or cancel on interruption. Track the returned action for this specific reach.",
+    "code": "import {Hands} from 'saltkit-webgl/interaction'\nconst hands = new Hands({right:socket},{world:scene})\nhands.add(lantern,{hand:'right'})\nconst reach = hands.begin(lantern,'pickup')\nconst contact = () => reach?.commit()\nconst interrupted = () => reach?.cancel()",
+    "tradeoff": "Without a grip matrix pickup preserves the prop’s world pose. Pause external physics writes while carrying. A hand stays busy until its action settles. Dispose on exit.",
+    "verify": "Begin two reaches for one lantern. The second reservation must fail. Cancel the first and confirm the parent is unchanged. On retry commit, verify held and drop without a world-space jump."
+  },
+  {
+    "id": "game-panel",
+    "title": "Update a cockpit display only when controls change",
+    "tags": [
+      "cockpit",
+      "dashboard",
+      "UI",
+      "Armaturenbrett",
+      "Instrumente",
+      "HUD",
+      "Panel",
+      "texture upload",
+      "Touch"
+    ],
+    "modules": [
+      "interaction",
+      "input"
+    ],
+    "when": "In a browser cockpit, screen is a UV-mapped mesh with one dedicated mapped material. You have a Stage, a sampled Input and a dimmable lamp.",
+    "do": "Attach Panel3D once. Send a pointer press with the hit UV and its ID, then send moves, releases and cancellations with the same ID. Call render after input.",
+    "code": "import {Panel3D} from 'saltkit-webgl/interaction'\nconst panel = stage.own(new Panel3D([\n  {id:'Light',type:'slider',min:0,max:2,step:0.1,onChange:v=>lamp.intensity=v}\n],{width:256,height:128}).attach(screen.material))\nconst press = () => panel.pointer('down',input.pick(stage.camera,screen)?.uv,1)\nstage.use(() => panel.render())",
+    "tradeoff": "Use untransformed UVs. Send releases even off-screen and call cancel on blur. Provide a native control for accessibility. An on-demand stage needs a redraw request when input changes.",
+    "verify": "Drag a slider off the mesh and cancel. Check the starting value returns. Issue five changes before drawing and verify one texture.version increment followed by no increments on idle draws."
+  },
+  {
+    "id": "game-enter-shop",
+    "title": "Build a shop you can walk into",
+    "tags": [
+      "enter building",
+      "Architektur",
+      "betretbar",
+      "Innenraum",
+      "Tür",
+      "Fenster",
+      "Restaurant",
+      "Gebäude",
+      "collider",
+      "Wand"
+    ],
+    "modules": [
+      "room-plan",
+      "walk"
+    ],
+    "when": "An entrance looks open but still blocks the player. The existing Walk controller uses world, a WalkWorld with its ground at y=0.",
+    "do": "Compile the footprint once. Use plan.boxes to build the shell and install its matching colliders. Add shelves and counters separately. Call detach on unloading this building.",
+    "code": "import {compileRooms} from 'saltkit-webgl/room-plan'\nconst plan = compileRooms({rooms:[{id:'shop',size:[7,3.3,5],openings:[\n  {kind:'door',side:'+z',width:1.4,height:2.35},\n  {kind:'window',side:'+z',offset:-2,width:1.65,sill:0.7,height:1.65}\n]}]})\nconst detach = plan.install(world,'eastShop')",
+    "tradeoff": "Remove the old solid footprint collider and let the ground sampler cover the interior. Use Y-up metres, wall centreline dimensions and one declaration for each shared opening.",
+    "verify": "Approach from z=5 looking along -Z. At x=0, cross the doorway and check plan.roomAt(walk.feet) is shop. At x=-2, repeat and verify the window stops you. Test both directions."
+  },
+  {
+    "id": "game-room-cull",
+    "title": "Keep furniture visible through connected doorways",
+    "tags": [
+      "portal culling",
+      "interior visibility",
+      "Durchsicht",
+      "Pop-in",
+      "Sichtfeld",
+      "Räume",
+      "Möbel",
+      "GPU",
+      "FOV"
+    ],
+    "modules": [
+      "room-plan",
+      "visibility"
+    ],
+    "when": "You have a compiled RoomPlan called plan, a perspective Stage and a Map named props from room IDs to furniture groups. Many rooms lie behind opaque walls.",
+    "do": "Update the frustum after camera motion. Traverse openings with visibleFrom and reuse a Set. Apply the result to furniture clusters in each room.",
+    "code": "import {View} from 'saltkit-webgl/visibility'\nconst view = new View(), into = new Set(props.keys())\nstage.use(({camera,dimensions}) => {\n  view.update(camera,dimensions.y)\n  plan.visibleFrom(view.eye,{frustum:view.frustum,into})\n  for (const [id,group] of props) group.visible = into.has(id) })",
+    "tradeoff": "Use world coordinates throughout. Keep the shell and necessary shadow casters active. Combine sets for reflections or query each view separately. The test can retain extra rooms.",
+    "verify": "Walk along a corridor with aligned doors. Compare a recording against all rooms visible. Check furniture through the far opening, near-plane crossings, mirror views, submitted draws and CPU time."
+  },
+  {
+    "id": "game-room-sound",
+    "title": "Crossfade footsteps as the listener enters a cafe",
+    "tags": [
+      "reverb",
+      "Hall",
+      "Innenraum",
+      "Raumklang",
+      "Schritte",
+      "cafe",
+      "doorway",
+      "Ton",
+      "Überblendung"
+    ],
+    "modules": [
+      "room",
+      "room-plan"
+    ],
+    "when": "A mixer routes footsteps through world. You have a RoomPlan named plan containing a cafe, plus a camera at the listener’s world pose.",
+    "do": "Bake one short RoomReverb during loading. Call zone on room changes. Fade to dry outdoors. Unlock the mixer in a user gesture and keep spatial updates running.",
+    "code": "import {RoomReverb} from 'saltkit-webgl/room'\nconst room = new RoomReverb(mixer,{groups:['world'],wet:0.24})\nroom.prepare('cafe',{size:[7,3,5],material:'brick',maxSeconds:0.85,\n  surfaces:{floor:'tile',back:'curtain'}})\nconst zone = () => room.enter(plan.roomAt(camera.position)==='cafe'?'cafe':null,0.22)",
+    "tradeoff": "A fixed impulse approximates a listening area. A short maxSeconds can truncate a tail. Avoid another room effect on the same bus. Dispose the reverb before its mixer.",
+    "verify": "Play the same dry footstep indoors and outdoors. Check the tail fades without a click. Repeatedly cross the threshold and confirm room.report().bytes remains stable and processors stays at most two."
+  },
+  {
+    "id": "game-upper-windows",
+    "title": "Add room depth and varied lights to distant upper floors",
+    "tags": [
+      "interior mapping",
+      "facade",
+      "Fenster",
+      "Fassade",
+      "Parallaxe",
+      "Häuser",
+      "Nacht",
+      "Stadt",
+      "Lichter",
+      "instancing"
+    ],
+    "modules": [
+      "interiors",
+      "batches"
+    ],
+    "when": "You have a scene, Salt Lighting named light and a shared XY PlaneGeometry named pane with unit dimensions, UVs from 0 to 1 and +Z facing outside.",
+    "do": "Create one InteriorRooms material per window style. Batch the panes and vary lit over dusk to shift the fraction of illuminated rooms without uploading new transforms.",
+    "code": "import {InteriorRooms} from 'saltkit-webgl/interiors'\nimport {staticBatch} from 'saltkit-webgl/batches'\nconst rooms = new InteriorRooms(light,{depth:3.1, seed:43, lit:0.14})\nconst batch = staticBatch(scene)\nfor (let i=0;i<18;i++) batch.stamp(pane,rooms.material,i*2.7,7,0,1.5,1.8,1,0xffffff)\nconst windows = batch.finish()",
+    "tradeoff": "Projected rooms support exterior views. An entrance needs actual geometry and collision. Emissive panes need separate local lights to illuminate nearby pavement. Dispose windows and rooms separately.",
+    "verify": "Strafe past the building, then raise rooms.lit to 0.8. Check perspective and a changing pattern of light with stable instance matrices, program count and draw count."
+  },
+  {
+    "id": "game-shop-glass",
+    "title": "Blend a distant shop window into real furniture",
+    "tags": [
+      "window depth",
+      "Parallaxe",
+      "Popping",
+      "Pop-ins",
+      "Fenster",
+      "Schaufenster",
+      "Innenraum",
+      "Restaurant",
+      "Geschäft",
+      "storefront"
+    ],
+    "modules": [
+      "window-depth",
+      "room-plan"
+    ],
+    "when": "You have an exterior window in a furnished plan, Salt Lighting called light and up to 16 world-space fixture boxes in that room.",
+    "do": "Choose the placement for that opening and mount the XY pane with its size, at and yaw. Derive a matching furniture projection and use clear to reveal real geometry as the camera approaches.",
+    "code": "import {WindowDepth,windowPlacements,windowFurniture} from 'saltkit-webgl/window-depth'\nconst [p] = windowPlacements(plan)\nconst view = new WindowDepth(light,{...p, clear:[14,26],\n  furniture:windowFurniture(p,fixtures), curtains:false, blinds:false})",
+    "tradeoff": "Replace only the corresponding exterior glass boxes and keep their frames. Load the real room before entering the blend. The material cannot hide missing furniture through open doors. Dispose view when done.",
+    "verify": "Walk forward from 30 m to 10 m and back at an angle. Compare fixture silhouettes across both thresholds. Check for double glass and an unobstructed view from inside."
+  },
+  {
+    "id": "game-street-batches",
+    "title": "Batch street props by block",
+    "tags": [
+      "instancing",
+      "batching",
+      "Zugriffe",
+      "draw calls",
+      "Stadt",
+      "Straße",
+      "Laternen",
+      "Geländer",
+      "Speicher",
+      "Sichtfeld"
+    ],
+    "modules": [
+      "batches"
+    ],
+    "when": "Many static posts share the same shape. You have a Stage, a reusable unit BoxGeometry named cube and one material named paint.",
+    "do": "Partition by local position. Reuse geometry and material by identity and call finish once. Register generated meshes separately for disposal.",
+    "code": "import {staticBatch} from 'saltkit-webgl/batches'\nconst batch = staticBatch(stage.scene,{cell:x=>Math.floor(x/16),threshold:8})\nfor (let i=0;i<96;i++) batch.stamp(cube,paint,i*2,0.5,0,0.08,1,0.08,0x35424f)\nconst posts = batch.finish()\nfor (const part of posts) stage.own(part)",
+    "tradeoff": "Each cell is culled as a unit. Tiny cells cost draws and long beams can keep groups visible from far away. Split beams at natural joints. Dispose shared assets after the meshes.",
+    "verify": "Look across the posts and down the row. Compare 8, 16 and 32 m cells against one global batch. Log draws, submitted triangles, CPU and GPU time at each viewpoint."
+  },
+  {
+    "id": "game-mesh-levels",
+    "title": "Build static detail levels with seam and memory limits",
+    "tags": [
+      "simplification",
+      "meshopt",
+      "WASM",
+      "LOD",
+      "Detailstufen",
+      "Dreiecke",
+      "Speicher",
+      "Naht",
+      "UV",
+      "Silhouette"
+    ],
+    "modules": [
+      "mesh-lod"
+    ],
+    "when": "A detailed static prop needs cheaper far views. Its triangle BufferGeometry named source retains CPU attributes.",
+    "do": "Run buildMeshLOD once while preparing the asset. Use decreasing target ratios, protect seams and budget typed arrays. Keep the returned minPixels values for display selection.",
+    "code": "import {buildMeshLOD} from 'saltkit-webgl/mesh-lod'\nconst chain = await buildMeshLOD(source,{ratios:[0.5,0.2,0.08], lockSeams:true,\n  lockBorder:true, maxError:0.022, pixelError:1, maxBytes:48*1024*1024})\nconst levels = chain.levels.map(({triangles,minPixels,bytes})=>({triangles,minPixels,bytes}))",
+    "tradeoff": "The simplifier does synchronous work after WASM startup. maxBytes excludes WASM memory. Locked edges can leave just the original level. Dispose the chain after consumers, then release the source separately.",
+    "verify": "Compare levels against the source at each threshold. Inspect outlines, UV seams and normal shading. Track generatedBytes, actual triangle counts and setup time. Reject any visible crack."
+  },
+  {
+    "id": "game-lod-fade",
+    "title": "Fade between detail levels at projected size",
+    "tags": [
+      "pop-in",
+      "plop in",
+      "aufploppen",
+      "LOD",
+      "flackern",
+      "Hysterese",
+      "Sichtweite",
+      "FOV",
+      "GPU",
+      "Überblendung"
+    ],
+    "modules": [
+      "mesh-lod",
+      "visibility"
+    ],
+    "when": "You have a MeshLOD chain, a shared opaque material, an active perspective Stage and a nonempty array of local matrices named poses.",
+    "do": "Feed minPixels into InstanceField. Keep hysteresis near a boundary, use short fades and pass drawing-buffer height and increasing seconds after moving the camera.",
+    "code": "import {InstanceField} from 'saltkit-webgl/visibility'\nconst levels = chain.levels.map(({geometry,minPixels})=>({geometry,minPixels,material}))\nconst field = stage.own(new InstanceField(levels,poses.length,{fade:0.22,hysteresis:0.15}))\nposes.forEach((m,i)=>field.set(i,m,chain.bounds))\nstage.scene.add(field.group)\nstage.use(s=>field.update(s.camera,s.dimensions.y,{time:s.time}))",
+    "tradeoff": "Fades can submit both levels briefly. Check thin edges, shadow views and shader compatibility. Pass cut:true after a teleport. Finish transitions before idling and dispose the field before the chain.",
+    "verify": "Move back and forth at the threshold, then zoom without moving. Compare against reference:true frames. Inspect silhouette, field.report().transitions, submitted count and peak frame time."
+  },
+  {
+    "id": "game-path-budget",
+    "title": "Replan around a closed door with bounded work",
+    "tags": [
+      "pathfinding",
+      "A*",
+      "Wegfindung",
+      "NPC",
+      "Tür",
+      "Navigation",
+      "CPU",
+      "Ruckeln",
+      "Hindernis"
+    ],
+    "modules": [
+      "navigation"
+    ],
+    "when": "Path searches slow the frame when doors change. You have a Stage and one actor in the XZ footprint [0,24] by [0,16], approaching from x=2,z=8.",
+    "do": "Build one grid per floor and clearance radius. Queue the route and budget work across all actors once per frame. When stale, replan from the current actor position and reset the waypoint index.",
+    "code": "import {NavGrid} from 'saltkit-webgl/navigation'\nconst grid = stage.own(new NavGrid({width:96, depth:64, cellSize:0.25, radius:0.3}))\nconst path = grid.request(actor,{x:21,z:8})\nconst close = () => grid.block('door',{minX:10,minZ:6,maxX:11,maxZ:10})\nstage.start(() => { if (path.status==='stale') path.replan(actor)\n  grid.update(512) })",
+    "tradeoff": "512 is a work budget, in abstract units. Act only on ready paths. A moving actor trapped in a closing door needs separate collision handling. Keep walking colliders in sync.",
+    "verify": "Wait for a direct route, close the door and check the new route detours. Then extend the blocker across the entire floor and expect blocked. Reopen, replan and time recovery."
+  },
+  {
+    "id": "game-traffic-routes",
+    "title": "Make merging traffic share a receiving lane",
+    "tags": [
+      "crossroads",
+      "path planning",
+      "Verkehr",
+      "Vorfahrt",
+      "Kreuzung",
+      "Stau",
+      "Sperrung",
+      "Fahrstreifen",
+      "Unfall"
+    ],
+    "modules": [
+      "traffic"
+    ],
+    "when": "Cars on separate approaches overlap at a junction. You need one shared reservation for entering the exit.",
+    "do": "Match lane endpoints and direct the approaches into the same receiving lane. Give the main road higher priority. Call advance(dt) once per frame after adding vehicles.",
+    "code": "import {Traffic} from 'saltkit-webgl/traffic'\nconst road = new Traffic({gap:2, headway:0.85, seed:9})\nroad.addLane('main',[[-40,0,0],[0,0,0]])\nroad.addLane('side',[[0,0,-40],[0,0,0]])\nroad.addLane('out',[[0,0,0],[50,0,0]])\nroad.connect('main','out',{priority:1}).connect('side','out')",
+    "tradeoff": "Purely geometric crossings have no shared reservation. Author rounded approaches to keep silhouettes clear. Explicit routes wait at a closed lane. Replan on network changes and pass only nonempty routes to setRoute.",
+    "verify": "Add one vehicle per approach with equal arrival time. Inspect order at the join and the minimum bumper gap after transfer. Close out before spawning and expect road.route to return an empty array."
+  },
+  {
+    "id": "game-smooth-braking",
+    "title": "Ease cars into a stop before the crossing",
+    "tags": [
+      "jerk",
+      "smoothStops",
+      "harsh braking",
+      "Ampel",
+      "Autos fahren ruppig",
+      "ruckelig",
+      "Verkehr",
+      "Bremsen",
+      "Abstand",
+      "Fahrverhalten"
+    ],
+    "modules": [
+      "traffic-comfort",
+      "traffic"
+    ],
+    "when": "Traffic approaches a zebra crossing too abruptly. World units are metres and time is in seconds.",
+    "do": "Enable smoothStops to ease into a red light or a queue. Set the line early. If armed is false, wait for the crossing to clear and retry before showing red.",
+    "code": "import {ComfortTraffic} from 'saltkit-webgl/traffic-comfort'\nconst road = new ComfortTraffic({hz:60,smoothStops:true,coast:2.1,jerk:3.3,headway:0.9,gap:2})\nroad.addLane('quay',[[0,0,0],[110,0,0]],{limit:12})\nroad.add({id:7,lane:'quay',length:4.5,distance:20,speed:10})\nconst armed = road.barrier('quay',80)\nconst green = () => road.barrier('quay')",
+    "tradeoff": "Queues leave about 25 cm extra per follower. Late hazards can exceed the jerk target. Keep the default false for old replays and record the option for new ones.",
+    "verify": "Call road.advance(1/60) each tick. For this setup check the nose stays at or before 78 m, speed stays zero after 8.5 s and rises after green(). Compare successive acceleration samples even if hardBrakes is zero."
+  },
+  {
+    "id": "game-smooth-turn",
+    "title": "Smooth a vehicle heading across lane vertices",
+    "tags": [
+      "driving",
+      "car camera",
+      "cockpit",
+      "Steuerung",
+      "Kurve",
+      "Ruckeln",
+      "Auto",
+      "Kamerafahrt",
+      "Abbiegen",
+      "spline"
+    ],
+    "modules": [
+      "motion-curve",
+      "traffic"
+    ],
+    "when": "A model faces +Z. You have a sampled TrafficVehicle named car, a Lane named turn, a vehicle root centered between its bumpers and a reusable output object named pose.",
+    "do": "Build one MotionCurve per lane during loading. Sample by the rear bumper distance plus half the vehicle length. Apply the smoothed pose to rendering only. Match end and start tangent options across adjoining lanes.",
+    "code": "import {MotionCurve} from 'saltkit-webgl/motion-curve'\nconst curve = new MotionCurve(turn,{spacing:1.2})\nconst place = () => {\n  const p = curve.sample(car.distance + car.length*0.5,pose)\n  root.position.set(p.x,p.y,p.z)\n  root.rotation.set(-p.pitch,p.yaw,0,'YXZ') }",
+    "tradeoff": "The curve can round tight corners or extend beyond the end on a tangent. Route a center crossing the joint onto the next curve. Fixed logical samples can still stutter between ticks.",
+    "verify": "Drive through the bend at constant speed. Compare maximum wrapped yaw change at equal distance increments. Check lateral excursion against the curb and ensure traffic reservations stay identical."
+  },
+  {
+    "id": "game-wheel-travel",
+    "title": "Drive wheel spin and body roll from one motion sample",
+    "tags": [
+      "suspension",
+      "vehicle rig",
+      "Fahrwerk",
+      "Auto",
+      "Federung",
+      "Lenkung",
+      "Räder",
+      "Bremslicht",
+      "wheel slip"
+    ],
+    "modules": [
+      "suspension",
+      "traffic"
+    ],
+    "when": "You have one stable car ID, a shared lane simulation and a local +Z model. body, steer and wheel are child pivots. A Stage callback reads that car’s latest pose from motion.",
+    "do": "Keep one Suspension per vehicle. Feed cumulative travelled, speed and yaw through motion. Apply pitch and roll to the sprung body, steering to the carrier and rotation to the wheel.",
+    "code": "import {Suspension} from 'saltkit-webgl/suspension'\nconst ride = new Suspension({radius:0.33,wheelbase:2.65,damping:0.8})\nstage.use((s,dt) => { ride.update(dt,motion)\n  body.rotation.set(ride.pitch,0,ride.roll)\n  steer.rotation.y = ride.steer\n  wheel.rotation.x = ride.wheel })",
+    "tradeoff": "This is a visual response. Keep wheel hubs under the lane transform. Traffic slots can change IDs. Reset the rig after jumps or reassignment. Use ride.brake to control lamps.",
+    "verify": "Cross a lane join and watch the tread. Confirm spin follows cumulative distance at 30 and 120 Hz, lamps hold at rest and swapping visible slots never transfers one car’s lean to another."
+  },
+  {
+    "id": "game-traffic-view",
+    "title": "Keep a distant fleet moving with fewer visible rigs",
+    "tags": [
+      "traffic LOD",
+      "Verkehr",
+      "Autos",
+      "Pop-in",
+      "Sichtweite",
+      "Ressourcen",
+      "Entfernung",
+      "sparse",
+      "CPU",
+      "GPU",
+      "fade"
+    ],
+    "modules": [
+      "traffic",
+      "math"
+    ],
+    "when": "You have a Stage with an unparented camera. The fleet is much larger than the detailed car pool. submit(id,lod,coverage) updates a visual and reads its pose from fleet.sample(id,pose) into a reused object.",
+    "do": "Simulate every vehicle, select near and mid slots, then fade distant silhouettes with a coverage mask before far. Retire missing IDs each frame. Add lanes and cars before starting.",
+    "code": "import {Traffic} from 'saltkit-webgl/traffic'\nimport {smooth} from 'saltkit-webgl/math'\nconst fleet = stage.own(new Traffic({near:36,far:240,maxActive:64}))\nstage.use((s,dt) => {\n  for(let i=0,n=fleet.update(dt,s.camera.position);i<n;i++){\n    const p=fleet.at(i); if(p) submit(p.id,p.lod,1-smooth(175,235,p.range)) } })",
+    "tradeoff": "The cap limits visible slots. A dense queue can displace an ID before fading. Provision headroom or keep a coarse fallback. Copy needed data before the next update. Simulation cost still follows total traffic.",
+    "verify": "Pan past a dense queue. Log fleet.stats.candidates and activeCount. Verify off-screen travel with sample(id) and flag any disappearing ID still visible at its previous position."
+  },
+  {
+    "id": "game-glass-bowl",
+    "title": "Give a close-up glass prop a moving liquid level",
+    "tags": [
+      "refraction",
+      "vessel",
+      "Brechung",
+      "Glas",
+      "Wasser",
+      "Schale",
+      "Flüssigkeit",
+      "Reflektion",
+      "shader cost",
+      "render target"
+    ],
+    "modules": [
+      "vessel"
+    ],
+    "when": "A cafe counter needs a small open bowl. You have a WebGL Stage with perspective camera and a Salt Lighting instance called light.",
+    "do": "Build a GlassBowl with a small capture target. Update the local fill, then capture the cropped background after camera motion and before the main render.",
+    "code": "import {createGlassBowl} from 'saltkit-webgl/vessel'\nconst bowl = stage.own(createGlassBowl(light,{radius:0.16,thickness:0.008,\n  cut:0.08,size:256,fillHeight:-0.04,fillIor:1.333}))\nstage.scene.add(bowl.mesh)\nstage.use(s=>bowl.capture(s.renderer,s.scene,s.camera))",
+    "tradeoff": "Place the bowl on the counter and call bowl.setFill(height) when the level changes. The surface stays flat in local coordinates. Capturing the scene again costs GPU time. Reserve this for nearby props.",
+    "verify": "View a striped card behind the bowl. Compare liquid and empty views via setFill(null). Check refraction over the rim at two angles and profile GPU time at target sizes 256 and 384."
+  }
+]

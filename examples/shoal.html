@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#062f41">
+  <title>Fischschwarm · Salt Engine</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./shoal.css">
+</head>
+<body>
+  <main>
+    <canvas id="water" tabindex="0" aria-label="Fischschwarm in Bewegung. Ziehen zum Drehen, scrollen zum Zoomen, antippen für einen Wasserimpuls. Pfeiltasten drehen die Kamera, die Leertaste pausiert. 1 bis 4 wechseln die Ansicht, M den Ton, T das Licht und H die Anzeigen."></canvas>
+    <div id="state" role="status">Die Fische werden vorbereitet …</div>
+    <div id="impact" hidden></div>
+  </main>
+  <header>
+    <a class="back" href="../" aria-label="Zurück zum Techniklabor">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Techniklabor</span>
+    </a>
+    <div class="top-tools">
+      <button id="light" title="Wechsel zu Abend (T)" aria-label="Lichtstimmung wechseln" aria-keyshortcuts="T">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <g class="sun"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.6 4.6 6 6m12 12 1.4 1.4M4.6 19.4 6 18M18 6l1.4-1.4"/></g>
+          <path class="moon" d="M20 15a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/>
+        </svg><span>Tag</span>
+      </button>
+      <button id="sound" aria-label="Unterwassertöne" aria-keyshortcuts="M" title="Ton einschalten (M)" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="muted" d="m16 10 5 5m0-5-5 5"/><path class="wave" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/></svg>
+      </button>
+      <button id="fps" aria-expanded="false" aria-controls="metrics" title="Messwerte anzeigen"><i></i><span id="rate">GPU</span></button>
+      <button id="economy" aria-pressed="false" title="Weniger Pixel und Tiere">Sparmodus</button>
+      <button id="full" aria-label="Vollbild" title="Vollbild">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6h6v-6"/></svg>
+      </button>
+    </div>
+    <output id="metrics" hidden></output>
+  </header>
+  <footer>
+    <section class="intro">
+      <div class="caption"><span>Fischschwarm</span><i></i><strong id="animals"></strong></div>
+      <div class="hint" id="hint">Antippen für einen Lichtimpuls · Ziehen zum Drehen</div>
+    </section>
+    <div class="bar" role="group" aria-label="Kamera und Bewegung">
+      <div class="views" role="group" aria-label="Kamera">
+        <button data-camera="close" aria-pressed="true" title="Nahaufnahme (1)">Nah</button>
+        <button data-camera="wide" aria-pressed="false" title="Schwarm (2)">Schwarm</button>
+        <button data-camera="ride" aria-pressed="false" title="Mitfahrt (3)">Mitfahrt</button>
+        <button data-camera="window" aria-pressed="false" title="Durch die Wasseroberfläche schauen (4)">Fenster</button>
+      </div>
+      <div class="motion">
+        <button id="shape" title="Formation wechseln">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="12" rx="10" ry="5.6" transform="rotate(-27 12 12)"/><circle cx="7" cy="9" r="2" fill="currentColor"/></svg>
+          <span>Ring</span>
+        </button>
+        <button id="wake" aria-pressed="false" title="Strömung hinter den Schwanzflossen zeigen">Spuren</button>
+        <button id="slow" aria-pressed="false" title="Mit einem Fünftel des Tempos abspielen">Zeitlupe</button>
+        <button id="pause" aria-label="Pause" title="Pause (Leertaste)" data-playing="true">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" stroke-width="4" d="M8 5v14m8-14v14"/><path class="start" fill="currentColor" d="M6 4v16l13-8Z"/></svg>
+        </button>
+        <button id="reset" title="Neu starten (R)" aria-label="Neu starten">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v7h7M3.3 10a9 9 0 1 1 1 7"/></svg>
+        </button>
+      </div>
+      <button id="pulse" title="Fische ausweichen und Plankton leuchten lassen (I)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 14c4 0 4-9 10-9s6 9 10 9M2 20c4 0 4-9 10-9s6 9 10 9"/></svg>
+        Impuls
+      </button>
+    </div>
+  </footer>
+  <script type="module" src="./shoal.js"></script>
+</body>
+</html>

@@ -1,0 +1,26 @@
+[
+  {
+    "id": "rotor-sound-fan",
+    "title": "Tie a fan to the shaft speed with shared airflow noise",
+    "tags": [
+      "propeller",
+      "rotor",
+      "RPM",
+      "blade",
+      "Lüfter",
+      "Drehzahl",
+      "Wind",
+      "Ventilator",
+      "Rotorklang"
+    ],
+    "modules": [
+      "rotor-sound",
+      "audio"
+    ],
+    "when": "A ventilation fan should become audible as its spin changes. A Mixer named mixer is unlocked, and shaft speed is in rpm.",
+    "do": "Create a single RotorSound per nearby emitter. Send the actual rotation speed, throttle and stereo position when the machine changes.",
+    "code": "import {RotorSound} from 'saltkit-webgl/rotor-sound'\nconst fan = new RotorSound(mixer.context, {destination:mixer.bus('fans'), blades:4})\nfunction updateFan(rpm, power) {\n  fan.update({rpm, throttle:power, pan:.25})\n}",
+    "tradeoff": "The tone is modeled. It does not include physical distance attenuation. Dispose the source when it is no longer needed.",
+    "verify": "At 1200 rpm expect fan.report().bladeHz to be 80. Unchanged poses should keep writes stable. Disposing the last rotor on this context should release its PCM reference."
+  }
+]

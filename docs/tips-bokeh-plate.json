@@ -1,0 +1,24 @@
+[
+  {
+    "id": "bokeh-plate-lights",
+    "title": "Bake distant lamps and reflected streaks into one background texture",
+    "tags": [
+      "distant lights",
+      "bokeh",
+      "blurred background",
+      "harbor",
+      "Lichter im Hintergrund",
+      "Tiefenunschärfe",
+      "Lichtspiegelung",
+      "Hafen"
+    ],
+    "modules": [
+      "bokeh-plate"
+    ],
+    "when": "A dark harbor or city backdrop should stay out of focus while a nearby subject moves. stage owns disposable textures.",
+    "do": "Build the plate once. Use canvas heights for both axes. Apply the result as the map of a distant plane or sample it in a studio shader.",
+    "code": "import {bokehPlate} from 'saltkit-webgl/bokeh-plate'\nconst map = stage.own(bokehPlate(({lamp}) => {\n  lamp(0.65, 0.42, 0.035, [255,170,83])\n}, {height:192, aspect:2, reflect:(x,y)=>1.1-y}))",
+    "tradeoff": "These are painted streaks. Keep real moving reflections separate. The source canvas occupies memory alongside the GPU texture.",
+    "verify": "Check map.image.width === 384, change the camera and confirm that map.version stays fixed. Look for clipped lamps when panning to both edges."
+  }
+]

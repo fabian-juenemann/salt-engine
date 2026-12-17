@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111a24">
+<title>Vor der Front · Salt</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="weather.css">
+<link rel="stylesheet" href="gale.css">
+</head>
+<body>
+<canvas id="view" aria-label="Ein Schlepper im Sturm. Durch Ziehen lässt sich die Wasserhose über das Meer lenken." tabindex="0"></canvas>
+<header>
+  <div class="brand"><a href="../#szenen" aria-label="Zurück zum Labor"><svg viewBox="0 0 32 32" width="32" height="32" stroke="currentColor" fill="none" stroke-width="1.5" aria-hidden="true"><circle cx="16" cy="16" r="15"/><path d="M22 16H10m5-5-5 5 5 5"/></svg></a>
+  <div><small>Salt &nbsp; / &nbsp; Nordsee</small><h1>Vor der Front</h1></div></div>
+  <nav aria-label="Wiedergabe">
+    <button id="sound" aria-pressed="false">Ton</button>
+    <button id="meter" aria-pressed="false">Messwerte</button>
+    <button id="pause" aria-label="Pause" title="Pause"><svg width="15" height="15" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path id="icon" d="M3 2h3v12H3zm7 0h3v12h-3z"/></svg></button>
+  </nav>
+</header>
+<section id="values" aria-label="Live-Messwerte" hidden></section>
+<aside id="start" role="status">Das Meer wird geladen …</aside>
+<footer>
+  <div class="rail">
+    <div><small>Wetter</small>
+      <div class="tray" role="group" id="weather" aria-label="Wetter">
+        <button data-k="calm">Dünung</button><button data-k="squall">Gewitter</button>
+        <button data-k="spout" aria-pressed="true">Wasserhose</button>
+      </div>
+    </div>
+    <div class="gust"><label for="wind"><small>Wind</small><output id="speed">0 km/h</output></label>
+      <input type="range" min="0" max="170" value="100" step="5" id="wind" aria-label="Windstärke in Prozent">
+    </div>
+    <div><small>Perspektive</small>
+      <div class="tray" role="group" id="camera" aria-label="Kamera">
+        <button data-k="deck" aria-pressed="true">Begleitboot</button><button data-k="sky">Luftbild</button>
+        <button data-k="water">Wasserlinie</button>
+      </div>
+    </div>
+    <div><small>Seegang</small><div class="tray"><button id="swell" aria-label="Große Welle auslösen">Welle</button></div></div>
+  </div>
+  <p id="hint">Ziehen lenkt die Wasserhose. H blendet die Bedienung aus.</p>
+</footer>
+<script type="module" src="gale.js"></script>
+</body></html>

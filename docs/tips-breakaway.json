@@ -1,0 +1,23 @@
+[
+  {
+    "id": "breakaway-binding",
+    "title": "Let detached instances settle and sleep",
+    "tags": [
+      "debris",
+      "collision",
+      "sleep",
+      "Trümmer",
+      "Zerstörung",
+      "Instanzen"
+    ],
+    "modules": [
+      "breakaway",
+      "road-surface"
+    ],
+    "when": "A fence or stage set should scatter on contact without running physics on every intact piece.",
+    "do": "Bind adjacent placed slots in an InstancedMesh to a shared obstacle ID. Send broken events to hit and advance the active fragments with step.",
+    "code": "import { BreakawayParts } from 'saltkit-webgl/breakaway'\nimport { RoadSurface } from 'saltkit-webgl/road-surface'\nexport function detach(mesh) {\n  const parts = new BreakawayParts(mesh, new RoadSurface()).bind('rail', [0,1])\n  parts.hit({ id: 'rail', broken: true, speed: 7, nx: 0, nz: -1 })\n  return parts\n}",
+    "tradeoff": "Use matching coordinates for ground and matrices. This visual approximation has no mutual debris contacts. Allow for motion in the mesh bounds.",
+    "verify": "After the last landing check moving.length reaches zero and step stops dirtying instanceMatrix. Reset and compare both original matrices."
+  }
+]

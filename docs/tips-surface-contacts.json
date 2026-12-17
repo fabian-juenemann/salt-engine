@@ -1,0 +1,23 @@
+[
+  {
+    "id": "surface-contacts-rain",
+    "title": "Share a contact field between rain hits and ground shade",
+    "tags": [
+      "rain collision",
+      "drop contact",
+      "R8",
+      "Bodenschatten",
+      "Regenkontakt",
+      "Verdeckung",
+      "Tropfen"
+    ],
+    "modules": [
+      "surface-contacts"
+    ],
+    "when": "Rain crosses a static obstacle and the ground beneath it appears too bright.",
+    "do": "Stamp its upper ellipsoid in world XZ. Feed the shared R8 texture to shading and the tilted height query to precipitation. Use dark for purely visual rectangles and round pedestals.",
+    "code": "import {SurfaceContacts,rainContact} from 'saltkit-webgl/surface-contacts'\nconst pad = new SurfaceContacts({width:128,height:128,min:[0,0],max:[6,6]})\npad.stamp(2,.5,2,.8,.6,.7)\nconst ground = rainContact((x,z) => pad.top(x,z,0),{min:[0,0],max:[6,6]})",
+    "tradeoff": "Stamps persist. The first intersecting ellipsoid adds four CPU bytes per texel. Very thin shapes or overhangs require a more exact test.",
+    "verify": "Compare pad.sample at the centre and outer edge. Test ground(2,2,.1,0) under tilted rain. Dispose pad when removing the area."
+  }
+]

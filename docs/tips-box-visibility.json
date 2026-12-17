@@ -1,0 +1,42 @@
+[
+  {
+    "id": "box-visibility-static",
+    "title": "Cull long batches in group space",
+    "tags": [
+      "frustum",
+      "visibility",
+      "CPU",
+      "Sichtfeld",
+      "Aussortieren",
+      "Zeichenaufrufe"
+    ],
+    "modules": [
+      "box-visibility"
+    ],
+    "when": "Large bounding spheres keep rows of static meshes visible around corners of the screen.",
+    "do": "Construct BoxVisibility for a group of ordinary direct child meshes. Update after camera controls. Restore visibility on exit.",
+    "code": "import { BoxVisibility } from 'saltkit-webgl/box-visibility'\nexport function gate(group) {\n  const view = new BoxVisibility(group)\n  return { beforeDraw: camera => view.update(camera), release: () => view.dispose() }\n}",
+    "tradeoff": "This takes ownership of direct child visibility. Rebuild after edits to local transforms. Array cameras restore original flags. There is no depth occlusion.",
+    "verify": "Count submitted triangles along a camera sweep. Compare the same frames with restore applied. Check the first and last visible edges for popping."
+  },
+  {
+    "id": "box-visibility-motion",
+    "title": "Bound a rotating ribbon through a full turn",
+    "tags": [
+      "shader motion",
+      "culling",
+      "pivot",
+      "Spiegelung",
+      "Drehung",
+      "Aufploppen"
+    ],
+    "modules": [
+      "box-visibility"
+    ],
+    "when": "An animated strip disappears while the rotated tip is still on screen.",
+    "do": "Group contiguous vertices by XZ pivot stored as floating UVs. Give pivotBounds a vertical envelope and the maximum shader displacement and stretch.",
+    "code": "import { Mesh } from 'three'\nimport { BoxVisibility, pivotBounds } from 'saltkit-webgl/box-visibility'\nexport function ribbonGate(group) {\n  return new BoxVisibility(group, node => {\n    if (!(node instanceof Mesh)) throw TypeError('Expected ribbon mesh')\n    return pivotBounds(node.geometry, { minY: -.2, maxY: .3, extraX: .5, extraZ: .12, stretch: 2, pad: .02 })\n  })\n}",
+    "tradeoff": "Positions and decoded UV pivots must be in group space. Disable an undersized mesh sphere test. Separate boxes improve precision at a CPU cost.",
+    "verify": "Rotate around every pivot at both camera-height extremes. Compare to a draw with both visibility and sphere tests disabled."
+  }
+]

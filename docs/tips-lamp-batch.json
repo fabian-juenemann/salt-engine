@@ -1,0 +1,22 @@
+[
+  {
+    "id": "light-beam-batches",
+    "title": "Batch luminous halos and sweeping shafts",
+    "tags": [
+      "Lichtkegel",
+      "Lichthof",
+      "Scheinwerfer",
+      "lamp halos",
+      "light shaft",
+      "additive drawing"
+    ],
+    "modules": [
+      "lamp-batch"
+    ],
+    "when": "An installation has many distant lamps. Their visible halos and fog cones can share one material per effect.",
+    "do": "Group lamps by room. Supply a repeating noise texture, a shared clock in seconds and shaft displacement vectors. Use separate lighting for surface illumination.",
+    "code": "import {lampHalos,lampShafts} from 'saltkit-webgl/lamp-batch'\nconst time = {value:0}\nconst halo = lampHalos([[2,3,0,1,0.7,0.3,0.4]])\nconst shaft = lampShafts([[2,3,0,-5,-1,0,0.1,0.8,0xffd294,0.7]],{noise,time})\nscene.add(halo,shaft)",
+    "tradeoff": "Transparent quads add overdraw. Their CPU centres omit the expanded edges, so hide inactive groups explicitly.",
+    "verify": "Track calls while adding lights. Check occlusion behind a column and end-on beam fading. Dispose both geometries and materials while retaining shared noise."
+  }
+]

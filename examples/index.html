@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3ed"><title>Salt Engine · Techniklabor</title>
+  <link rel="stylesheet" href="./style.css">
+  <link rel="stylesheet" href="./gallery.css">
+  <style>
+    #labor main{background:#121c22}
+    #labor footer{gap:14px}
+    #labor #tools{gap:6px}
+    #labor #tools button{padding-inline:clamp(8px,.86vw,17px)}
+    #labor .legend{min-width:215px;max-width:290px;flex-shrink:0}
+    #labor .legend span{font-variant-numeric:tabular-nums}
+    @media(max-width:1250px){
+      #labor #tools button{font-size:13px}
+      #labor .legend{min-width:170px;max-width:208px}
+    }
+    @media(max-width:740px) and (orientation:portrait){
+      #labor footer{gap:9px}
+      #labor .legend{min-width:0;max-width:none}
+      #labor #tools{gap:5px}
+      #labor #tools button{padding:10px 8px}
+    }
+    @media(max-height:520px){
+      #labor .legend{display:none}
+      #labor #tools button{padding:7px 8px;font-size:12px}
+      #labor #home{margin-left:auto}
+    }
+  </style>
+</head>
+<body id="labor">
+  <header><div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span></div>
+    <nav id="nav" aria-label="Versuchsaufbau"><button data-scene="0" aria-pressed="true">Lichtstudio</button><button data-scene="1">Bruchtest</button><button data-scene="2">Material</button><button id="gallery" aria-haspopup="dialog">Alle Szenen</button></nav>
+    <button id="fps" aria-expanded="false" title="Messwerte anzeigen"><i></i><span id="rate">GPU</span></button>
+    <button id="full" aria-label="Vollbild" title="Vollbild"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+  </header>
+  <main>
+    <canvas id="view" aria-label="Mit Maus oder Finger drehen, mit Mausrad oder zwei Fingern zoomen"></canvas>
+    <output id="data" hidden></output>
+    <div id="state" role="status">Lichtstudio wird geladen …</div>
+  </main>
+  <footer>
+    <div class="legend"><b id="name">Lichtstudio</b><span id="help">Ziehen zum Drehen, scrollen zum Zoomen</span></div>
+    <div id="tools"></div><button id="home" title="Kamera zurücksetzen" aria-label="Kamera zurücksetzen">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke="currentColor"><path d="M3 4v7h7M3.3 10a9 9 0 1 1 1 7"/></svg>
+    </button>
+  </footer>
+  <script type="module" src="./app.js"></script>
+  <script type="module" src="./gallery.js"></script>
+</body>
+</html>

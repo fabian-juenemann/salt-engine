@@ -1,0 +1,25 @@
+[
+  {
+    "id": "hair-motion-gust",
+    "title": "Settle wind and hair inertia between poses",
+    "tags": [
+      "gust",
+      "hair spring",
+      "head movement",
+      "wind",
+      "Haare bewegen",
+      "Windstoß",
+      "Haarphysik",
+      "Trägheit"
+    ],
+    "modules": [
+      "hair-motion",
+      "locks"
+    ],
+    "when": "A committed CubicLocks layer called fur follows a moving pivot. dt is in seconds. An on-demand stage needs to know when to stop drawing.",
+    "do": "Enable the controller before warmup. Trigger gust on a cue, then step after posing the pivot and request subsequent frames only while needed.",
+    "code": "import {HairMotion} from 'saltkit-webgl/hair-motion'\nconst wind = stage.own(new HairMotion(fur))\nwind.enabled = true\nfunction gust() { wind.gust(0.8); stage.request() }\nfunction frame(dt) { if (wind.step(dt, pivot)) stage.request() }",
+    "tradeoff": "Use one controller per set of materials. Continuous breeze keeps motion active. A shader change can recompile. Call reset() after teleporting and dispose the locks separately.",
+    "verify": "Hold the pivot still with breeze at zero. After a gust the step result should return to false and the packed attribute versions should stay fixed."
+  }
+]

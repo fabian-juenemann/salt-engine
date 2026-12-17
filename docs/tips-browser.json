@@ -1,0 +1,73 @@
+[
+  {
+    "id": "browser-warmup",
+    "title": "Cancel a GPU warmup wait even when animation frames stop",
+    "tags": [
+      "WebGL",
+      "GPU fence",
+      "warmup",
+      "abort",
+      "hidden tab",
+      "timeout",
+      "Vorwärmen",
+      "Abbruch",
+      "Tabwechsel",
+      "Ladepause"
+    ],
+    "modules": [
+      "browser-settled",
+      "runtime"
+    ],
+    "when": "A WebGL stage named stage has just submitted a warmup draw. The scene owns an AbortSignal called signal and may close before the next animation frame.",
+    "do": "Use browserSettled once after submission. Handle a false result as unconfirmed completion and catch signal cancellation or context loss at the scene boundary.",
+    "code": "import {browserSettled} from 'saltkit-webgl/browser-settled'\nconst uploaded = await browserSettled(stage.renderer, {signal, timeout:1200})",
+    "tradeoff": "Keep fences outside the render loop. The helper can return false on timeout, a hidden tab or missing support. Initial resolution selection through preflight has its own measurement wait.",
+    "verify": "Switch tabs during loading and cancel the scene. The pending wait must settle without another draw. A pre-aborted signal must reject with its reason before allocating a fence."
+  },
+  {
+    "id": "browser-event-timing",
+    "title": "Separate game update latency from browser paint timing",
+    "tags": [
+      "input latency",
+      "Event Timing",
+      "interaction",
+      "paint",
+      "Eingabeverzögerung",
+      "Latenz",
+      "Eingabe bis Bild",
+      "Reaktionszeit"
+    ],
+    "modules": [
+      "browser-link",
+      "runtime"
+    ],
+    "when": "A browser stage named stage needs input diagnostics. Add the options to its existing link if one is already installed.",
+    "do": "Capture pre-render latency per affected frame and browser Event Timing for matching discrete inputs. Keep each value under its own name.",
+    "code": "import {BrowserLink} from 'saltkit-webgl/browser-link'\nconst recent = {}\nconst link = stage.own(new BrowserLink(stage, {\n  onLatency: ms => { recent.beforeRender = ms },\n  onPaint: (ms, name) => { recent.paint = {ms, name} }\n}))",
+    "tradeoff": "Paint observations have a 16 ms reporting threshold and 8 ms rounding. Wheel and pointer movement are excluded. Missing entries cannot represent zero latency or display scanout.",
+    "verify": "Try a real key press during a slow frame in a supported browser. Confirm other fields on the page do not create canvas samples. Free pointer motion alone should never produce onPaint."
+  },
+  {
+    "id": "browser-passive-meter",
+    "title": "Read existing frame timing without enabling new GPU queries",
+    "tags": [
+      "telemetry",
+      "passive",
+      "FPS",
+      "GPU timer",
+      "performance",
+      "Leistungsanzeige",
+      "Messaufwand",
+      "GPU-Zeit"
+    ],
+    "modules": [
+      "render-meter",
+      "runtime"
+    ],
+    "when": "A stage named stage already handles adaptive quality. A diagnostic panel should observe its timings without toggling GPU measurement.",
+    "do": "Set timer to false and report completed draws from afterDraw. Refresh the panel with meter.read() at a lower rate than the game.",
+    "code": "import {RenderMeter} from 'saltkit-webgl/render-meter'\nconst previous = stage.afterDraw, meter = stage.own(new RenderMeter({stage, timer:false}, {enabled:true}))\nstage.afterDraw = current => {\n  meter.stageFrame()\n  previous?.call(current, current)\n}",
+    "tradeoff": "Absent GPU samples remain null. Delayed GPU batches can contain several results in a single frame. Their timestamps reflect observation time.",
+    "verify": "Check stage.measure before and after enabling the meter. It must remain unchanged. Two calls to meter.stageFrame() for one Stage.frame must add only one completion."
+  }
+]

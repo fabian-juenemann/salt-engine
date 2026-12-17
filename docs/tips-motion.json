@@ -1,0 +1,204 @@
+[
+  {
+    "id": "motion-select",
+    "title": "Choose a clip before loading any animation data",
+    "tags": [
+      "motion search",
+      "Bewegung",
+      "skeleton",
+      "Gehen",
+      "offline",
+      "Speicher"
+    ],
+    "modules": [
+      "motion-library"
+    ],
+    "when": "An agent needs a walking loop for the smaller Salt figure. catalog is the parsed local motion catalog.",
+    "do": "Build an index once. Search by bilingual tags, constrain the category and rig, then use get for an exact key. Read bytes on the selected variant before fetching.",
+    "code": "import {indexMotions} from 'saltkit-webgl/motion-library'\nconst motions = indexMotions(catalog.entries)\nconst walks = motions.search('gehen', {category:'locomotion', rig:'person', loop:true})\nconst choice = motions.get('motion/walk', 'person')\nconst transferBytes = choice.bytes",
+    "tradeoff": "The two rigs have different proportions and joint names. An adult clip cannot be assigned directly to the person rig. The transfer estimate excludes the model and decoded tracks.",
+    "verify": "Inspect the network panel while searching. Expect no animation request. Check that the selected file ends in .person.motion and that the adult variant has a different hash."
+  },
+  {
+    "id": "motion-load",
+    "title": "Cancel a superseded motion request",
+    "tags": [
+      "fetch",
+      "abort",
+      "Szenenwechsel",
+      "Ladezeit",
+      "Integrität",
+      "checksum"
+    ],
+    "modules": [
+      "motion-library"
+    ],
+    "when": "The user changes scenes while a motion is loading. catalogURL points at the local catalog and entry is the selected motion row.",
+    "do": "Create one abort controller for the scene. Wire leave into its teardown before waiting for the clip. Handle cancellation separately from integrity or network failures.",
+    "code": "import {loadMotion} from 'saltkit-webgl/motion-library'\nconst pending = new AbortController()\nconst leave = () => pending.abort()\nconst request = loadMotion(catalogURL, entry, {signal:pending.signal})",
+    "tradeoff": "Use HTTPS or localhost and a trusted catalog. The loader checks length and SHA-256. A request that already completed still needs the host to reject stale scene work.",
+    "verify": "Throttle the network and call leave before the response finishes. Expect an AbortError. In an isolated test alter one byte of a complete response and expect the hash check to fail."
+  },
+  {
+    "id": "motion-scrub",
+    "title": "Seek a character pose directly from the shot clock",
+    "tags": [
+      "scrub",
+      "Zeitlupe",
+      "Zeitsprung",
+      "Pose",
+      "Animation",
+      "cutscene"
+    ],
+    "modules": [
+      "motion-library"
+    ],
+    "when": "The same shot opens in different poses depending on the previous frame. actor is a fresh Salt Actor and clip is decoded from entry for its rig.",
+    "do": "Create a single absolute sampler and use elapsed shot seconds. Use loop:false to keep a one-shot pose at its last frame. Dispose the binding before giving another controller the same skeleton.",
+    "code": "import {bindMotion} from 'saltkit-webgl/motion-library'\nconst shot = bindMotion(actor, clip, entry, {loop:false})\nconst show = seconds => shot.sample(seconds)\nconst clear = () => shot.dispose()",
+    "tradeoff": "The sampler owns the animated joints. A second mixer can overwrite them. With automatic travel enabled, disposal restores the captured root position.",
+    "verify": "Use motion/sit-down and sample 0.6, 1.1 and 0.6 seconds. Compare the hip and wrists at both visits to 0.6. A time beyond the duration should hold the seated pose."
+  },
+  {
+    "id": "motion-share",
+    "title": "Share one decoded motion across independently timed actors",
+    "tags": [
+      "crowd",
+      "Figurengruppe",
+      "Animation",
+      "RAM",
+      "CPU",
+      "Pose",
+      "Menschenmenge"
+    ],
+    "modules": [
+      "motion-library"
+    ],
+    "when": "Several actors with the same skeleton walk along different paths. actors contains fresh instances. entry is their looping walk row and clip is decoded once for that rig.",
+    "do": "Bind the shared clip once per actor. Offset the absolute shot clock for different strides. Keep the world positions under your path controller and release each binding at scene teardown.",
+    "code": "import {bindMotion} from 'saltkit-webgl/motion-library'\nconst group = actors.map(a => bindMotion(a, clip, entry, {inPlace:true}))\nfunction pose(seconds) {\n  for (let i=0; i<group.length; i++) group[i].sample(seconds + (i%7)*entry.duration/7)\n}\nconst clear = () => group.forEach(binding => binding.dispose())",
+    "tradeoff": "Each actor still needs a skeleton and its own pose state. Keep shared tracks unchanged during playback. Use the actor mixer for multiple blended clips.",
+    "verify": "Check that the network downloads one motion file. Sample the same time twice and compare the hips of each actor. Their relative walking phases should stay distinct and their world positions should stay on their paths."
+  },
+  {
+    "id": "motion-stride",
+    "title": "Match walking phase to distance actually travelled",
+    "tags": [
+      "foot sliding",
+      "Fußrutschen",
+      "Schrittlänge",
+      "Wegkurve",
+      "walk",
+      "travel"
+    ],
+    "modules": [
+      "motion-library"
+    ],
+    "when": "Feet skate when a path controller slows down. actor uses the default scale and the path controller owns its position. clip and entry describe motion/walk.",
+    "do": "Keep the clip in place and advance its phase by cumulative ground distance. Convert one complete stride into the catalog duration. Freeze the phase when movement stops.",
+    "code": "import {bindMotion} from 'saltkit-webgl/motion-library'\nconst stride = Math.hypot(entry.rootDelta[0], entry.rootDelta[2])\nif (!stride) throw Error('Select a moving walk')\nconst gait = bindMotion(actor, clip, entry, {inPlace:true})\nconst advance = metres => gait.sample(metres * entry.duration / stride)",
+    "tradeoff": "Adjust stride for character scale. Exclude teleport distance and airborne time. A curved path, sloped terrain or long stop may still call for IK or a blended idle.",
+    "verify": "Compare the same route at 30 and 90 FPS. After travelling exactly one stride expect one cycle. When the character stops against a wall, repeated calls at the same distance should hold the pose."
+  },
+  {
+    "id": "motion-support",
+    "title": "Trigger one footstep at the start of each support phase",
+    "tags": [
+      "contacts",
+      "Schrittgeräusch",
+      "footstep",
+      "Bodenkontakt",
+      "Fuß",
+      "double step"
+    ],
+    "modules": [
+      "motion-library",
+      "soundscape"
+    ],
+    "when": "Several sounds play for one step. actor, entry and clip are a matched walking set. world is a running Soundscape whose automatic distance steps are disabled.",
+    "do": "Remember the previous support state for each foot. Trigger only on entry into support. Run tick with absolute seconds and update the soundscape separately with its listener and surface state.",
+    "code": "import {bindMotion} from 'saltkit-webgl/motion-library'\nconst gait = bindMotion(actor, clip, entry)\nconst tick = t => {\n  const {left, right} = gait\n  gait.sample(t)\n  if ((!left && gait.left) || (!right && gait.right)) world.step({material:'wood'})\n}",
+    "tradeoff": "This compact example merges simultaneous contacts. Large time jumps can skip a whole window. For sparse updates process crossed starts in entry.contacts, and reset the event cursor on a cut.",
+    "verify": "Run two complete motion/walk cycles with small timesteps and inspect world.report().steps. Expect four steps. Hold a planted pose for ten frames and verify the count stays unchanged."
+  },
+  {
+    "id": "motion-chair",
+    "title": "Place the seat using the selected body",
+    "tags": [
+      "chair",
+      "sitting",
+      "Sitzhöhe",
+      "Stuhl",
+      "Hinsetzen",
+      "Aufstehen"
+    ],
+    "modules": [
+      "motion-library"
+    ],
+    "when": "A character floats above a chair or cuts through it. motions is the local MotionIndex. The chairTop object has its pivot on the seat surface and shares the actor parent space. Both start at floor height.",
+    "do": "Use the selected rig’s seatHeight as the first placement. Join sit-down, complete sit cycles and stand-up at the same origin. Inspect the final contact with the actual seat.",
+    "code": "import {motionVariant} from 'saltkit-webgl/motion-library'\nconst seated = motionVariant(motions.get('motion/sit'), 'person')\nif (seated.seatHeight === undefined) throw Error('Seat measurement missing')\nchairTop.position.y = seated.seatHeight",
+    "tradeoff": "The estimate uses the reference clothes on a flat surface at unit scale. Cushion compression, curved seats and a shifted pivot need a local offset. The rig must stay aligned to the chair.",
+    "verify": "For the bundled person rig expect about 0.401 m. Compare against the adult measurement near 0.414 m. Inspect both transitions from the side for visible hip or shoe jumps."
+  },
+  {
+    "id": "motion-grasp",
+    "title": "Time prop pickup from the active wrist",
+    "tags": [
+      "pickup",
+      "Aufheben",
+      "Tisch",
+      "grip",
+      "Handgelenk",
+      "prop"
+    ],
+    "modules": [
+      "motion-library"
+    ],
+    "when": "An object jumps into a hand too early. actor is a fresh figure and entry and clip describe motion/pick-up. The prop is already placed at the intended grip in the scene.",
+    "do": "Sample the measured forward reach, find the actual hand bone and attach the prop while preserving its current world transform. Continue advancing the same motion.",
+    "code": "import {bindMotion} from 'saltkit-webgl/motion-library'\nconst handoff = bindMotion(actor, clip, entry)\nif (!entry.reach) throw Error('Select a reach motion')\nhandoff.sample(entry.reach.time)\nconst hand = actor.root.getObjectByName(entry.reach.joint)\nif (hand) hand.attach(prop)",
+    "tradeoff": "The wrist marker is a starting point for the grip. Use a prop-specific offset, uniform scales and a single attach event. Reattach the prop to the scene when releasing it or rewinding.",
+    "verify": "Record the prop world position immediately before and after the attachment. Expect no jump. Advance the next quarter second and confirm the prop follows the hand instead of staying on the table."
+  },
+  {
+    "id": "motion-fall",
+    "title": "Keep the landing on the lower floor",
+    "tags": [
+      "fall",
+      "land",
+      "Sturz",
+      "Fallhöhe",
+      "Landung",
+      "root motion"
+    ],
+    "modules": [
+      "motion-library"
+    ],
+    "when": "A character snaps back to the upper floor after a drop. actor is at unit scale and entry and clip describe motion/fall. The lower surface is one metre below.",
+    "do": "Apply the full drop once. Preserve the final root position when releasing the sampler. Start motion/land from that position for the recovery.",
+    "code": "import {bindMotion} from 'saltkit-webgl/motion-library'\nconst drop = bindMotion(actor, clip, entry, {loop:false})\ndrop.sample(entry.duration)\nconst end = actor.root.position.clone()\ndrop.dispose()\nactor.root.position.copy(end)",
+    "tradeoff": "The drop is authored for a one-metre change. Use a physics trajectory with the separate airborne phase for variable heights. Applying both root travel and gravity can double the descent.",
+    "verify": "Log the root position before the drop, at contact and at the first recovery pose. Verify a single one-metre descent and no return to the start height. Check both feet from a side view."
+  },
+  {
+    "id": "motion-blend",
+    "title": "Blend gestures on one mixer",
+    "tags": [
+      "blend",
+      "Überblendung",
+      "Übergang",
+      "talk",
+      "idle",
+      "AnimationMixer"
+    ],
+    "modules": [
+      "motion-library"
+    ],
+    "when": "An idle character snaps into a conversation. actor is a fresh Actor, motions is an index, and idleBytes and talkBytes are verified local bytes for the adult rig.",
+    "do": "Decode the clips once and start both actions on the same actor mixer. Call speak once when the conversation begins. Update the mixer with delta seconds each frame.",
+    "code": "import {decodeMotion} from 'saltkit-webgl/motion-library'\nconst idle = actor.mixer.clipAction(decodeMotion(idleBytes, motions.get('idle'))).play()\nconst talk = actor.mixer.clipAction(decodeMotion(talkBytes, motions.get('talk')))\nconst speak = () => talk.reset().play().crossFadeFrom(idle, 0.22, false)\nconst tick = dt => actor.mixer.update(dt)",
+    "tradeoff": "External actions need the mixer clock. Avoid driving the same joints with an absolute sampler simultaneously. Stop and uncache unused actions when discarding a long sequence.",
+    "verify": "Record both effective weights at the start and after 0.22 seconds. The talking action should take over. Verify head and hand movement remains continuous at 30 and 90 FPS."
+  }
+]

@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#122129">
+  <title>Kai 17 · Westhafen · Salt Labor</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./quay.css">
+</head>
+<body>
+  <canvas id="scene" aria-label="Kai 17, interaktive Hafenstraße" aria-describedby="hint"></canvas>
+  <header>
+    <a class="back" href="../" title="Zurück zum Labor" aria-label="Zurück zum Labor">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>
+    </a>
+    <div class="brand">
+      <h1>Kai <em>17</em></h1>
+      <span class="location">Westhafen</span>
+      <time id="clock">15:30</time>
+    </div>
+    <div class="actions">
+      <button id="sound" aria-label="Hafengeräusche" title="Hafengeräusche einschalten" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M3 9h4l5-4v14l-5-4H3z"/>
+          <path class="loud" d="M15.5 8.5a5 5 0 0 1 0 7M18 5.5a9.5 9.5 0 0 1 0 13"/>
+          <path class="quiet" d="m16 10 5 5m0-5-5 5"/>
+        </svg>
+      </button>
+      <button id="save" aria-label="Spielstand speichern" title="Spielstand lokal speichern">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5h12v17l-6-4-6 4zM9.5 9h5m-2.5-2.5v5"/></svg><span>Speichern</span>
+      </button>
+      <button id="restore" aria-label="Spielstand laden" title="Gespeicherten Stand laden" disabled>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.6 8a8.6 8.6 0 1 1-.7 6M4 3.5V9h5.5M12 7v5l3 2"/></svg><span>Laden</span>
+      </button>
+      <button id="metrics" aria-label="Leistungsdaten" aria-pressed="false" aria-controls="details" title="Leistungsdaten">
+        <span id="fps">··</span> FPS
+      </button>
+      <button id="full" aria-label="Vollbild" title="Vollbild" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
+      </button>
+    </div>
+  </header>
+  <aside id="details" hidden></aside>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <button id="cancel" hidden>Laden abbrechen · Esc</button>
+  <footer>
+    <div id="hint">Ziehen zum Drehen · Auto für die Mitfahrt auswählen</div>
+    <nav aria-label="Kamera" id="views">
+      <button data-view="street" aria-pressed="true" title="Panorama, Taste 1">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 19V8h4V4h5v9h3V8h6v11H3Zm4-11v11m8-6v6"/></svg>
+        Panorama
+      </button>
+      <button data-view="walk" aria-pressed="false" title="Zu Fuß, Taste 2">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="13.8" cy="4.3" r="1.8"/><path d="m5 13 2.7-4.1 4.3-1.6 4.1 4.3 3.6.1m-7.7-4.4-1.4 6 4.5 3.2 1.1 5m-6.1-6.6-1.9 4.2L4.6 21"/></svg>
+        Zu Fuß
+      </button>
+      <button data-view="car" aria-pressed="false" title="Mitfahrt, Taste 3">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17.5v-6L6 6h12l3 5.5v6H3ZM4 11h16m-14 3h2m8 0h2M5 18v2m14-2v2"/></svg>
+        Mitfahrt
+      </button>
+      <button data-view="cockpit" aria-pressed="false" title="Cockpit, Taste 4">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M3 11c5-3 13-3 18 0M3 12c5 0 8 3 8 9m2 0c0-6 3-9 8-9"/></svg>
+        Cockpit
+      </button>
+    </nav>
+    <div id="vehicle" hidden>
+      <span id="speed"></span>
+      <button id="cruise" aria-pressed="true" title="Automatische Fahrt, Taste C">Autopilot</button>
+    </div>
+    <div id="footing" role="group" aria-label="Bewegung" hidden>
+      <button id="run" aria-pressed="false" title="Laufen, Umschalttaste">Laufen</button>
+      <button id="jump" title="Springen, Leertaste">Springen</button>
+    </div>
+    <div id="conditions" role="group" aria-label="Wetter, Licht und Verkehr">
+      <button id="rain" aria-pressed="false" title="Regen, Taste R">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 14a4 4 0 0 1 .8-8A6 6 0 0 1 17 7.5h.8a3.3 3.3 0 0 1 .5 6.5M8.5 13.5l-1 3m5-3-1 3m5-3-1 3M10 19l-.7 2m4.7-2-.7 2"/></svg>
+        Regen
+      </button>
+      <button id="evening" aria-pressed="false" title="Abend, Taste T">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 16h20M6 20h12M7 16a5 5 0 0 1 10 0M12 3v4M3 7l3 3m15-3-3 3"/></svg>
+        Abend
+      </button>
+      <button id="signal" aria-pressed="false" title="Ampel umschalten, Taste G">
+        <span class="lamp" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>Ampel <b id="color">grün</b></span>
+      </button>
+    </div>
+  </footer>
+  <div id="loading" role="status">
+    <strong>Kai <em>17</em></strong><span id="progress">Der Westhafen lädt</span>
+    <a href="./" hidden>Erneut versuchen</a>
+  </div>
+  <noscript>Für die Hafenstraße werden JavaScript und WebGL 2 benötigt.</noscript>
+  <script type="module" src="./quay.js"></script>
+</body>
+</html>

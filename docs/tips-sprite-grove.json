@@ -1,0 +1,43 @@
+[
+  {
+    "id": "sprite-grove-cards",
+    "title": "Use small spatial batches for cutout plants",
+    "tags": [
+      "billboard",
+      "vegetation",
+      "instancing",
+      "Bäume",
+      "Pflanzen",
+      "Wald"
+    ],
+    "modules": [
+      "sprite-grove"
+    ],
+    "when": "A long line of distant vegetation duplicates a full quad stream for every leaf cluster.",
+    "do": "Provide world-space anchors ordered by location and normalized atlas crops. Use spriteGrove with modest chunk sizes and add its meshes to the scene at identity.",
+    "code": "import { spriteGrove } from 'saltkit-webgl/sprite-grove'\nexport function border(light, atlas) {\n  const rows = Array.from({ length: 500 }, (_, i) =>\n    ({ x: i * .8, y: 0, z: 1, tile: 0, width: 1, height: 2, flip: i % 2 === 0 }))\n  return spriteGrove(light, atlas, [[0,0,1,1]], rows, { chunk: 100 })\n}",
+    "tradeoff": "The shader bends upright cards in the wind. Alpha cutouts still cost fill rate. Near and overhead cameras may need different representations.",
+    "verify": "The example produces five batches and 20,300 geometry bytes. Compare overdraw and silhouettes along the row. Dispose the grove before releasing its atlas."
+  },
+  {
+    "id": "sprite-grove-shade",
+    "title": "Bake canopy contact into a single-channel ground mask",
+    "tags": [
+      "shadow",
+      "R8",
+      "canopy",
+      "Bodenschatten",
+      "Blätter",
+      "Schatten"
+    ],
+    "modules": [
+      "sprite-grove",
+      "strip-mask"
+    ],
+    "when": "An entire grove looks detached from the ground and another shadow pass is expensive.",
+    "do": "Build canopyMask once with the scene sun direction. Stamp plant height and span. Sample map.r at (worldXZ - offset.xy) * offset.zw in the ground shader.",
+    "code": "import { canopyMask } from 'saltkit-webgl/sprite-grove'\nconst field = canopyMask({ x: .6, y: .8, z: 0 },\n  { left: -64, back: -64, width: 128, length: 128 })\nfield.shade(0, 0, 8, 4)\nexport const shadeMap = field.map\nexport const bounds = field.offset",
+    "tradeoff": "The field is an approximation with mipmaps. Rebuild for a changed sun or major canopy changes. Keep the terrain UVs inside the chart.",
+    "verify": "Check that the shadow extends away from the sun, survives the distant view and stays aligned at all chart edges. Dispose the old field on replacement."
+  }
+]

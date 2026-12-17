@@ -1,0 +1,25 @@
+[
+  {
+    "id": "globe-ground-tile-handoff",
+    "title": "Hand a tiled image to the final ground mesh",
+    "tags": [
+      "GroundTiles",
+      "Luftbild",
+      "Kartenübergang",
+      "Texturwechsel",
+      "Satellitenbild",
+      "Flickern am Boden",
+      "tile handoff",
+      "overhead imagery",
+      "textureGrad"
+    ],
+    "modules": [
+      "globe"
+    ],
+    "when": "An aerial image should turn into a modelled square or a building plan without two coincident floor meshes. Assume decoded, aligned square textures.",
+    "do": "Use GroundTiles on the XZ plane. Keep the outer tile opaque and animate the inner mix. Share layer.uniforms and layer.fragmentHeader with a receiving shader to reuse the same calibration.",
+    "code": "import {GroundTiles} from 'saltkit-webgl/globe'\nconst layer = new GroundTiles({tiles:[{texture:site,meters:160},{texture:floor,meters:40,mix:0}]})\nlayer.setTileMix(1,0.6)",
+    "tradeoff": "One to three images remain resident. More than one read may be necessary in the blend. Supply mipmaps and take derivatives before branching in custom shaders. The caller owns every texture.",
+    "verify": "Seek over the handoff in both directions. Check the same corner and brightness in both views. Confirm that there is one floor mesh and no depth shimmer."
+  }
+]

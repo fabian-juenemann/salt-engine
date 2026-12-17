@@ -1,0 +1,89 @@
+[
+  {
+    "id": "vehicle-sound-drive",
+    "title": "Drive one engine from the current vehicle pose",
+    "tags": [
+      "car audio",
+      "RPM",
+      "cockpit",
+      "Motorklang",
+      "Drehzahl",
+      "Innenraum",
+      "Motorlast"
+    ],
+    "modules": [
+      "vehicle-sound",
+      "audio"
+    ],
+    "when": "The player car sounds the same in neutral and under load. You have an unlocked Mixer named mixer and a fresh vehicle pose each frame.",
+    "do": "Create one VehicleSound on a dedicated bus. Update it with rpm, gear, throttle, acceleration, speed and wheel contacts. Pass the current cabin view on each update.",
+    "code": "import {VehicleSound} from 'saltkit-webgl/vehicle-sound'\nconst car = new VehicleSound(mixer.context, {destination: mixer.bus('vehicle')})\nfunction frame(pose, interior) {\n  car.update(pose, {interior})\n}",
+    "tradeoff": "Use this for the car near the camera. The exterior perspective follows the car and has no world-space attenuation. Dispose the controller before closing its mixer.",
+    "verify": "At a fixed speed change gear and rpm. Check that report().firingHz follows rpm divided by 30 while tread stays stable. Switch into the cabin and check that cutoff drops."
+  },
+  {
+    "id": "vehicle-sound-water",
+    "title": "Put the puddle on the correct side",
+    "tags": [
+      "tire splash",
+      "wet road",
+      "Pfütze",
+      "Wasser",
+      "Spritzwasser",
+      "Nässe",
+      "Reifen",
+      "Fahrbahn"
+    ],
+    "modules": [
+      "vehicle-sound",
+      "road-surface"
+    ],
+    "when": "Wet-road audio fills both channels even though only the left wheels cross water. The running VehicleSound is named car.",
+    "do": "Pass contacts in front left, front right, rear left, rear right order. Test one wet side with roadContact. Give water depth in metres and speed in metres per second.",
+    "code": "import {roadContact} from 'saltkit-webgl/road-surface'\nconst wheels = [0.012, 0, 0.012, 0].map(depth =>\n  roadContact('asphalt', 0, {grounded:true, load:3500}, depth))\ncar.update({speed:18, rpm:2700, gear:3, wheels})\nconst {sprayPan, spray} = car.report()",
+    "tradeoff": "Pan describes a texture mix in driver coordinates. A mono device sums the channels. An initial wet pose produces steady spray without a new entry sound.",
+    "verify": "Expect spray above zero and sprayPan below zero. Swap left and right for positive pan. Airborne wheels with grounded false should produce no spray."
+  },
+  {
+    "id": "vehicle-sound-idle",
+    "title": "Blend in a real idle recording without another decode",
+    "tags": [
+      "idle loop",
+      "car-engine-idle",
+      "sound library",
+      "Leerlauf",
+      "Aufnahme",
+      "Audiopuffer"
+    ],
+    "modules": [
+      "vehicle-sound",
+      "sound-library"
+    ],
+    "when": "The low-rev engine needs more recorded detail. You have an unlocked SoundLibrary named library serving the local CC0 pack.",
+    "do": "Borrow the loop-ready car-engine-idle clip. Keep the lease until the vehicle sound is disposed. The procedural layers take over above idle.",
+    "code": "import {VehicleSound} from 'saltkit-webgl/vehicle-sound'\nconst lease = await library.acquire('car-engine-idle')\nconst car = new VehicleSound(library.mixer.context, {\n  destination: library.mixer.bus('vehicle'), idle: lease.buffer, idleRpm:780\n})\nfunction leave() { car.dispose(); lease.release() }",
+    "tradeoff": "One extra looping source runs for the life of each active graph. The original PCM stays in the library cache after lease release until it is evicted or explicitly released.",
+    "verify": "Run car.update at 820 RPM and then 2000 RPM. Check report().idleBytes and the library lease count. Call leave and confirm that the count returns to baseline."
+  },
+  {
+    "id": "vehicle-sound-pause",
+    "title": "Stop the player car while a menu is open",
+    "tags": [
+      "audio performance",
+      "pause",
+      "menu",
+      "Leerlauf",
+      "Ton aus",
+      "Pausenmenü",
+      "Ressourcen"
+    ],
+    "modules": [
+      "vehicle-sound"
+    ],
+    "when": "Vehicle audio still consumes processing time inside a paused game. The controller is named car.",
+    "do": "Call pause(true) when simulation stops. Resume with a fresh pose, keeping the view mode consistent. Dispose the controller on exit.",
+    "code": "function openMenu() { car.pause(true) }\nfunction returnToDrive(pose, interior) {\n  car.pause(false).update(pose, {interior})\n}\nfunction exitDrive() { car.dispose() }",
+    "tradeoff": "A short fade may overlap a fast return. Pausing keeps the shared procedural buffers warm. Disposal ends their ownership immediately and leaves the host context alone.",
+    "verify": "After the fade and native end callbacks, report().voices should be zero. Resume away from the original location and check that no obsolete suspension or puddle event fires."
+  }
+]

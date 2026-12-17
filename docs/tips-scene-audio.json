@@ -1,0 +1,24 @@
+[
+  {
+    "id": "sound-silent-scene",
+    "title": "Verify scene sound actions in a silent capture",
+    "tags": [
+      "silent capture",
+      "sound trigger",
+      "gesture retry",
+      "Ton prüfen",
+      "Audio entsperren",
+      "stille Aufnahme"
+    ],
+    "modules": [
+      "scene-audio",
+      "audio-preparation",
+      "score"
+    ],
+    "when": "An agent needs evidence that pressing a switch would request a spatial sound without activating a speaker.",
+    "do": "Use a silent SceneAudio driver for captures. For live playback preload catalog metadata with SceneAudio.open and call set(true) in the gesture.",
+    "code": "import {SceneAudio} from 'saltkit-webgl/scene-audio'\n\nconst sound = new SceneAudio({silent: true})\nsound.play({sound: 'sound/bell-small', follow: 'switch'}, 0.3)\nconst heard = sound.report().triggered\nsound.dispose()",
+    "tradeoff": "Only the first eight one-shot requests are logged. This verifies logical actions and cannot assess audible quality.",
+    "verify": "Inspect triggerCount, time, gain and follow. In live use also test rejection followed by a fresh gesture, then muting while preparation is pending."
+  }
+]

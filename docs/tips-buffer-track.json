@@ -1,0 +1,24 @@
+[
+  {
+    "id": "buffer-track-seek",
+    "title": "Keep motion and a looping sound aligned through rapid seeks",
+    "tags": [
+      "scrub",
+      "seek",
+      "timeline",
+      "cutscene",
+      "Zeitleiste",
+      "Vorspulen",
+      "Abspielkopf",
+      "Zwischensequenz"
+    ],
+    "modules": [
+      "buffer-track"
+    ],
+    "when": "A scrubber jumps across a moving object. The unlocked context and decoded AudioBuffer named wind are available.",
+    "do": "Compile one loop once. Call seek on scrub and continue to feed the animation time every frame after the last jump.",
+    "code": "import {BufferTrack} from 'saltkit-webgl/buffer-track'\nconst track = new BufferTrack(context, [\n  {key:'wind', loop:true, duration:12, pan:[-.7,.7], gain:.2}\n], {clips:{wind}})\nfunction scrub(seconds) { track.seek(seconds) }\nfunction frame(seconds) { track.update(seconds) }",
+    "tradeoff": "A 74 ms settle window suppresses intermediate restarts. The gate closes if callbacks disappear. Keep the decoded buffer alive and dispose the track on exit.",
+    "verify": "Drag continuously, then stop. Expect scheduled in track.report() to stay flat while dragging and increase once after the playhead settles."
+  }
+]

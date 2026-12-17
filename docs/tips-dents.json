@@ -1,0 +1,133 @@
+[
+  {
+    "id": "dents-local-hit",
+    "title": "Put the dent at the collision point",
+    "tags": [
+      "car damage",
+      "impact",
+      "dent",
+      "deformation",
+      "collision",
+      "Unfall",
+      "Delle",
+      "Karosserie",
+      "Kollision",
+      "car crash",
+      "vehicle damage",
+      "Autounfall",
+      "Dellen",
+      "Blechschaden",
+      "Verformung",
+      "Aufprall"
+    ],
+    "modules": [
+      "dents"
+    ],
+    "when": "A metre-scale static mesh named body faces +Z. A frontal contact currently pushes the wrong panel or changes another vehicle.",
+    "do": "Give body one Dents controller. Pass a point on the original local surface, a direction into the panel and a severity. Trigger it on a new impact.",
+    "code": "import {Dents} from 'saltkit-webgl/dents'\nconst dents = new Dents(body, {radius: 0.88, depth: 0.32})\nconst changed = dents.impact([0, 0.54, 2.22], [0, 0, -1], 0.8)",
+    "tradeoff": "The numbers assume a front bumper 2.22 metres from the local origin. A coarse face with no nearby vertices may show little movement.",
+    "verify": "Rotate the car in the world and repeat the same local hit. Check that the front changes, the rear stays still and a second car using the original geometry is untouched."
+  },
+  {
+    "id": "dents-wheel-guards",
+    "title": "Keep wheel wells clear during a side hit",
+    "tags": [
+      "wheel",
+      "rim",
+      "fender",
+      "axle",
+      "brake",
+      "Reifen",
+      "Felge",
+      "Kotfl\u00fcgel",
+      "Radkasten",
+      "wheel damage",
+      "Radaufh\u00e4ngung",
+      "Radk\u00e4sten"
+    ],
+    "modules": [
+      "dents"
+    ],
+    "when": "The static mesh body contains a wheel and a panel. A byte array bodyMask stores one for each panel vertex and zero for moving parts.",
+    "do": "Use accept to exclude the wheel and a guard to taper the panel response around its hub. Supply each centre in the original mesh coordinates.",
+    "code": "import {Dents} from 'saltkit-webgl/dents'\nconst dents = new Dents(body, {\n  accept: i => bodyMask[i] === 1,\n  guards: [{center: [0.779, 0.367, 1.344], radius: 0.48, fade: 0.35}]\n})",
+    "tradeoff": "Guards reduce deformation around the whole sphere. An oversized radius can suppress a nearby door dent. Use up to 16 guards.",
+    "verify": "Hit the fender from the side. Check that the wheel positions and normals stay byte-identical while the surrounding panel bends."
+  },
+  {
+    "id": "dents-fold-hood",
+    "title": "Raise a local hood fold after a hard frontal hit",
+    "tags": [
+      "hood",
+      "bonnet",
+      "crumple",
+      "fold",
+      "Motorhaube",
+      "Blechfalte",
+      "Stauchung",
+      "Frontschaden",
+      "Knautschzone",
+      "Blech knicken"
+    ],
+    "modules": [
+      "dents"
+    ],
+    "when": "A static crossover mesh named body faces +Z and uses the ground below the centre of gravity as its local origin. The bumper bends but the hood stays flat.",
+    "do": "Set hood.start to the hinge Z, hood.end to the front edge Z and height to the deck level. Use a hard contact near the leading edge.",
+    "code": "import {Dents} from 'saltkit-webgl/dents'\nconst dents = new Dents(body, {\n  hood: {start: 1.09, end: 2.21, height: 1, halfWidth: 0.82}\n})\ndents.impact([0.3, 0.54, 2.18], [0, 0, -1], 0.95)",
+    "tradeoff": "The fold uses existing geometry. Several longitudinal edge loops are needed between the hinge and the nose.",
+    "verify": "Inspect the silhouette from the side. The fold should rise near the struck side. After reset, a rear impact should leave the hood in its original shape."
+  },
+  {
+    "id": "dents-material-marker",
+    "title": "Drive paint wear and glass damage from one byte",
+    "tags": [
+      "scratch",
+      "cracked glass",
+      "paint wear",
+      "dent mask",
+      "Lackschaden",
+      "Glassprung",
+      "Kratzer",
+      "Schadensmaske",
+      "windshield cracks",
+      "paint scratches",
+      "Glasbruch",
+      "Windschutzscheibe"
+    ],
+    "modules": [
+      "dents"
+    ],
+    "when": "The static mesh body uses a single shader material named paint. The shader needs the strongest local damage value for abrasion or cracked glass.",
+    "do": "Enable damage and set a neutral default on paint before the first draw. Pass the normalized dent attribute from the vertex shader to the fragment shader and combine it with the panel type.",
+    "code": "import {Dents} from 'saltkit-webgl/dents'\nObject.assign(paint.defaultAttributeValues, {dent: [0]})\nconst dents = new Dents(body, {damage: true})",
+    "tradeoff": "Reserve the name dent for the controller. A standard material needs a shader extension to read it. Extra shading costs remain material-dependent.",
+    "verify": "Check the undamaged car first. Hit one window, inspect the marker on that window and reset. The untouched windows and the restored car should have no visible cracks."
+  },
+  {
+    "id": "dents-reset-ownership",
+    "title": "Release a damaged skin without disposing the shared car",
+    "tags": [
+      "reset",
+      "repair",
+      "dispose",
+      "shared geometry",
+      "memory",
+      "Reparatur",
+      "Speicher",
+      "Zur\u00fccksetzen",
+      "Ressourcen",
+      "reset car",
+      "Garage"
+    ],
+    "modules": [
+      "dents"
+    ],
+    "when": "A static vehicle body shares a geometry with parked cars. It must return to the garage without keeping its damaged buffers.",
+    "do": "Keep one Dents instance for a reusable body. Call reset when restoring it. Call dispose when retiring the vehicle, before releasing the source mesh.",
+    "code": "import {Dents} from 'saltkit-webgl/dents'\nconst source = body.geometry\nconst dents = new Dents(body)\ndents.impact([0, 0.54, 2.22], [0, 0, -1], 0.7)\ndents.reset()\nconst restored = body.geometry === source && dents.bytes === 0",
+    "tradeoff": "The controller borrows the original index, colours and UVs as read-only data. Keep their source alive until the controller is disposed.",
+    "verify": "After each reset, check restored and confirm that another car still renders. On an idle vehicle, the position attribute version must remain stable."
+  }
+]

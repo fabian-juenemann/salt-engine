@@ -1,0 +1,27 @@
+[
+  {
+    "id": "wake-pool-contact",
+    "title": "Batch temporary particles and upload only changed records",
+    "tags": [
+      "particle pool",
+      "tire marks",
+      "water spray",
+      "dust trail",
+      "ring buffer",
+      "Partikelsystem",
+      "Reifenspuren",
+      "Spritzwasser",
+      "Staubwolke",
+      "Funken",
+      "Pufferübertragung"
+    ],
+    "modules": [
+      "wake-pool"
+    ],
+    "when": "A WebGL scene rebuilds point geometry every frame, even when only a few contacts remain. Assume a stage and an iterable contacts with x, y and z.",
+    "do": "Allocate one pool. On a changed contact list, clear and fill only the occupied prefix. Skip unchanged frames.",
+    "code": "import {WakePool} from 'saltkit-webgl/wake-pool'\nimport {PointsMaterial} from 'three'\nconst p = stage.own(new WakePool({parent:stage.scene,capacity:128,\n  material:new PointsMaterial({size:0.06}),ownMaterial:true}))\nfunction refresh(){ p.clear(); for(const c of contacts) p.point(c.x,c.y,c.z); p.flush() }",
+    "tradeoff": "Capacity is fixed. Excess records overwrite the oldest slot. For drifting particles use quads and a shared shader clock as in docs/wake-pool.md.",
+    "verify": "After refresh with six contacts, expect p.count to be 6 and p.lastUploadBytes to be 168. Empty the list and refresh. Check that p.object.visible is false."
+  }
+]

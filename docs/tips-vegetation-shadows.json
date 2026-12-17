@@ -1,0 +1,25 @@
+[
+  {
+    "id": "vegetation-shadows-window",
+    "title": "Cull only foliage outside the sunlight window",
+    "tags": [
+      "shadow map",
+      "foliage",
+      "grass",
+      "Vegetation",
+      "Schattenfenster",
+      "Schattenkarte",
+      "Instanzen"
+    ],
+    "modules": [
+      "vegetation-shadows",
+      "vegetation",
+      "sun"
+    ],
+    "when": "A large grass field draws many shadow casters around a small sunlight map. Assume a Vegetation field, its SunCache and the world-space centre.",
+    "do": "Build one shadow batch after planting. Call update with the current normalized sun direction just before refreshing the cache.",
+    "code": "import {VegetationShadows} from 'saltkit-webgl/vegetation-shadows'\nconst batch = new VegetationShadows(field,cache,centre)\nbatch.update(sun)\nconst counts = batch.report()",
+    "tradeoff": "A second transform buffer costs 64 bytes per reserved matrix on the CPU and GPU. Rotated groups and a zenith sun retain all instances. Dispose batch before field.",
+    "verify": "Keep the sun still and confirm writes stops changing. Sweep the light through an orbit and inspect the shadow edges during strong wind."
+  }
+]

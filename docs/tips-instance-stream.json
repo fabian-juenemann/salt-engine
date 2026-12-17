@@ -1,0 +1,47 @@
+[
+  {
+    "id": "instance-stream-partial-columns",
+    "title": "Upload only changing instance data while keeping distant objects visible",
+    "tags": [
+      "Instanzen",
+      "Autos",
+      "Dreiecksbudget",
+      "Flackern im Spiegel",
+      "instance matrix",
+      "upload ranges",
+      "LOD priority",
+      "traffic"
+    ],
+    "modules": [
+      "instance-stream",
+      "crowd-stream"
+    ],
+    "when": "A visible list of crates carries stable transforms and changing labels. boxGeometry is exclusive and labelShader consumes a vec4 label.",
+    "do": "Submit visible rows in a stable order. Place one matrix, then write each declared column by its 1-based slot. Use LodQueue for small mixed-detail lists.",
+    "code": "import {InstanceStream} from 'saltkit-webgl/instance-stream'\nconst belt = new InstanceStream(boxGeometry, labelShader, {capacity:80, columns:['label']})\nscene.add(belt.mesh)\nfunction draw(crates) {\n  belt.begin()\n  for (const c of crates) belt.place(c.matrix).write(1, c.red, c.green, c.blue, c.serial)\n  return belt.commit()\n}",
+    "tradeoff": "Comparing floats costs CPU. Sorting a changing list can invalidate many rows. Commit reports newly requested ranges. First allocation may upload more. Dispose the stream and separately manage its material.",
+    "verify": "Submit twice without changes and expect zero bytes on the second commit. Change one serial and expect 16 bytes. Skip a secondary view with queue.resolve(extras,null) and check nearby detail remains stable."
+  },
+  {
+    "id": "instance-stream-separate-extents",
+    "title": "Keep light and shadow at screen edges",
+    "tags": [
+      "frustum",
+      "shadow pop",
+      "light spill",
+      "Sichtfeld",
+      "Schatten",
+      "Lichtkegel",
+      "Aufploppen"
+    ],
+    "modules": [
+      "instance-stream",
+      "visibility"
+    ],
+    "when": "A cargo drone outside the frame still lights the road. camera is a perspective camera. Coordinates and radii use world units.",
+    "do": "Update one View once per camera frame. Check each sphere against the same planes. Submit the body to LodQueue only when visible. Charge separate effects in resolve(extras).",
+    "code": "import {View} from 'saltkit-webgl/visibility'\nconst view = new View()\nfunction begin(camera) { view.update(camera,1) }\nfunction visible(x,y,z,radius) { return view.coverage(x,y,z,-radius) >= -radius }",
+    "tradeoff": "Bound the two effects with their own centres. A wider sphere raises draw cost near screen edges. Use a separate View for a second camera.",
+    "verify": "Pan slowly past the frame boundary. Count the body and pool of light independently. The larger effect should persist until its own extent has left the view."
+  }
+]

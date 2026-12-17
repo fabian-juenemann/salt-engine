@@ -1,0 +1,27 @@
+[
+  {
+    "id": "game-traffic-replay",
+    "title": "Save live traffic by recording only changed controls",
+    "tags": [
+      "Spielstand",
+      "Verkehr speichern",
+      "Wiedergabe",
+      "Eingabeverlauf",
+      "save",
+      "traffic replay",
+      "determinism",
+      "fleet",
+      "checkpoint"
+    ],
+    "modules": [
+      "traffic-replay",
+      "lane-assist",
+      "time"
+    ],
+    "when": "A guided fleet should resume inside a lane change with a small save file. Build the identical LaneAssist fleet in makeFleet().",
+    "do": "Use TrafficReplay as the sole driver. Restore on a second instance and replace the active network only after success.",
+    "code": "import {TrafficReplay} from 'saltkit-webgl/traffic-replay'\nconst start = () => new TrafficReplay(makeFleet(), {ids:['bus'], version:1})\nconst live = start()\nlive.drive('bus',.5)\nlive.advance(1/30)\nconst copy = start()\nconst ok = await copy.replay(live.snapshot(), undefined, {maxTicks:90000})\nif (!ok) copy.dispose()",
+    "tradeoff": "Loading re-simulates every tick. Use fixed member IDs, a tick budget and an abort signal. A short pose track suits instant scrubbing.",
+    "verify": "Save during a lane change. Compare signal, merge and hash before switching. Test cancellation with the original fleet active."
+  }
+]

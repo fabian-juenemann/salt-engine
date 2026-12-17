@@ -1,0 +1,23 @@
+[
+  {
+    "id": "canvas-sky-cache",
+    "title": "Draw a cached sky without reading back the visible canvas",
+    "tags": [
+      "software rasterizer",
+      "canvas fallback",
+      "sky cache",
+      "CPU Vorschau",
+      "ohne WebGL",
+      "Hintergrund"
+    ],
+    "modules": [
+      "canvas-backdrop",
+      "fallback"
+    ],
+    "when": "A CPU preview needs a landscape, moon and simple shoreline over a low triangle budget.",
+    "do": "Choose a fresh canvas. Set the current time before rendering. Resize at a bounded pixel count.",
+    "code": "import {BackdropCanvasRenderer} from 'saltkit-webgl/canvas-backdrop'\n\nconst preview = new BackdropCanvasRenderer({\n  canvas, maxPixels: 180000, environment: {stars: 300, moon: {}}\n})\npreview.setSize(640, 360, false)\npreview.time = 1\npreview.render(scene, camera)",
+    "tradeoff": "This path uses full-frame CPU compositing and an extra sky image. The shoreline is an approximation.",
+    "verify": "Inspect preview.report().backdropBytes after resizing. A black mesh against a black clear colour should remain visible. Call preview.dispose() on teardown."
+  }
+]

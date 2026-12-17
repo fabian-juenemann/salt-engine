@@ -1,0 +1,242 @@
+{
+  "version": 1,
+  "kit": "formula",
+  "name": "Costa Lume",
+  "environment": {
+    "sun": [0.61,0.268,0.86],
+    "sunColor": "#ffdfb1",
+    "sunPower": 2.45,
+    "sky": "#1066ad",
+    "horizon": "#add9f8",
+    "sea": "#057d88",
+    "deep": "#04395b",
+    "haze": "#c5d6d8",
+    "density": 0.00145,
+    "cloud": 0.28,
+    "wetness": 0,
+    "wind": 2.4,
+    "glare": 0.89,
+    "exposure": 1.04
+  },
+  "vehicle": {
+    "drive": "rwd",
+    "mass": 810,
+    "wheelbase": 3.4,
+    "track": 1.65,
+    "radius": 0.355,
+    "cg": 0.36,
+    "front": 0.46,
+    "torque": 476,
+    "brakeForce": 1.98,
+    "steering": 0.47,
+    "steerFalloff": 0.006,
+    "frequency": 2.75,
+    "damping": 0.73,
+    "travel": 0.105,
+    "grip": 1.63,
+    "drag": 0.68,
+    "downforce": 2.78,
+    "gearing": 1.74,
+    "redline": 12600,
+    "abs": true,
+    "traction": true,
+    "livery": {
+      "paint": "#006467",
+      "accent": "#ff493d",
+      "ink": "#fff2d6",
+      "rim": "#9d7347",
+      "helmet": "#ffc15a",
+      "visor": "#d07137",
+      "number": 27,
+      "clearcoat": 0.93,
+      "carbon": 0.72,
+      "stripe": 0.85,
+      "weave": "material/acg_fabric004"
+    }
+  },
+  "world": {
+    "seed": 3462,
+    "course": {
+      "knots": [
+        [0,9,0,0],
+        [0,9,130,0],
+        [-5,11,190,2],
+        [-36,17,245,4],
+        [-108,23,288,2],
+        [-197,26,296,-3],
+        [-246,28,338,-2],
+        [-272,31,420,2],
+        [-338,38,478,5],
+        [-408,43,469,6],
+        [-451,46,412,4],
+        [-437,44,343,2],
+        [-348,37,240,-2],
+        [-337,35,150,-4],
+        [-389,32,89,-2],
+        [-491,27,73,1],
+        [-595,23,12,5],
+        [-612,18,-65,5],
+        [-563,16,-134,3],
+        [-466,14,-151,3],
+        [-377,16,-113,-1],
+        [-326,18,-124,-4],
+        [-301,22,-176,-5],
+        [-322,24,-250,-2],
+        [-407,22,-349,1],
+        [-430,20,-418,4],
+        [-398,15,-475,5],
+        [-314,12,-499,3],
+        [-232,13,-451,-2],
+        [-160,16,-449,-2],
+        [-85,19,-467,3],
+        [-17,18,-437,4],
+        [22,15,-356,1],
+        [12,12,-270,-2],
+        [0,9,-174,0],
+        [0,9,-95,0]
+      ],
+      "width": 14.4,
+      "curb": 1.15,
+      "runoff": 5.7,
+      "gravel": [
+        [0.059,0.15],
+        [0.19,0.309],
+        [0.466,0.54],
+        [0.565,0.635],
+        [0.685,0.767]
+      ],
+      "tunnel": [0.392,0.437],
+      "bridge": [0.782,0.903]
+    },
+    "sections": [
+      {
+        "at": 0,
+        "name": "Lungomare"
+      },
+      {
+        "at": 0.054,
+        "name": "Belvedere"
+      },
+      {
+        "at": 0.13,
+        "name": "La Scala"
+      },
+      {
+        "at": 0.193,
+        "name": "Cima Rossa"
+      },
+      {
+        "at": 0.32,
+        "name": "Cipressi"
+      },
+      {
+        "at": 0.392,
+        "name": "Galleria"
+      },
+      {
+        "at": 0.451,
+        "name": "Ulivi"
+      },
+      {
+        "at": 0.563,
+        "name": "Tornante"
+      },
+      {
+        "at": 0.679,
+        "name": "Le Rocce"
+      },
+      {
+        "at": 0.782,
+        "name": "Ponte del Sole"
+      },
+      {
+        "at": 0.91,
+        "name": "Marina"
+      }
+    ],
+    "pits": {
+      "from": -105,
+      "to": 81,
+      "garages": 17
+    },
+    "stands": [
+      [0.036,0.075,-1],
+      [0.216,0.254,1],
+      [0.58,0.607,-1],
+      [0.927,0.957,-1]
+    ],
+    "trees": 1090,
+    "shrubs": 1950,
+    "flags": 74,
+    "harbour": {
+      "seed": 4731,
+      "lighthouse": {
+        "x": 65,
+        "z": 180,
+        "height": 27,
+        "glow": 0.72
+      },
+      "island": {
+        "x": 188,
+        "z": 286,
+        "radius": 92,
+        "height": 54
+      },
+      "houses": 72,
+      "sailboats": 13,
+      "palette": {
+        "coral": "#ed4d3e",
+        "cream": "#fff0cd",
+        "ochre": "#e6ab62",
+        "petrol": "#126963",
+        "roof": "#b45336"
+      },
+      "materials": {
+        "rock": "material/rock_face"
+      }
+    }
+  },
+  "controls": {
+    "camera": "chase",
+    "assist": 0.49,
+    "deadzone": 0.14,
+    "follow": 5.7,
+    "eye": 2.15,
+    "fov": 58,
+    "cockpitFov": 60,
+    "shake": 0.38,
+    "guide": true,
+    "sound": true
+  },
+  "race": {
+    "laps": 3,
+    "sectors": [0.327,0.664],
+    "grid": 22,
+    "pace": 1,
+    "ghost": true
+  },
+  "identity": {
+    "series": "SCIROCCO",
+    "meeting": "Gran Premio della Riviera",
+    "primary": "#ff493d",
+    "ink": "#fff2d6",
+    "dark": "#006467",
+    "sponsors": [
+      "LEVANTE",
+      "SESTANTE",
+      "COSTA LUME",
+      "VETTA",
+      "LIDO 27"
+    ]
+  },
+  "materials": {
+    "road": "material/clean_asphalt",
+    "rock": "material/rock_face",
+    "grass": "material/withered_grass",
+    "gravel": "material/gravel"
+  },
+  "sounds": [
+    "sound/baltic-surf"
+  ],
+  "volume": 0.51
+}

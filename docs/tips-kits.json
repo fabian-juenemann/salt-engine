@@ -1,0 +1,22 @@
+[
+  {
+    "id": "kits-runtime",
+    "title": "Keep editable game parameters outside the renderer",
+    "tags": [
+      "data-driven game",
+      "kit",
+      "MCP edit",
+      "Spiel ändern",
+      "Einstellungen",
+      "scene.json"
+    ],
+    "modules": [
+      "kit-runtime"
+    ],
+    "when": "A known game already implements a control scheme, camera and shaders. Its location, palette, sound or tuning needs to change.",
+    "do": "Use a trusted renderer and the same validation function at build time and startup. JSON holds author choices. Check the returned values before creating expensive resources.",
+    "code": "import {readKit} from 'saltkit-webgl/kit-runtime'\nconst scene = await readKit('island', s=>{if(!s.name)throw Error('Missing name')})\ndocument.title=scene.name",
+    "tradeoff": "Serve the page and scene.json at the same origin. The application supplies the kit and validation code. The loader rejects redirects and limits the response to 1 MiB by default.",
+    "verify": "Edit the name, rebuild and reload, then try a different kit id and invalid JSON. Verify no assets load after rejection."
+  }
+]

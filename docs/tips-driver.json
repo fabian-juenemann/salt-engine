@@ -1,0 +1,95 @@
+[
+  {
+    "id": "driver-free-drive",
+    "title": "Drive a vehicle from the live stage",
+    "tags": [
+      "driving",
+      "steering",
+      "keyboard",
+      "WASD",
+      "Auto fahren",
+      "Lenkung",
+      "Tastatur",
+      "Rückwärtsgang"
+    ],
+    "modules": [
+      "driver-input",
+      "vehicle",
+      "runtime"
+    ],
+    "when": "A continuous stage named stage with an HTML canvas needs a controllable car. Click the road or tab to the canvas to drive.",
+    "do": "Create one DriverInput, sample into a reusable object and advance the Vehicle in seconds. Use W to accelerate, S to brake and A or D to turn. Tap Q at a stop and accelerate to reverse.",
+    "code": "import {DriverInput} from 'saltkit-webgl/driver-input'\nimport {Vehicle} from 'saltkit-webgl/vehicle'\nconst car = new Vehicle(), controls = {}\nconst driver = stage.own(new DriverInput(stage.canvas))\nstage.use((view, dt) => car.advance(dt, driver.sample(controls)))",
+    "tradeoff": "Positive steering turns left. Drive the model from car.sample() after advancing. The requested direction can differ from the actual gear until the car slows down.",
+    "verify": "Hold W and A. A car starting at yaw zero should travel toward positive X and Z. Brake to a stop, tap Q, then hold W and check that the gear is -1."
+  },
+  {
+    "id": "driver-thumb-controls",
+    "title": "Turn and feather the throttle with two thumbs",
+    "tags": [
+      "touch",
+      "mobile",
+      "analog pedals",
+      "multi-touch",
+      "Handy",
+      "Lenkrad",
+      "Gas",
+      "Bremse",
+      "Hochformat"
+    ],
+    "modules": [
+      "driver-input"
+    ],
+    "when": "A phone browser has a road canvas called canvas and a separate positioned overlay called overlay in the same wrapper.",
+    "do": "Pass the overlay to DriverInput and leave unused space open to the scene. The left pad steers. Sliding up the right pedals increases throttle and brake pressure independently.",
+    "code": "import {DriverInput} from 'saltkit-webgl/driver-input'\noverlay.style.pointerEvents = 'none'\noverlay.style.setProperty('--drive-bottom', '12px')\nconst driver = new DriverInput(canvas, {touch:overlay, labels:{brake:'Brake', throttle:'Gas'}})",
+    "tradeoff": "Keep pedal labels short and place menus outside the two thumb areas. Call driver.dispose() when closing the scene to remove the controls and listeners.",
+    "verify": "Hold half throttle and steer across center. Confirm driver.sample() retains half throttle while steer changes sign. Lift both thumbs and check both values return to zero."
+  },
+  {
+    "id": "driver-gamepad",
+    "title": "Handle a drifting stick and analog triggers",
+    "tags": [
+      "gamepad",
+      "analog",
+      "controller",
+      "drift",
+      "dead zone",
+      "Totzone",
+      "Stick",
+      "Trigger",
+      "Spielcontroller"
+    ],
+    "modules": [
+      "driver-input"
+    ],
+    "when": "A focused HTML canvas called canvas is used with a standard controller in slot zero. Slight stick drift turns the vehicle at rest.",
+    "do": "Set the horizontal dead zone just above the resting drift. Sample every driving frame to read the current stick and trigger values. Use the same output object across frames.",
+    "code": "import {DriverInput} from 'saltkit-webgl/driver-input'\nconst driver = new DriverInput(canvas, {gamepad:0, deadzone:0.18})\nconst controls = {}\nconst readControls = () => driver.sample(controls)",
+    "tradeoff": "A larger dead zone reduces fine steering near center. Omit gamepad for automatic slot selection. Only standard mappings are read and browser policy may deny access.",
+    "verify": "After a controller button press, check readControls() at rest, half RT, full left and full right. Expect zero steer at rest, about 0.5 throttle, then steering +1 and -1."
+  },
+  {
+    "id": "driver-pause",
+    "title": "Release vehicle controls while a menu is open",
+    "tags": [
+      "focus",
+      "pause",
+      "stuck keys",
+      "tab change",
+      "menu",
+      "Fokus",
+      "Menü",
+      "Gas hängt",
+      "Tabwechsel"
+    ],
+    "modules": [
+      "driver-input"
+    ],
+    "when": "A scene with an HTML canvas called canvas opens a menu and held controls must stop immediately.",
+    "do": "Pause input when the menu opens. On an explicit return to gameplay, resume and focus the canvas. Use reset() separately when restarting the car.",
+    "code": "import {DriverInput} from 'saltkit-webgl/driver-input'\nconst driver = new DriverInput(canvas)\nconst showMenu = visible => {\n  driver.pause(visible)\n  if (!visible) canvas.focus({preventScroll:true})\n}",
+    "tradeoff": "Pausing input releases holds and selects forward. The vehicle can coast, so pause the simulation too when the menu should freeze the world.",
+    "verify": "Hold W, open the menu, release W and type into a text field. After resuming, driver.sample().throttle must stay at zero until W is pressed again."
+  }
+]

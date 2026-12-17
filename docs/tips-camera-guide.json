@@ -1,0 +1,131 @@
+[
+  {
+    "id": "camera-guide-frame",
+    "title": "Solve exact Rule-of-Thirds camera pose from any mesh or catalog GLB bounds",
+    "tags": [
+      "camera guide",
+      "frameShot",
+      "framing",
+      "rule of thirds",
+      "shot scale",
+      "low angle",
+      "hero shot",
+      "focal length",
+      "composition",
+      "lead room",
+      "obstacle avoidance"
+    ],
+    "modules": [
+      "camera-guide",
+      "director",
+      "runtime"
+    ],
+    "when": "You want exact camera [eye, look, fov] coordinates that place a subject at a specific shot scale (ews..ecu) and screen third without guessing coordinates or clipping underground.",
+    "do": "Call frameShot(subject, { scale, angle, composition, azimuth, minY, avoid }) at runtime or via CLI \"node salt.mjs camera frame --model <key> --scale ws --angle hero --composition right-third\". Verify the result with analyzeFraming().",
+    "code": "import { frameShot, analyzeFraming } from 'saltkit-webgl/camera-guide'\n\nconst pose = frameShot(heroMesh, {\n  scale: 'ws',\n  angle: 'hero',\n  composition: 'right-third',\n  azimuth: 35,\n  minY: 0.35,\n  avoid: [wallMesh]\n})\nstage.camera.position.fromArray(pose.eye)\nstage.camera.lookAt(...pose.look)\nstage.camera.fov = pose.fov\nstage.camera.updateProjectionMatrix()\nconst check = analyzeFraming(stage.camera, { hero: heroMesh })\n// check.subjects.hero -> { screen: { x: 0.667, y: 0.48 }, fillHeight, headroom, issues: [] }",
+    "tradeoff": "Analytic bounding-box framing guarantees whole-subject fit; for asymmetric silhouettes or tight close-ups on a sub-part, pass the child mesh or custom { center, size }.",
+    "verify": "Register window.__saltSubjects = { hero: heroMesh } and run capture.mjs to confirm report.framing reports visible: true, issues: [] and screen near [0.667, 0.48]."
+  },
+  {
+    "id": "camera-guide-choreograph",
+    "title": "Choreograph multi-shot camera sequences (path, timing, moves & audit) for Director",
+    "tags": [
+      "camera guide",
+      "choreograph",
+      "storyboard",
+      "camera path",
+      "push-in",
+      "orbit",
+      "truck",
+      "crane",
+      "dolly zoom",
+      "vertigo",
+      "reveal",
+      "CameraTrack",
+      "Director"
+    ],
+    "modules": [
+      "camera-guide",
+      "director",
+      "runtime"
+    ],
+    "when": "A cinematic sequence or interactive story needs multiple framed shots, atomic moves (push-in, orbit, crane, dolly-zoom, reveal), exact timing and automatic 30/180-degree continuity auditing.",
+    "do": "Describe your shots semantically in choreograph({ aspect, minY, continuity, shots }), inspect audit.warnings, and pass the returned track straight into Director clips. Also available offline via \"node salt.mjs camera plan shots.json\".",
+    "code": "import { Director } from 'saltkit-webgl/director'\nimport { choreograph } from 'saltkit-webgl/camera-guide'\n\nconst seq = choreograph({\n  aspect: 16 / 9,\n  minY: 0.35,\n  shots: [\n    { id: 'establish', duration: 4.5, subject: tower, scale: 'ews', angle: 'low-angle', composition: 'right-third', azimuth: 35, move: { type: 'push-in', toScale: 'ws' } },\n    { id: 'orbit', duration: 5.0, subject: hero, scale: 'ms', composition: 'left-third', azimuth: -10, move: { type: 'orbit', degrees: 45 } },\n    { id: 'vertigo', duration: 3.5, subject: core, scale: 'mcu', composition: 'center', azimuth: 5, move: { type: 'dolly-zoom', fromFocalLength: 32, toFocalLength: 85 } }\n  ]\n})\nif (!seq.audit.ok) console.warn('Camera audit:', seq.audit.warnings)\nconst film = stage.own(new Director({ intro: { duration: 13, camera: seq.track } }, { camera: stage.camera }))",
+    "tradeoff": "Hard cuts default to cut: true between shots; set cut: false on a shot to glide smoothly from the previous shot's final pose instead of cutting.",
+    "verify": "Confirm seq.audit.ok === true (no fast-pan, 30-degree-jump-cut, 180-degree-violation or framing issues) and inspect each shot in capture.mjs."
+  },
+  {
+    "id": "camera-guide-pair-180",
+    "title": "Frame two-shots and shot-reverse over-the-shoulder cuts obeying the 180-degree rule",
+    "tags": [
+      "180 degree rule",
+      "line of action",
+      "two shot",
+      "over the shoulder",
+      "ots",
+      "shot reverse",
+      "dialogue camera",
+      "framePair",
+      "continuity"
+    ],
+    "modules": [
+      "camera-guide",
+      "director"
+    ],
+    "when": "Two characters, machines or landmarks interact and you want balanced two-shots or matching over-the-shoulder reverse cuts without flipping screen direction.",
+    "do": "Call framePair(subjectA, subjectB, { mode: 'two-shot' | 'ots' | 'shot-reverse', side: 'right', focalLength: 75 }). Pass the returned continuity axis into choreograph() or auditTrack() to guard all subsequent cuts.",
+    "code": "import { CameraTrack } from 'saltkit-webgl/director'\nimport { framePair, auditTrack } from 'saltkit-webgl/camera-guide'\n\nconst wide = framePair(actorA, actorB, { mode: 'two-shot', side: 'right', focalLength: 38 })\nconst rev = framePair(actorA, actorB, { mode: 'shot-reverse', side: 'right', focalLength: 75 })\nconst keys = [\n  { at: 0, eye: wide.eye, look: wide.look, fov: wide.fov },\n  { at: 3.5, cut: true, eye: rev.shotA.eye, look: rev.shotA.look, fov: rev.shotA.fov },\n  { at: 7.0, cut: true, eye: rev.shotB.eye, look: rev.shotB.look, fov: rev.shotB.fov }\n]\nconst audit = auditTrack(keys, { continuity: wide.continuity, subjects: { A: actorA, B: actorB } })\nconst track = new CameraTrack(keys)",
+    "tradeoff": "Keep both subjects separated by at least ~1.2m for clean OTS foreground clearance; pass avoid: [wallMesh] if tight interiors sit behind either shoulder.",
+    "verify": "Confirm audit.warnings contains no 180-degree-violation and both A and B remain visible on consistent screen sides across cuts."
+  },
+  {
+    "id": "camera-guide-framing-rig",
+    "title": "Track moving targets with Cinemachine-style Dead Zone, Soft Zone and Look-Ahead",
+    "tags": [
+      "FramingRig",
+      "dead zone",
+      "soft zone",
+      "look ahead",
+      "follow camera",
+      "cinemachine",
+      "smooth follow",
+      "third person framing"
+    ],
+    "modules": [
+      "camera-guide",
+      "runtime"
+    ],
+    "when": "A player, vehicle or creature moves freely and a naive lookAt camera feels robotic or jittery.",
+    "do": "Instantiate FramingRig with your desired composition ('left-third', 'right-third', 'center'), deadZone, softZone, damping and lookAhead. Call rig.sync() on cuts and rig.update(stage.camera, target.position, dt, targetVelocity) each frame.",
+    "code": "import { FramingRig } from 'saltkit-webgl/camera-guide'\n\nconst follow = new FramingRig({\n  distance: 9.5, azimuth: 22, pitch: 15,\n  composition: 'left-third',\n  deadZone: [0.10, 0.10],\n  softZone: [0.34, 0.28],\n  damping: [5.0, 4.0],\n  lookAhead: 0.45,\n  minY: 0.4\n})\nstage.start(dt => {\n  follow.update(stage.camera, hero.position, dt, heroVel)\n  shake.apply(stage.camera, dt)\n})",
+    "tradeoff": "Apply CameraShake after follow.update() (or restore shake before follow.update()) so shake never feeds back into the rig state.",
+    "verify": "Move the target slightly within 5% of screen width and verify the camera holds steady (dead zone), then accelerate and verify smooth damped tracking with lead room."
+  },
+  {
+    "id": "camera-guide-audit",
+    "title": "Audit camera tracks and auto-verify subject framing in headless capture.mjs",
+    "tags": [
+      "auditTrack",
+      "analyzeFraming",
+      "framing audit",
+      "window.__saltSubjects",
+      "30 degree rule",
+      "180 degree rule",
+      "clipped subject",
+      "offscreen",
+      "headroom",
+      "capture.mjs"
+    ],
+    "modules": [
+      "camera-guide",
+      "director",
+      "runtime"
+    ],
+    "when": "You want objective proof that hero subjects are visible, unclipped, properly scaled and obeying continuity/speed rules across every screenshot without eyeballing pixels alone.",
+    "do": "Run auditTrack(keys, { continuity, subjects }) (or \"node salt.mjs camera audit track.json\") during design, and expose window.__saltSubjects = { hero, landmark } in your app so capture.mjs writes exact screen coordinates, fillHeight, headroom and framing-* warnings into report.json.",
+    "code": "import { auditTrack } from 'saltkit-webgl/camera-guide'\n\n// 1. Offline/runtime track audit:\nconst report = auditTrack(cameraKeys, {\n  continuity: { from: [0, 1.5, 0], to: [5, 1.5, 0], side: 'right' },\n  subjects: { hero: heroMesh, landmark: towerMesh }\n})\nconsole.log(report.ok, report.peakAngularSpeed, report.warnings)\n\n// 2. Expose key subjects for capture.mjs automatic framing verification:\nwindow.__saltSubjects = { hero: heroMesh, landmark: towerMesh }",
+    "tradeoff": "Bounding-box screen projection is conservative for rotated or sparse groups; register the specific visual mesh or sub-group when measuring tight close-ups.",
+    "verify": "Run capture.mjs --plan work/playtest.json --out work/shots --sheet and inspect report.framing and report.warnings for zero framing-* issues."
+  }
+]

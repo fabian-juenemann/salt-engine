@@ -1,0 +1,50 @@
+[
+  {
+    "id": "swim-wet-camera",
+    "title": "Keep spray and particle layers stable across a waterline",
+    "tags": [
+      "waterline",
+      "dive",
+      "temporal reset",
+      "lens droplets",
+      "Wasserlinie",
+      "Tauchen",
+      "Tropfen",
+      "Wasseraustritt"
+    ],
+    "modules": [
+      "dive-effects",
+      "waterline",
+      "droplets",
+      "lens"
+    ],
+    "when": "A sealed pool has opaque water, dry layer 0, wet layer 2, and an existing Waterline named line. Show the water mesh in both layers.",
+    "do": "Compose the lens once. Track the waterline after camera updates, then change only the primary view layers. Advance droplets separately.",
+    "code": "import {LensPass} from 'saltkit-webgl/lens'\nimport {waterlineDroplets,trackWaterline,waterlineLayers} from 'saltkit-webgl/dive-effects'\nconst lens = stage.own(new LensPass(stage.renderer,{droplets:waterlineDroplets(drops,line)}))\nstage.pass = lens\nfunction cross(dt,cut) {\n  stage.camera.updateMatrixWorld()\n  trackWaterline(stage.camera,line,dt,cut,drops,lens)\n  return waterlineLayers(stage.camera,line)\n}",
+    "tradeoff": "Keep both layers active through crossings. Omit the layer shortcut when water is transparent or the sides are open.",
+    "verify": "Enter and leave once. Check that the exit creates beads and a cut between the same positions creates none."
+  },
+  {
+    "id": "swim-light-particles",
+    "title": "Share underwater light across suspended glints and a pulse",
+    "tags": [
+      "silt",
+      "plankton",
+      "light pulse",
+      "caustics",
+      "partikel",
+      "Schwebeteilchen",
+      "Lichtimpuls",
+      "Leuchtplankton"
+    ],
+    "modules": [
+      "dive-effects",
+      "underwater"
+    ],
+    "when": "A submerged camera already uses an Underwater volume named sea. Tiny drifting points should react to world-space events.",
+    "do": "Share a DiveField between batches. Emit at a world-space hit, advance the field once per step and trim the submitted count to save vertex work.",
+    "code": "import {DiveField,DiveParticles} from 'saltkit-webgl/dive-effects'\nconst field = new DiveField(sea,{slots:2})\nconst glints = stage.own(new DiveParticles(field,{style:'plankton',count:4000}))\nstage.scene.add(glints.mesh)\nfunction pulse(hit) { field.emit(hit) }\nstage.use(({time,dimensions},dt) => {\n  field.update(dt,.65)\n  glints.update(time,dimensions.y,1,1600)\n})",
+    "tradeoff": "Plankton stores six bytes per seed. The silt style uses 16 bytes plus a shared quad for near-camera particles.",
+    "verify": "Inspect glints.bytes and geometry.drawRange.count. Changing the visible count should preserve the seed attribute."
+  }
+]

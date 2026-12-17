@@ -1,0 +1,220 @@
+[
+  {
+    "id": "ragdoll-bind",
+    "title": "Bind a human rig once in its neutral pose",
+    "tags": [
+      "Ragdoll",
+      "Skelett",
+      "Knochen",
+      "Bindepose",
+      "Gelenke",
+      "GLB",
+      "custom names",
+      "Hüfte",
+      "wrong axes"
+    ],
+    "modules": [
+      "ragdoll",
+      "models"
+    ],
+    "when": "A newly instantiated actor twists or folds at the wrong joints. actor uses a pelvis named Pelvis and a chest named Spine_02.",
+    "do": "Place the character in its neutral pose at final uniform scale before starting a clip. Map each role to one unique Bone. Keep the arm chains below the chest and the leg chains below the pelvis.",
+    "code": "import { Ragdoll } from 'saltkit-webgl/ragdoll'\nconst doll = new Ragdoll(actor.root, {\n  names: { Hips: 'Pelvis', Chest: 'Spine_02' }, mass: 72\n})",
+    "tradeoff": "The fit assumes adult human proportions in metres. The sample adult.glb and person.glb use the built-in mapping. Recreate the doll after a scale change and dispose it before the actor.",
+    "verify": "Activate and call sync(1) before advancing. Compare the world transforms of wrists and ankles to the last animation frame. A bound human has 15 bodies and 14 joints."
+  },
+  {
+    "id": "ragdoll-handoff",
+    "title": "Carry planted feet and clip momentum into a fall",
+    "tags": [
+      "Stolpern",
+      "Fußkontakt",
+      "fall",
+      "Ragdoll",
+      "root motion",
+      "Geschwindigkeit",
+      "IK",
+      "sliding feet",
+      "Winkelgeschwindigkeit"
+    ],
+    "modules": [
+      "ragdoll",
+      "models",
+      "ik"
+    ],
+    "when": "A fall stops forward motion or pops the feet. actor has an active clip, foot is a LimbPlant and doll is a Ragdoll owning its world.",
+    "do": "Sample after root motion and IK. Capture two consecutive animation frames in seconds. Trigger the fall after the second measurement. Suspend the mixer and foot updates while physical.",
+    "code": "function move(dt, stumble) {\n  if (doll.physical) return doll.update(dt)\n  doll.restore()\n  foot.restore()\n  actor.update(dt)\n  foot.update(dt)\n  doll.update(dt)\n  if (stumble) doll.activate({ inherit: 1 })\n}",
+    "tradeoff": "Calling foot.dispose() before capture restores the underlying animation. Clear stale planted contacts after recover().restore() and before playing the next clip. A seek or a gap over 0.25 seconds clears the velocity estimate.",
+    "verify": "Check the planted heel on the last clip frame and first physical frame. Compare the sign of the measured hip velocity against the direction of travel."
+  },
+  {
+    "id": "ragdoll-impulse",
+    "title": "Give an in-place walk a deliberate direction of travel",
+    "tags": [
+      "Sturz",
+      "Schub",
+      "Impuls",
+      "Ragdoll",
+      "knockback",
+      "Drehmoment",
+      "rotation",
+      "in-place clip",
+      "Trägheit"
+    ],
+    "modules": [
+      "ragdoll"
+    ],
+    "when": "The character walks in place and should continue forward into a stumble. doll has just sampled the pose. World +Z is the intended travel direction.",
+    "do": "Add the missing world velocity in m/s. Apply a smaller localised impulse in N s to the chest. Supply offset in world axes relative to that body's centre of mass.",
+    "code": "doll.activate({\n  velocity: [.1, 0, 1.3],\n  part: 'chest', impulse: [8, 0, 28],\n  offset: [.04, .08, 0]\n})",
+    "tradeoff": "When root motion already carries the character, adding the same velocity again doubles it. Use inherit: 0 to discard stale motion after a teleport. Use doll.impulse for a subsequent push.",
+    "verify": "Check doll.bodies.get('hips').velocity.z before the next tick. Reverse the offset and compare chest spin. Very large impulses can hit the configured speed caps."
+  },
+  {
+    "id": "ragdoll-shared-world",
+    "title": "Let bodies land on the same steps the scene uses",
+    "tags": [
+      "Hindernis",
+      "Treppe",
+      "Boden",
+      "Kollision",
+      "Ragdoll",
+      "shared world",
+      "double stepping",
+      "Physik",
+      "cannon-es"
+    ],
+    "modules": [
+      "ragdoll",
+      "physics"
+    ],
+    "when": "A fall goes through a visible step or runs twice as fast with two actors. actor is a neutral rig. The scene uses metre units.",
+    "do": "Create the collider and doll in one Salt Physics world. Advance it once per frame before updating any physical dolls. Use the same world for every actor.",
+    "code": "import { Physics } from 'saltkit-webgl/physics'\nimport { Ragdoll } from 'saltkit-webgl/ragdoll'\nconst world = new Physics({ hz: 120, maxSteps: 8, iterations: 20 })\nworld.add({ shape: 'plane' })\nconst step = world.add({ size: [1.5, .4, .7], position: [0, .2, 1.05] })\nconst doll = new Ragdoll(actor.root, { physics: world })\nconst tick = dt => { world.advance(dt); doll.update(dt) }",
+    "tradeoff": "A shared world has no automatic floor. More solver iterations affect every active body. Keep the usual character collider out of the ragdoll collision mask.",
+    "verify": "After activation, check world.stepped and doll.report().contacts. Remove a supporting step via world.remove(step) and confirm that all sleeping limbs wake together."
+  },
+  {
+    "id": "ragdoll-rise",
+    "title": "Hand a fallen character back to an authored rise",
+    "tags": [
+      "Aufstehen",
+      "Übergang",
+      "Ragdoll",
+      "blend",
+      "stand up",
+      "get up",
+      "Pose springt",
+      "Hüfte",
+      "recovery"
+    ],
+    "modules": [
+      "ragdoll",
+      "models"
+    ],
+    "when": "A recovering actor jumps back to its start point. actor has an authored rise clip named by clip. placeRoot places it on free ground near the supplied world position.",
+    "do": "Keep the displayed pose and read its world hip before releasing physics. Place the new animation at the fall location. Continue calling restore before the mixer and update after it during the blend.",
+    "code": "import { Vector3 } from 'three'\nconst hip = actor.root.getObjectByName('Hips')\nif (hip && doll.physical) {\n  const at = hip.getWorldPosition(new Vector3())\n  doll.recover(.65).restore()\n  placeRoot(actor.root, at)\n  actor.play(clip, { fade: 0, loop: false }).update(0)\n  doll.update(0)\n}",
+    "tradeoff": "The module releases collision bodies immediately. Choose a clip for the actual landing orientation and check clear space. The example GLBs need a separately authored rise.",
+    "verify": "At update(0) compare the world hip, head, wrists and fingers against the held pose. After 0.65 seconds the doll should be animated with weight zero."
+  },
+  {
+    "id": "ragdoll-sleep",
+    "title": "Park settled characters without polling every joint",
+    "tags": [
+      "Schlaf",
+      "Ruhezustand",
+      "Ragdoll",
+      "CPU",
+      "iGPU",
+      "idle",
+      "Batterie",
+      "zittert",
+      "sleep island",
+      "Aufwecken"
+    ],
+    "modules": [
+      "ragdoll",
+      "physics"
+    ],
+    "when": "A stationary character keeps the simulation running or one limb freezes in mid-air. actor is a neutral rig. The snippet uses a private world.",
+    "do": "Use a shared sleep window for the entire rig. Let update finish the last pose. Read sleeping directly instead of generating full reports each frame.",
+    "code": "import { Ragdoll } from 'saltkit-webgl/ragdoll'\nconst doll = new Ragdoll(actor.root, { sleepAfter: .5, sleepSpeed: .12 })\nfunction stepFall(dt) {\n  if (doll.physical && !doll.sleeping) doll.update(dt)\n}",
+    "tradeoff": "The private rig keeps 15 sleeping collision proxies. Shorter windows can freeze slow slides. A shared world must still advance if other bodies move. Call wake or impulse to resume.",
+    "verify": "After landing, confirm doll.physics.stepped stops increasing, active.size is zero and the world has no constraints for this rig. A push to one hand should wake all 15 bodies."
+  },
+  {
+    "id": "ragdoll-scrub",
+    "title": "Replay a short physical take after a timeline seek",
+    "tags": [
+      "Vorspulen",
+      "Zeitleiste",
+      "Ragdoll",
+      "Replay",
+      "determinism",
+      "Cutscene",
+      "scrub",
+      "Zeitsprung",
+      "fixed step"
+    ],
+    "modules": [
+      "ragdoll",
+      "models"
+    ],
+    "when": "A cutscene can seek directly into a stumble. actor uses adult.glb and doll owns an unchanged private world.",
+    "do": "Reset to the same entry pose and clip samples on each take. Step forward in small fixed increments and read the completed pose with sync(1).",
+    "code": "function seek(ticks) {\n  doll.reset()\n  actor.sample('Walk', .1)\n  doll.update(0)\n  actor.sample('Walk', .1 + 1/60)\n  doll.update(1/60).activate({ impulse: [0, 0, 26] })\n  for (let i = 0; i < ticks; i++) doll.update(1/120)\n  doll.sync(1)\n}",
+    "tradeoff": "Bound ticks to a short shot or cache poses for long takes. A single large update drops surplus steps. Shared worlds require restoring the other participants as well.",
+    "verify": "Seek to tick 180 twice. Compare body positions and quaternions on the same runtime and check that no extra bodies remain after reset."
+  },
+  {
+    "id": "ragdoll-contacts",
+    "title": "Separate joint drift from a poor collision fit",
+    "tags": [
+      "Knie",
+      "Ellbogen",
+      "Hals",
+      "Gelenkgrenze",
+      "clipping",
+      "Boden",
+      "Ragdoll",
+      "Kontakt",
+      "joint limits",
+      "Anker",
+      "Durchdringung"
+    ],
+    "modules": [
+      "ragdoll",
+      "models"
+    ],
+    "when": "The shoe or hand slips through a surface on impact. actor and doll describe the same physical character on a floor at Y = 0.",
+    "do": "Compare actual skinned bounds with solver diagnostics at selected frames. Read maxGap in metres and maxError in degrees. Check the per-joint report to locate the largest deviation.",
+    "code": "const state = doll.report()\nconst knee = state.joints.leftShin\nconst sample = {\n  skinY: actor.bounds().min.y, gap: state.maxGap,\n  overshoot: state.maxError, knee: knee?.angles\n}",
+    "tradeoff": "Mesh bounds visit vertices and reports allocate. Use occasional samples. The solver allows brief error and its primitive proxies approximate the skin. Thin obstacles may be missed during fast motion.",
+    "verify": "Compare the peak and settled samples. For large anchor gaps repeat with a higher solver frequency. If the skin alone clips, inspect bind proportions and the surface collider."
+  },
+  {
+    "id": "ragdoll-sound",
+    "title": "Trigger a landing sound from a grouped impact",
+    "tags": [
+      "Aufprall",
+      "Körperschall",
+      "Sound",
+      "Ragdoll",
+      "impact audio",
+      "Foley",
+      "Doppelsound",
+      "Kontakt"
+    ],
+    "modules": [
+      "ragdoll",
+      "physics"
+    ],
+    "when": "A fall produces a burst of simultaneous limb sounds. actor is a neutral rig and playFall accepts a normalised gain for the landing cue.",
+    "do": "Group nearby notifications within each tick. Limit cue frequency across ticks and filter the chest against the floor.",
+    "code": "import { Physics } from 'saltkit-webgl/physics'\nimport { Ragdoll } from 'saltkit-webgl/ragdoll'\nconst world = new Physics({ threshold: .8, impactRadius: .22, impactLimit: 4 })\nconst floor = world.add({ shape: 'plane' })\nconst doll = new Ragdoll(actor.root, { physics: world })\nlet ready = 0\nworld.impactHandlers.add((speed, a, b) => {\n  if (a !== floor && b !== floor) return\n  const chest = doll.bodies.get('chest')\n  if (world.clock.time < ready || (a !== chest && b !== chest)) return\n  ready = world.clock.time + .16\n  playFall(Math.min(1, speed / 4))\n})",
+    "tradeoff": "A torso-only cue misses landings on hands or knees. A stronger contact inside the same group may replace the chest notification. Use a separate cue for footfalls.",
+    "verify": "Compare world.impacts.pairs and emitted on a fall. Check that long resting contacts stay silent and a later fall can trigger a new cue."
+  }
+]

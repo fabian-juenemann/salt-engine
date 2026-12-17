@@ -1,0 +1,25 @@
+[
+  {
+    "id": "travel-camera-overhead-roll",
+    "title": "Turn from a top-down map into a walk without a sudden roll",
+    "tags": [
+      "Draufsicht",
+      "Kamera kippt",
+      "Rollwinkel",
+      "Panorama",
+      "Top-down Karte",
+      "top down camera",
+      "camera roll",
+      "sky background",
+      "aimBetween"
+    ],
+    "modules": [
+      "travel-camera"
+    ],
+    "when": "The camera moves from a north-up map to a Y-up walk. A direct interpolation of up vectors causes a fast turn. Assume a perspective camera in an untransformed frame.",
+    "do": "Use aimBetween to blend the angle projected on the screen. Offset the eye before the new up axis becomes active. Keep a single Panorama root for scenery beyond the route.",
+    "code": "import {Vector3} from 'three'\nimport {aimBetween} from 'saltkit-webgl/travel-camera'\nconst pin = new Vector3(), north = new Vector3(0,0,-1), up = new Vector3(0,1,0)\ncamera.position.set(4,20,7)\naimBetween(camera,pin,north,up,0.45)",
+    "tradeoff": "An active direction parallel to the view is undefined. For deliberate long rotations add an intermediate axis. A panorama costs one visible draw.",
+    "verify": "Compare equal blend increments near the steepest angle, then reverse time. The projected horizon should turn continuously and the same weight should recover the same roll."
+  }
+]

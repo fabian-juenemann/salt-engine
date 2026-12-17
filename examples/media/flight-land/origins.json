@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "accessed": "2026-12-13",
+  "files": [
+    {
+      "file": "kenai.bin",
+      "bytes": 450560,
+      "sha256": "9f8f9235cc74ee9390339fc8d1778475fa77b5a8d645c825afff3ae76e6d4003",
+      "author": "U.S. Geological Survey",
+      "title": "The National Map, 3D Elevation Program (3DEP), Kenai Fjords, Alaska",
+      "license": "Public domain",
+      "licenseEvidence": "https://data.usgs.gov/datacatalog/data/USGS%3A4bd95204-7a29-4bd4-acce-00551ecaf47a",
+      "terms": "https://www.usgs.gov/3d-elevation-program",
+      "source": "https://elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage?bbox=-150.0116618%2C59.7256043%2C-149.4923382%2C59.9863957&bboxSR=4326&imageSR=4326&size=768%2C768&format=tiff&pixelType=F32&interpolation=RSP_BilinearInterpolation&adjustAspectRatio=false&f=image",
+      "sourceSha256": "aec932be84bd5c02ca945a8a6355353fd5994429f80ce4052b913c53d7845c5a",
+      "conversion": "Crop the float elevation raster at (128,31) to 640 by 704. Each row-major byte is round(255 * (max(0,m)/1800)^0.61). The scene transforms these patches into a fictional archipelago. No imagery, labels or navigation data."
+    },
+    {
+      "file": "canopy.webp",
+      "bytes": 52580,
+      "sha256": "07884cf6c476404becd158db29decd334a1fab9497220911ffa33e9605558376",
+      "title": "Orthographic spruce and beech impostors",
+      "license": "CC0-1.0",
+      "terms": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sources": [
+        {
+          "key": "tevy/norway-spruce",
+          "author": "Tevy",
+          "source": "https://tevy.dev/models/norway-spruce",
+          "license": "CC0-1.0",
+          "sha256": "1a99b9b1d8c5307337c204e4db26cecaf6493e4c2e11f51f6254d822dd1e6d07"
+        },
+        {
+          "key": "tevy/european-beech",
+          "author": "Tevy",
+          "source": "https://tevy.dev/models/european-beech",
+          "license": "CC0-1.0",
+          "sha256": "20be1b2801f72cebeb3d5b91a5b275e7645de54d160771e881ea9061b8e726c3"
+        }
+      ],
+      "conversion": "CPU rasterization of two shelf LOD1 meshes in linear geometry with sRGB color, vertex tint, opacity cutout and simple vertical shading. Each orthographic view was resolved from 768 to 256 px and packed in WebP with quality 90 and alpha quality 96.",
+      "layout": {
+        "columns": [
+          "Norway spruce",
+          "European beech"
+        ],
+        "rowsFromTop": [
+          "side",
+          "overhead"
+        ],
+        "cellPixels": 256,
+        "worldWidthInTreeHeights": 1.09
+      }
+    }
+  ],
+  "defaultAlbedoSources": [
+    {
+      "role": "moor",
+      "key": "material/aerial_rocks_04",
+      "provider": "Poly Haven",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "source": "https://polyhaven.com/a/aerial_rocks_04",
+      "license": "CC0-1.0",
+      "sha256": "439467ba174b5898439427fd9bdf5925844bbaa6d8f3daa5fa1cdce0595aaa85"
+    },
+    {
+      "role": "cliff",
+      "key": "material/rock_face_04",
+      "provider": "Poly Haven",
+      "authors": [
+        "Dimitrios Savva"
+      ],
+      "source": "https://polyhaven.com/a/rock_face_04",
+      "license": "CC0-1.0",
+      "sha256": "f3cd7344682ce28f1511ec20871f8b05e95799e0d6afbef6488d2e53a9de77e0"
+    },
+    {
+      "role": "sand",
+      "key": "material/aerial_sand",
+      "provider": "Poly Haven",
+      "authors": [
+        "Rob Tuytel"
+      ],
+      "source": "https://polyhaven.com/a/aerial_sand",
+      "license": "CC0-1.0",
+      "sha256": "8e4cd3ef19b7c3b82f15889c21766cd0c0ca5279022e18488a9849052984c380"
+    },
+    {
+      "role": "meadow",
+      "key": "material/grass_ground",
+      "provider": "Poly Haven",
+      "authors": [
+        "Charlotte Baglioni"
+      ],
+      "source": "https://polyhaven.com/a/grass_ground",
+      "license": "CC0-1.0",
+      "sha256": "a79cc5ed65af0f80261b39a383b64a8c5272c5144d724deb43dbc29f0e4cd19b"
+    }
+  ],
+  "materialTerms": "https://polyhaven.com/license",
+  "materialNote": "The four color maps are resolved from the local catalog. Other profiles carry their own catalog entries."
+}

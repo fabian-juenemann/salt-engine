@@ -1,0 +1,260 @@
+[
+  {
+    "id": "vehicle-placement",
+    "title": "Place the model on the road at its real scale",
+    "tags": [
+      "car",
+      "vehicle",
+      "spawn",
+      "Schwerpunkt",
+      "Auto",
+      "Radstand",
+      "Fahrbahn"
+    ],
+    "modules": [
+      "vehicle",
+      "road-surface"
+    ],
+    "when": "A vehicle falls through a raised road or its wheelbase differs from the mesh.",
+    "do": "Use metres and match wheelbase, full track and tyre radius. Omit y so reset samples all four ground heights. A positive yaw turns towards +X.",
+    "code": "import { Vehicle } from 'saltkit-webgl/vehicle'\nimport { RoadSurface } from 'saltkit-webgl/road-surface'\nconst ground = new RoadSurface({ height: 8 })\nconst car = new Vehicle({ ground, wheelbase: 2.7, track: 1.6, radius: .34, cg: .54 })\ncar.reset({ x: 2, z: 5, yaw: Math.PI / 2 })",
+    "tradeoff": "Position the body pivot at the centre of mass. An explicit y is its world height. Body axes are +Y up, +Z forward and +X left.",
+    "verify": "Before advancing, expect state.y near 8.54 and wheel centres at 8.34. The front axle should be 1.35 m farther along +X than the body."
+  },
+  {
+    "id": "vehicle-frame",
+    "title": "Reuse one interpolated pose for the entire frame",
+    "tags": [
+      "frame pacing",
+      "camera",
+      "Auto",
+      "Ruckeln",
+      "Kamera",
+      "Garbage Collection",
+      "CPU"
+    ],
+    "modules": [
+      "vehicle"
+    ],
+    "when": "The body or camera advances in small jumps. car is an existing Vehicle and body is a world-space Three object with its pivot at the centre of mass.",
+    "do": "Advance once in seconds and write into one persistent pose. Give the same pose to the wheels, camera and audio. Keep the physics clock independent of the display rate.",
+    "code": "const pose = car.sample()\nfunction frame(dt, input) {\n  car.advance(dt, input)\n  car.sample(pose)\n  body.position.set(pose.x, pose.y, pose.z)\n  body.rotation.set(pose.pitch, pose.yaw, pose.roll, 'YXZ')\n  return pose\n}",
+    "tradeoff": "Interpolation deliberately trails by up to one physics step. Never write into car.state or share its wheel array. Use sample(pose, 1) to inspect the latest fixed state.",
+    "verify": "Compare a constant input at 30, 60 and 144 frames/s. Verify matching distances after whole seconds, stable wheel object identity and no increase in car.clock.dropped."
+  },
+  {
+    "id": "vehicle-wheels",
+    "title": "Steer and spin each wheel in world space",
+    "tags": [
+      "tyres",
+      "wheel spin",
+      "Ackermann",
+      "Autoreifen",
+      "Lenkung",
+      "Räder",
+      "Federung"
+    ],
+    "modules": [
+      "vehicle"
+    ],
+    "when": "A wheel lags behind the body or turns twice. pose is the interpolated vehicle pose. tyres are four separate world-space meshes with axles along X.",
+    "do": "Apply the supplied wheel centres directly, in front-left, front-right, rear-left, rear-right order. Add each wheel steering angle to chassis yaw. Spin continuously around local X.",
+    "code": "function wheels(pose, tyres) {\n  for (let i = 0; i < 4; i++) {\n    const w = pose.wheels[i]\n    tyres[i].position.set(w.x, w.y, w.z)\n    tyres[i].rotation.set(w.spin, pose.yaw + w.steer, 0, 'YXZ')\n  }\n}",
+    "tradeoff": "Use siblings of the body under an untransformed parent. A mirrored asset may need a corrective child rotation. Keep the calliper on a separate steering pivot.",
+    "verify": "At full left lock the left front wheel should turn more than the right. Check that the rear axle stays aligned and the track width remains constant at half-step interpolation."
+  },
+  {
+    "id": "vehicle-reverse",
+    "title": "Select reverse without a sudden direction change",
+    "tags": [
+      "reverse gear",
+      "pedals",
+      "Rückwärtsgang",
+      "Rückwärtsfahren",
+      "Bremse",
+      "Gas"
+    ],
+    "modules": [
+      "vehicle"
+    ],
+    "when": "An existing Vehicle named car keeps rolling forwards after a reverse request.",
+    "do": "Brake until the signed forward speed is close to zero. Then keep reverse selected and feed the throttle. Store both command objects outside the update loop.",
+    "code": "const stop = { brake: 1, reverse: true }\nconst backing = { throttle: .42, reverse: true }\nfunction reverseStep(dt) {\n  car.advance(dt, car.state.speed > .3 ? stop : backing)\n}",
+    "tradeoff": "The direction change is gated below 0.6 m/s of absolute forward speed. A handbrake also removes rear lateral grip. The foot brake is easier to control.",
+    "verify": "From a forward roll, inspect gear and speed every step. Gear should reach -1 near rest and signed speed should turn negative. Confirm distance continues to increase."
+  },
+  {
+    "id": "vehicle-gravel",
+    "title": "Keep suspension travel on gravel without flattening the road",
+    "tags": [
+      "rally",
+      "gravel",
+      "suspension",
+      "Bodenwellen",
+      "Schotter",
+      "Rallye",
+      "Dämpfung"
+    ],
+    "modules": [
+      "vehicle",
+      "road-surface"
+    ],
+    "when": "Small surface detail makes the car bounce while the course also needs real suspension travel.",
+    "do": "Use material roughness for fine texture and supply actual hills through height. Start with a moderate suspension frequency and extra wheel travel for a loose road.",
+    "code": "import { Vehicle } from 'saltkit-webgl/vehicle'\nimport { RoadSurface } from 'saltkit-webgl/road-surface'\nconst ground = new RoadSurface({ material: 'gravel' })\nconst car = new Vehicle({ ground, frequency: 1.66, damping: .62, travel: .17 })\ncar.reset({ speed: 25 })",
+    "tradeoff": "Only procedural grain softens at high speed. Sharp height jumps still hit the suspension. A large travel setting can move tyres through tight wheel arches.",
+    "verify": "On flat gravel check that loads vary and tyres remain in contact at 25 m/s. Repeat with a smooth crest, then inspect compression, droop, tyre clearance and landing recovery."
+  },
+  {
+    "id": "vehicle-grade",
+    "title": "Keep the visible slope and tyre forces consistent",
+    "tags": [
+      "slope",
+      "terrain",
+      "hill",
+      "hang",
+      "Steigung",
+      "Höhenfeld",
+      "Radkraft"
+    ],
+    "modules": [
+      "vehicle",
+      "road-surface"
+    ],
+    "when": "A car drifts on a visibly level patch or the springs disagree with a ramp.",
+    "do": "Supply height and its X and Z derivatives in metres per metre. Fill the mutable result for every query. This plane rises 8 cm per metre along +Z.",
+    "code": "import { Vehicle } from 'saltkit-webgl/vehicle'\nimport { roadContact } from 'saltkit-webgl/road-surface'\nconst car = new Vehicle({ ground(x, z, out) {\n  roadContact('asphalt', 0, out)\n  out.height = .08 * z\n  out.dx = 0\n  out.dz = .08\n} })",
+    "tradeoff": "Returning a fresh object costs a copy per wheel. The surface must have one height for every sampled XZ point. Use a route-aware sampler for overlapping roads.",
+    "verify": "Reset at zero yaw. The nose should tilt up with negative pitch. Hold the foot brake and check for sleep. Release it and confirm the car rolls downhill."
+  },
+  {
+    "id": "vehicle-puddle",
+    "title": "Separate standing water from a wet surface",
+    "tags": [
+      "aquaplaning",
+      "puddle",
+      "braking",
+      "Regen",
+      "Pfütze",
+      "Bremsweg",
+      "Nässe"
+    ],
+    "modules": [
+      "vehicle",
+      "road-surface"
+    ],
+    "when": "A visible puddle should lengthen a braking run more than a rain-darkened road.",
+    "do": "Use wetness for the film and water in metres for pooled water. Start at the same speed and compare the horizontal distance at rest.",
+    "code": "import { Vehicle } from 'saltkit-webgl/vehicle'\nimport { RoadSurface } from 'saltkit-webgl/road-surface'\nfunction run(water) {\n  const ground = new RoadSurface({ wetness: 1, water })\n  return new Vehicle({ ground }).reset({ speed: 26 })\n}\nconst wet = run(0), pooled = run(.03)",
+    "tradeoff": "This is a game response to water depth, speed and load. A rendered puddle alone has no effect on the sampler. Use the same footprint for the material and water zone.",
+    "verify": "Advance both cars with brake set to one until sleeping. Compare state.distance and monitor wheel.abs. Check that the pooled run travels farther and both cars eventually stop."
+  },
+  {
+    "id": "vehicle-traction",
+    "title": "Check drive layout and traction control on ice",
+    "tags": [
+      "traction control",
+      "wheelspin",
+      "rear wheel drive",
+      "Hinterradantrieb",
+      "Traktionskontrolle",
+      "Eis"
+    ],
+    "modules": [
+      "vehicle",
+      "road-surface"
+    ],
+    "when": "The rear wheels appear glued to the road during an aggressive standing start.",
+    "do": "Choose the driven axle and compare traction control on and off on the same slippery material. Inspect rear slip and the traction flag.",
+    "code": "import { Vehicle } from 'saltkit-webgl/vehicle'\nimport { RoadSurface } from 'saltkit-webgl/road-surface'\nconst ground = new RoadSurface({ material: 'ice' })\nconst launch = traction => new Vehicle({ ground, drive: 'rwd', torque: 670, traction })\nconst controlled = launch(true), spinning = launch(false)",
+    "tradeoff": "The flags describe actual intervention. Simply enabling traction control does not set them. ABS addresses braking separately.",
+    "verify": "Apply full throttle to both cars for one second. On the controlled car expect rear traction intervention and much lower absolute slip than on the spinning car."
+  },
+  {
+    "id": "vehicle-contact",
+    "title": "Resolve a thin barrier once per physics step",
+    "tags": [
+      "collision",
+      "obstacle",
+      "guard rail",
+      "Aufprall",
+      "Leitplanke",
+      "Hindernis",
+      "Schaden"
+    ],
+    "modules": [
+      "vehicle",
+      "vehicle-contacts"
+    ],
+    "when": "Fast cars pass through a thin wall between display frames.",
+    "do": "Register a static box and use the bound afterStep callback. Save a scalar impact severity immediately. Apply visuals and sound after advance returns.",
+    "code": "import { Vehicle } from 'saltkit-webgl/vehicle'\nimport { VehicleContacts } from 'saltkit-webgl/vehicle-contacts'\nlet peak = 0\nconst walls = new VehicleContacts({ onHit(hit) { peak = Math.max(peak, hit.severity) } })\nwalls.add({ x: 0, z: 8, width: 10, length: .05 })\nconst car = new Vehicle({ afterStep: walls.afterStep }).reset({ speed: 28 })",
+    "tradeoff": "The hit object is borrowed. Clear peak after consuming it. In a combined callback run walls.resolve(car, h, time) first, before any changes to position or velocity.",
+    "verify": "Coast for one second at 30 and 120 frames/s. Expect a positive peak, matching final poses and no crossing through the barrier. Inspect walls.limited in crowded scenes."
+  },
+  {
+    "id": "vehicle-impulse",
+    "title": "Give an off-centre impact a turning moment",
+    "tags": [
+      "collision response",
+      "yaw",
+      "impulse",
+      "Drehung",
+      "Stoß",
+      "Gieren",
+      "Hebelarm"
+    ],
+    "modules": [
+      "vehicle"
+    ],
+    "when": "A scripted side impact translates an existing car without turning it. The car starts at yaw zero.",
+    "do": "Apply a world-space impulse at a point in front of the centre of mass. Multiplying mass by a desired velocity change yields impulse in N s.",
+    "code": "const s = car.state\ncar.impulse(car.mass * .8, 0, 0, s.x, s.y, s.z + 1)",
+    "tradeoff": "Apply one impulse per event. Repeating it on display frames makes the result depend on display rate. An omitted hit point applies the impulse through the centre.",
+    "verify": "Immediately inspect vx and yawRate. From rest expect +0.8 m/s in X and positive yaw rate. Repeat after reset without a point and check yawRate remains zero."
+  },
+  {
+    "id": "vehicle-idle",
+    "title": "Park a vehicle without repeated terrain queries",
+    "tags": [
+      "idle",
+      "sleep",
+      "simulation",
+      "CPU",
+      "Ruhestand",
+      "Parken",
+      "Energie",
+      "Aufwecken"
+    ],
+    "modules": [
+      "vehicle",
+      "road-surface"
+    ],
+    "when": "A parked car keeps running suspension and terrain work or misses a surface edit.",
+    "do": "Let the solver sleep while continuing to pass inputs to advance. Change the sampled wetness to wake on the next step. For untracked geometry edits call wake explicitly.",
+    "code": "import { Vehicle } from 'saltkit-webgl/vehicle'\nimport { RoadSurface } from 'saltkit-webgl/road-surface'\nconst ground = new RoadSurface()\nconst car = new Vehicle({ ground })\nfunction rain() { ground.wetness = 1 }\nfunction terrainEdited() { car.wake() }",
+    "tradeoff": "afterStep does not run during sleep. An event-driven renderer also needs a frame request after an edit or input. Sleeping cars still advance their clocks when called.",
+    "verify": "Count sample calls at rest until sleeping becomes true. Expect zero additional road queries while still. Trigger rain and advance one fixed step. Expect wet wheel contacts."
+  },
+  {
+    "id": "vehicle-clock",
+    "title": "Bound catch-up without limiting display FPS",
+    "tags": [
+      "frame time",
+      "fixed step",
+      "CPU budget",
+      "Bildrate",
+      "Zeitlupe",
+      "Nachholen",
+      "Physik"
+    ],
+    "modules": [
+      "vehicle"
+    ],
+    "when": "A long tab pause triggers a burst of integration work on an otherwise fast device.",
+    "do": "Choose a physics step and a maximum number of catch-up steps. Inspect dropped simulation seconds after the same frame sequence on each device.",
+    "code": "import { Vehicle } from 'saltkit-webgl/vehicle'\nconst car = new Vehicle({ hz: 120, maxSteps: 12 })\nfunction tick(seconds, input) {\n  car.advance(seconds, input)\n  return car.clock.dropped\n}",
+    "tradeoff": "Discarding excess time bounds work at the cost of simulated elapsed time. Reset the host frame timestamp on tab return. Keep rendering free to run faster than physics.",
+    "verify": "With a fresh clock, 1/30 s runs four steps and drops none. A 0.25 s call runs at most twelve steps and drops 0.15 s. At 144 Hz some frames use interpolation only."
+  }
+]

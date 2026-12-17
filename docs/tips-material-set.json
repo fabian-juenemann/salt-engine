@@ -1,0 +1,45 @@
+[
+  {
+    "id": "material-set-channels",
+    "title": "Load colour and detail channels at different resolutions",
+    "tags": [
+      "material",
+      "texture size",
+      "RAM",
+      "Texturen",
+      "Auflösung",
+      "Speicher"
+    ],
+    "modules": [
+      "material-set",
+      "image-bank",
+      "material-library"
+    ],
+    "when": "An entire PBR set loads for distant props whose shader only reads colour.",
+    "do": "Use materialChannel with an open MaterialLibrary and loadMaterialSet with a shared ImageBank. Give each required channel a role and its own longest-side cap.",
+    "code": "import { materialChannel, loadMaterialSet } from 'saltkit-webgl/material-set'\nexport function cladding(bank, library, id, close) {\n  const jobs = [materialChannel(library, id, 'color', 512, 'base')]\n  if (close) jobs.push(materialChannel(library, id, 'normal', 256, 'detail'))\n  return loadMaterialSet(bank, jobs, { parallel: 2 })\n}",
+    "tradeoff": "The helper preserves aspect and uses repeat. Colour is sRGB, normal and ARM are data. The material must tolerate omitted channels.",
+    "verify": "Compare set.bytes and bank.report() at both distances. Inspect grazing angles, then call set.dispose() after the final draw."
+  },
+  {
+    "id": "material-set-abort",
+    "title": "Cancel obsolete image requests on a scene change",
+    "tags": [
+      "image loading",
+      "abort",
+      "decoder",
+      "Laden",
+      "Abbruch",
+      "Szenenwechsel"
+    ],
+    "modules": [
+      "material-set",
+      "image-bank"
+    ],
+    "when": "Fast navigation leaves image decoders busy and old texture reservations live.",
+    "do": "Keep an AbortController for the in-flight group. Use a small parallel limit. Dispose a completed set explicitly when replacing the scene.",
+    "code": "import { loadMaterialSet } from 'saltkit-webgl/material-set'\nexport function start(bank, file) {\n  const task = new AbortController()\n  const ready = loadMaterialSet(bank, [{ key: 'preview', file, width: 256 }],\n    { signal: task.signal, parallel: 1 })\n  return { ready, cancel: () => task.abort() }\n}",
+    "tradeoff": "The caller must handle promise rejection on abort. A successful set keeps its leases. Other bank clients can keep a shared view alive.",
+    "verify": "Cancel before completion and separately release after completion. Confirm pooled reservations return to the idle baseline in both cases."
+  }
+]

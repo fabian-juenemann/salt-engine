@@ -1,0 +1,1071 @@
+[
+  {
+    "id": "camera-impact-shake",
+    "title": "Add impact screen shake to any Three.js camera, CameraTrack or orbit rig",
+    "tags": [
+      "screen shake",
+      "camera shake",
+      "shake",
+      "impact",
+      "recoil",
+      "tremor",
+      "CameraShake",
+      "explosion"
+    ],
+    "modules": [
+      "camera-shake",
+      "director",
+      "runtime"
+    ],
+    "when": "Any Three.js scene needs tactile camera shake on impacts, footsteps, explosions or machinery hits without coupling to vehicle-camera or flight-camera.",
+    "do": "Create one CameraShake instance. Trigger shake.impact(0.7) on collisions or cues, and call shake.apply(stage.camera, dt) right after Director or your camera rig writes the base pose each frame. For stateful orbit rigs that read camera.position back, call shake.restore(stage.camera) before updating the rig.",
+    "code": "import { CameraShake } from 'saltkit-webgl/create'\n\nconst shake = new CameraShake({ maxOffset: 0.28, maxRoll: 2.2, decay: 2.5, frequency: 28 })\n// Trigger on impact or Director cue:\nshake.impact(0.75)\n// Inside stage.start(dt) AFTER film.advance(dt) / camera controller:\nstage.start(dt => {\n  film.advance(dt)\n  shake.apply(stage.camera, dt)\n})\n// On hard cuts: shake.cut()",
+    "tradeoff": "Apply after CameraTrack.sample() so shake never drifts the underlying camera path; call shake.cut() on hard cuts alongside lens.cut().",
+    "verify": "Trigger shake.impact(1.0) and verify camera position and roll oscillate smoothly and return cleanly to zero within ~0.5 seconds."
+  },
+  {
+    "id": "fx-impact-dust-debris",
+    "title": "Trigger an impact dust puff and flying debris burst at a contact point",
+    "tags": [
+      "dust puff",
+      "sand dust",
+      "impact dust",
+      "debris burst",
+      "dust cloud",
+      "particles",
+      "explosion",
+      "impact"
+    ],
+    "modules": [
+      "particles",
+      "camera-shake",
+      "runtime"
+    ],
+    "when": "A heavy footstep, collapsing piece or landing object should kick up a fast, grounded dust puff and flying grit without snowballs near the camera.",
+    "do": "Combine a non-emissive burst ParticleCloud (with meter-scale size and nearFade) for the dust plume and a smaller high-speed burst cloud for grit/sparks. Move mesh.position to the impact point and call trigger(). Advance each frame with stage.dimensions.y.",
+    "code": "import { ParticleCloud } from 'saltkit-webgl/create'\n\nconst dust = stage.own(new ParticleCloud({\n  count: 420, burst: true, emissive: false,\n  extent: [1.2, 0.25, 1.2], speed: [1.5, 4.5], rise: 1.8,\n  size: [0.45, 1.25], nearFade: 1.5, life: [0.9, 2.2], delay: 0.08,\n  wind: [0, -1.6, 0], start: 0xdcc8ab, end: 0x9f8b72, power: 1.0, opacity: 0.55\n}))\nstage.scene.add(dust.mesh)\nfunction triggerImpact(x, y, z) {\n  dust.mesh.position.set(x, y, z)\n  dust.trigger()\n}\n// Inside stage.start(dt): dust.advance(dt, stage.dimensions.y)",
+    "tradeoff": "Analytic GPU trajectories require zero per-frame buffer uploads; particles do not collide with arbitrary scene geometry.",
+    "verify": "Trigger at ground level and inspect at 0.2s and 1.2s in capture.mjs to confirm dust expands, falls cleanly and fades out."
+  },
+  {
+    "id": "light-mood-blend",
+    "title": "Blend smoothly between three lighting moods on hybrid Three.js lights",
+    "tags": [
+      "mood",
+      "lighting moods",
+      "blend lighting",
+      "three moods",
+      "WeatherCycle",
+      "LightCues",
+      "setWeatherTime",
+      "syncThreeLights",
+      "syncThreeEnvironment"
+    ],
+    "modules": [
+      "light-rig",
+      "weather",
+      "light-cues"
+    ],
+    "when": "A multi-act story needs deterministic transitions across distinct lighting moods (e.g. noon, storm/eclipse, golden dusk) synced to Three.js lights, fog, sky and metallic IBL.",
+    "do": "Define WeatherCycle keys for each mood, enable env:true in directLighting() so metallic Three.js PBR reflections update automatically, and call rig.setWeatherTime(sec) from clip.sample(t) (plus rig.transition(intent, seconds) for grade shifts). Call syncThreeLights inside stage.use().",
+    "code": "import { WeatherCycle } from 'saltkit-webgl/create'\nimport { directLighting, syncThreeLights } from 'saltkit-webgl/create'\n\nconst weather = new WeatherCycle({\n  duration: 180, yaw: -1.8, haze: 0.004,\n  keys: [\n    { at: 0.0, hour: 12.5, cloud: 0.08 },  // Act 1: crisp midday\n    { at: 0.4, hour: 16.0, cloud: 0.78 },  // Act 2: overcast storm\n    { at: 0.75, hour: 18.1, cloud: 0.18 }  // Act 3: golden dusk\n  ]\n})\nconst rig = directLighting(stage, { intent: 'natural', weather, lens, env: true, scheduler: false })\nstage.scene.add(stage.own(rig.light.sky()))\nstage.use(() => { syncThreeLights(rig, { sun, hemi, fog, glare }, { distance: 80, sunScale: 0.9, hemiScale: 0.7 }) })\n// In Director clip.sample(t): rig.setWeatherTime(actStartSec + t)",
+    "tradeoff": "PMREM environment re-bakes lazily only when sky colors shift beyond threshold (default 0.05), avoiding per-frame cost.",
+    "verify": "Seek between act 1, 2 and 3 via capture.mjs and verify sky, Three.js shadows, fog and metallic reflections match deterministically."
+  },
+  {
+    "id": "surface-text-decal",
+    "title": "Paint crisp stencil text and graphic decals onto 3D walls and floors",
+    "tags": [
+      "stencil text",
+      "text in 3d",
+      "decal text on wall",
+      "text on wall",
+      "signage",
+      "CanvasTexture",
+      "stampMask",
+      "decal",
+      "wall text"
+    ],
+    "modules": [
+      "detail",
+      "runtime"
+    ],
+    "when": "A 3D concrete wall, floor or industrial surface needs painted signage, numbers or stencil lettering without z-fighting.",
+    "do": "For standard Three.js meshes, draw crisp typography onto an offscreen 2D CanvasTexture and place it on a polygonOffset PlaneGeometry slightly above the wall (or combine detail.stampMask for Salt shaders). Set anisotropy and SRGBColorSpace so angled letters stay sharp.",
+    "code": "import { CanvasTexture, Mesh, MeshStandardMaterial, PlaneGeometry, SRGBColorSpace } from 'three'\n\nfunction makeWallText(text, { w = 1024, h = 256, color = '#f0ebe0', font = '700 112px sans-serif' } = {}) {\n  const c = Object.assign(document.createElement('canvas'), { width: w, height: h })\n  const g = c.getContext('2d')\n  g.font = font; g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'\n  g.fillText(text, w / 2, h / 2)\n  const map = stage.own(new CanvasTexture(c))\n  map.colorSpace = SRGBColorSpace; map.anisotropy = 8\n  const mat = stage.own(new MeshStandardMaterial({\n    map, transparent: true, roughness: 0.85, depthWrite: false,\n    polygonOffset: true, polygonOffsetFactor: -2\n  }))\n  return new Mesh(stage.own(new PlaneGeometry(w / 128, h / 128)), mat)\n}",
+    "tradeoff": "Transparent polygonOffset decals avoid z-fighting on planar walls without modifying underlying wall UVs; curved walls need UV projection or Salt's stampMask.",
+    "verify": "View the sign from both frontal and grazing angles in capture.mjs to confirm zero z-fighting and crisp readability."
+  },
+  {
+    "id": "motion-biped-creature",
+    "title": "Animate a custom two-legged object or non-human walker with gait phase",
+    "tags": [
+      "two legs",
+      "biped",
+      "non-human walker",
+      "procedural walk",
+      "stride phase",
+      "foot contact",
+      "walker"
+    ],
+    "modules": [
+      "gait",
+      "math"
+    ],
+    "when": "A stylized mechanical walker, creature or two-legged structure needs weighty, non-sliding foot steps synchronized with body bob and impact cues.",
+    "do": "Advance a normalized stride phase from horizontal travel distance (phase += speed * dt / strideLength). Drive alternating left/right leg arcs from sin/cos phase with a flat ground stance half-cycle, derive hip bob and tilt from double-frequency phase, and fire CameraShake + dust puffs whenever a foot crosses stance touchdown.",
+    "code": "let phase = 0, lastStep = -1\nfunction updateWalker(root, leftLeg, rightLeg, speed, dt, onStep) {\n  const stride = 2.4\n  phase += (speed * dt) / stride\n  const stepIndex = Math.floor(phase * 2)\n  if (stepIndex !== lastStep) { lastStep = stepIndex; onStep(stepIndex % 2) }\n  for (const [i, leg] of [leftLeg, rightLeg].entries()) {\n    const p = (phase + i * 0.5) % 1\n    const swing = p < 0.5 ? p * 2 : 0\n    leg.position.z = (p < 0.5 ? (swing - 0.5) : (0.5 - (p - 0.5) * 2)) * stride * 0.5\n    leg.position.y = Math.sin(swing * Math.PI) * 0.55\n  }\n  root.position.y = Math.abs(Math.sin(phase * Math.PI * 2)) * 0.14\n  root.rotation.z = Math.sin(phase * Math.PI * 2) * 0.04\n}",
+    "tradeoff": "Procedural stride loops stay deterministic under Director.seek() when phase is computed directly from clip time instead of accumulated dt.",
+    "verify": "Verify feet stay planted during stance half-cycle and touchdown events align cleanly with impact sound and dust bursts."
+  },
+  {
+    "id": "space-small-planet",
+    "title": "Walk on a small planet or spherical ground with local radial gravity",
+    "tags": [
+      "small planet",
+      "walk on a sphere",
+      "spherical ground",
+      "planet gravity",
+      "radial gravity",
+      "gravity zone",
+      "tiny planet"
+    ],
+    "modules": [
+      "gravity",
+      "physics",
+      "math"
+    ],
+    "when": "Characters, props or debris should stand, walk or fall radially toward the center of a small spherical planet.",
+    "do": "Use GravityField (or compute radial up = pos.clone().normalize()) to align objects to the sphere normal and project movement onto the local tangent plane. Use quaternion.setFromUnitVectors(WORLD_UP, up) so objects and cameras smoothly hug the sphere without gimbal lock.",
+    "code": "import { Quaternion, Vector3 } from 'three'\nimport { GravityField } from 'saltkit-webgl/gravity'\n\nconst field = new GravityField({ center: [0, 0, 0], radius: 12, strength: 9.81 })\nconst UP = new Vector3(0, 1, 0), normal = new Vector3(), align = new Quaternion()\nfunction placeOnPlanet(obj, dir, radius = 12) {\n  normal.copy(dir).normalize()\n  obj.position.copy(normal).multiplyScalar(radius)\n  align.setFromUnitVectors(UP, normal)\n  obj.quaternion.copy(align)\n}",
+    "tradeoff": "Spherical orientation avoids Euler pole singularities; for physics bodies, apply field acceleration each fixed step.",
+    "verify": "Move an object over both poles of the sphere and verify its local +Y stays perpendicular to the surface with no flip."
+  },
+  {
+    "id": "portal-window",
+    "title": "Add a live 3D Portal window into another scene (with +Z orientation rules)",
+    "tags": [
+      "portal",
+      "3d window",
+      "doorway",
+      "non-euclidean",
+      "second scene",
+      "exit +Z",
+      "Portal"
+    ],
+    "modules": [
+      "portal",
+      "runtime"
+    ],
+    "when": "A frame, arch or doorway should reveal a live, parallax-accurate view into another Three.js scene or remote location.",
+    "do": "Place entry where the viewer looks at it (entry local +Z faces the viewer) and place exit in the destination scene with exit local +Z pointing INTO the destination world (opposite of a standard Three.js -Z camera). Call portal.capture(renderer, otherScene, camera, epoch) inside stage.use(). To hide an inactive portal without showing its dark fallback color, set both portal.enable(false) and portal.entry.visible = false.",
+    "code": "import { Object3D } from 'three'\nimport { Portal } from 'saltkit-webgl/create'\n\nconst exit = new Object3D()\nexit.position.set(0, 2, 0)\n// IMPORTANT: exit +Z points INTO the destination world (rotate Y by PI if built along -Z)\nexit.rotation.y = Math.PI\notherScene.add(exit)\nconst portal = stage.own(new Portal({ exit, size: [4, 6], width: 512, height: 768, hdr: true }))\nportal.entry.position.set(0, 3, -10)\nstage.scene.add(portal.entry)\nlet epoch = 0\nstage.use(({ renderer, camera }) => { portal.capture(renderer, otherScene, camera, ++epoch) })\n// Hide cleanly before activation: portal.enable(false); portal.entry.visible = false",
+    "tradeoff": "Each active portal adds one extra scene pass clipped to the projected aperture; call portal.trim() when leaving an act.",
+    "verify": "Verify portal.ready === true, move the camera sideways to check parallax, and confirm exit geometry is not clipped."
+  },
+  {
+    "id": "planar-three-mirror",
+    "title": "Render a live PlanarReflection mirror on standard Three.js with optional alternate-reality layer",
+    "tags": [
+      "PlanarReflection",
+      "mirror",
+      "mirror floor",
+      "water reflection",
+      "reflection shader",
+      "alternate reality",
+      "layers",
+      "Three.js"
+    ],
+    "modules": [
+      "planar",
+      "runtime"
+    ],
+    "when": "A Three.js floor, salt flat, puddle or wall mirror should show crisp real-time reflections - optionally revealing hidden objects on a dedicated layer.",
+    "do": "Create PlanarReflection with exclude:[mirrorMesh], call planar.capture(renderer, scene, camera, epoch) inside stage.use(), and sample planar.uniforms.planarView with planar.uniforms.planarVP in a compact ShaderMaterial. When using a custom layer bitmask (e.g. layer 2 for an alternate world), enable layer 2 on all scene lights too (sun.layers.enable(2); hemi.layers.enable(2)).",
+    "code": "import { Mesh, PlaneGeometry, ShaderMaterial } from 'three'\nimport { PlanarReflection } from 'saltkit-webgl/create'\n\nconst mirror = new Mesh(stage.own(new PlaneGeometry(40, 40)), null)\nmirror.rotation.x = -Math.PI / 2\nconst planar = stage.own(new PlanarReflection({\n  point: [0, 0, 0], normal: [0, 1, 0], width: 640, height: 360,\n  exclude: [mirror], layers: (1 << 0) | (1 << 2)\n}))\n// Enable layer 2 on lights so layer-2 objects reflect with full shading:\nsun.layers.enable(2); hemi.layers.enable(2)\nmirror.material = stage.own(new ShaderMaterial({\n  uniforms: { tRefl: planar.uniforms.planarView, uVP: planar.uniforms.planarVP },\n  vertexShader: 'uniform mat4 uVP; varying vec4 vClip; void main(){ vec4 w=modelMatrix*vec4(position,1.); vClip=uVP*w; gl_Position=projectionMatrix*viewMatrix*w; }',\n  fragmentShader: 'uniform sampler2D tRefl; varying vec4 vClip; void main(){ vec2 uv=vClip.xy/max(vClip.w,0.0001)*0.5+0.5; gl_FragColor=vec4(texture2D(tRefl,clamp(uv,0.001,0.999)).rgb*0.75,1.); #include <tonemapping_fragment> #include <colorspace_fragment> }'\n}))\nstage.scene.add(mirror)\nlet epoch = 0\nstage.use(({ renderer, scene, camera }) => { planar.capture(renderer, scene, camera, ++epoch) })",
+    "tradeoff": "PlanarReflection renders an oblique-clipped mirror pass per active frame; 640x360 or 512x288 keeps GPU cost low on integrated graphics.",
+    "verify": "Check that reflected objects stay right-side up with proper lighting and the mirror plane never reflects itself."
+  },
+  {
+    "id": "tools-capture-qa",
+    "title": "Run headless 1920x1080 visual tests, scene jumps, assertions and contact sheets with capture.mjs",
+    "tags": [
+      "screenshot test",
+      "headless test",
+      "contact sheet",
+      "capture.mjs",
+      "playtest",
+      "visual qa",
+      "assertions",
+      "eval"
+    ],
+    "modules": [
+      "runtime",
+      "director",
+      "photo"
+    ],
+    "when": "You want automated offline visual inspection, late-act scene jumps, state assertions, GPU/FPS metrics per scene, or a combined contact sheet.",
+    "do": "Expose window.__saltStage = stage and window.__saltDirector = film. Author a JSON playtest plan using {scene, at}, {click}, {mouseDown/mouseMove/mouseUp}, {keyDown/keyUp}, {eval, name}, {until, max}, {expect, name}, {metrics: 'label'} and {shot}. Run capture.mjs with --sheet to combine all shots into one labeled contact sheet.",
+    "code": "// work/playtest.json example:\n// [\n//   {\"click\": \"#start\"},\n//   {\"wait\": 1.0}, {\"metrics\": \"intro\"}, {\"shot\": \"01-intro.jpg\"},\n//   {\"scene\": \"act2\", \"at\": 3.5},\n//   {\"eval\": \"window.__saltDirector.key\", \"name\": \"currentAct\"},\n//   {\"expect\": \"window.__saltDirector.key === 'act2'\", \"name\": \"jumped to act2\"},\n//   {\"metrics\": \"act2\"}, {\"shot\": \"02-act2.jpg\"}\n// ]\n// Run: node capture.mjs --plan work/playtest.json --out work/shots --sheet",
+    "tradeoff": "Run only one capture.mjs instance at a time so GPU timings remain accurate; capture.mjs automatically warns on concurrent runs.",
+    "verify": "Check report.json -> ok:true, values, assertions, metricsSummary, warnings and inspect work/shots/sheet.jpg."
+  },
+  {
+    "id": "tools-audio-captions",
+    "title": "Measure LUFS/RMS, offline normalize/trim/loop WAVs, generate Director captions and check mix margin",
+    "tags": [
+      "captions from audio",
+      "subtitles from audio",
+      "speech loudness",
+      "audio-prep.mjs",
+      "LUFS",
+      "normalize audio",
+      "trim silence",
+      "seamless loop",
+      "mix margin",
+      "duck check",
+      "pause segments"
+    ],
+    "modules": [
+      "audio",
+      "director"
+    ],
+    "when": "You generated voice, music or ambient audio and need exact durations, offline loudness normalization (--normalize), dead-air trimming (--trim-silence), click-free looping (--seamless-loop), ready-to-paste Director captions and speech-over-music intelligibility checks (zero ffmpeg required).",
+    "do": "Run audio-prep.mjs with --normalize --trim-silence (and --seamless-loop for rain/wind/music beds) to write clean 16-bit WAVs with zero external dependencies. Pass --script work/speech.json and --mix music.wav to emit Director captions and verify live stereo loudness via capture.mjs audioMix.",
+    "code": "// Offline normalize + trim leading silence + bake seamless loops (no ffmpeg needed):\n// node audio-prep.mjs public/audio --normalize --trim-silence --target-lufs -16 --write-dir public/audio-ready\n// node audio-prep.mjs public/audio --only rain.mp3,storm.mp3 --normalize --seamless-loop --loop-fade 1.2\n// Measure & generate Director captions + mix headroom:\n// node audio-prep.mjs public/audio-ready --out public/audio/levels.json --script work/speech.json --mix music.wav --duck 0.28\n// Then use levels.files['act1.wav'].captions directly in Director:\n// captions: levels.files['act1.wav'].captions",
+    "tradeoff": "Processed outputs are written as uncompressed 16-bit PCM WAVs decoded via Chromium WebAudio; keep ambient loops under ~15s so Mixer bank usage stays crisp.",
+    "verify": "Check levels.json warnings array is clean, mixCheck verdict is 'clear' (>= 9 dB), and capture.mjs report.audioMix shows zero clipping or dead-silent mixes."
+  },
+  {
+    "id": "tools-pack-offline",
+    "title": "Export selected catalog materials, GLBs and sounds offline with CREDITS.txt and GPU budgets",
+    "tags": [
+      "pack",
+      "offline export",
+      "export assets",
+      "CREDITS.txt",
+      "minimal catalog",
+      "ModelCatalog",
+      "MaterialLibrary"
+    ],
+    "modules": [
+      "model-catalog",
+      "material-library",
+      "asset-search"
+    ],
+    "when": "You picked PBR materials, KTX2/Meshopt GLBs or sounds from salt-media and need them copied cleanly into public/ for a self-contained offline build.",
+    "do": "Run 'node salt.mjs pack' with comma-separated --materials, --models and --sounds IDs. It copies only the requested files (plus basis/ whenever a model uses KTX2), writes valid minimal v1 catalog.json files, updates public/CREDITS.txt, and prints exact recommended MaterialLibrary and ModelCatalog byte budgets.",
+    "code": "// Run from your project directory:\n// node salt.mjs pack --out public \\\n//   --materials wood_textured_concrete,cracked_concrete \\\n//   --models tevy/tower-crane,tevy/harbour-crane \\\n//   --sounds sound/mechanical-hum --max-size 1024\n// Paste the printed MaterialLibrary.open / ModelCatalog.open lines into src/main.js.",
+    "tradeoff": "Using --max-size 512 downscales PBR textures on disk and reduces material VRAM by 4x (~4.2 MiB per material instead of ~16.8 MiB).",
+    "verify": "Run capture.mjs and verify zero 404 or external network requests and clean BudgetError-free startup."
+  },
+  {
+    "id": "tools-sculta-cad",
+    "title": "Generate bespoke parametric hard-surface GLB models offline with salt sculta (no Blender needed)",
+    "tags": [
+      "sculta",
+      "sculta-3d",
+      "blender",
+      "cad",
+      "hard surface",
+      "bespoke glb",
+      "custom glb",
+      "parametric model",
+      "boolean mesh",
+      "extrude"
+    ],
+    "modules": [
+      "models",
+      "asset-recipe",
+      "model-catalog"
+    ],
+    "when": "You need a precise, measured hard-surface prop, instrument, mechanical housing or architectural piece that is not in the GLB catalog and would be cumbersome to assemble purely from Three.js primitives.",
+    "do": "Write a short .sculta script file in work/ (dimensions in meters, Z-up exported as Y-up) and compile it directly to a standalone GLB with \"node salt.mjs sculta create --file work/prop.sculta --out public/assets/prop.glb\" (or pass --dry-run first to inspect bounds/triangles). Works cleanly on Windows PowerShell with zero JSON quoting.",
+    "code": "// 1. Save work/console.sculta:\n// case_body = box(0.36, 0.18, 0.062, at=(0,0,0.031)) | mat(\"satin\", color=(0.2,0.26,0.31), metallic=0.76, roughness=0.32)\n// dial = cyl(0.032, 0.018, at=(0.1,0,0.071)) | mat(\"brass\", color=(0.81,0.62,0.31), metallic=0.9, roughness=0.28)\n// 2. Dry-run bounds & triangles, then export standalone GLB:\n// node salt.mjs sculta create --file work/console.sculta --dry-run\n// node salt.mjs sculta create --file work/console.sculta --out public/assets/console.glb\n// 3. Load & instantiate in Three.js:\n// import { loadModel } from 'saltkit-webgl/create'\n// const actor = stage.own((await loadModel('./assets/console.glb')).instantiate({ castShadow: true, receiveShadow: true }))\n// stage.scene.add(actor.root)",
+    "tradeoff": "Best for crisp mechanical/hard-surface assemblies (scripts < 32 KiB, GLB < 12 MiB). Organic creatures or foliage are still faster with Three.js procedural geometry or catalog GLBs.",
+    "verify": "Run with --dry-run first to inspect bounds, materials, triangle count and decoded bytes before exporting."
+  },
+  {
+    "id": "tools-init-starter",
+    "title": "Scaffold a complete runnable 3D experience (HTML, controls, Stage, LensPass, Director & playtest) in 1 second",
+    "tags": [
+      "init",
+      "starter",
+      "scaffold",
+      "boilerplate",
+      "template",
+      "new scene",
+      "interactive",
+      "narrative"
+    ],
+    "modules": [
+      "runtime",
+      "lens",
+      "director",
+      "grab",
+      "type3d"
+    ],
+    "when": "Starting a fresh 60-minute build and you want the compliant Start/Pause/Mute/Restart/Fullscreen/Caption shell, Stage+LensPass+WeatherCycle+Director+GrabRig wiring and work/playtest.json ready immediately.",
+    "do": "Run \"node salt.mjs init blank\" (clean 55-line createStageRig shell with zero pre-decided objects) or \"node salt.mjs init interactive --mechanic dial|rail|path|button|draw --look NAME --scale tabletop|human|monument\" (or narrative / minimal). Never overwrites existing files without --force.",
+    "code": "// Run from your project directory:\n// node salt.mjs init blank --look overcast-studio --scale human\n// node salt.mjs init interactive --mechanic rail --look golden-hour --scale monument\n// node build.mjs && node capture.mjs --plan work/playtest.json --out work/shots --sheet",
+    "tradeoff": "Starter geometry is intentionally minimal greybox so you immediately replace it with your own architecture, props and audio.",
+    "verify": "Run node build.mjs and node capture.mjs --plan work/playtest.json --out work/shots --sheet and confirm ok: true."
+  },
+  {
+    "id": "grab-rail-drag",
+    "title": "Make any 3D mesh grabbable along a rail, ground plane or dial with physical weight and detents",
+    "tags": [
+      "grab",
+      "GrabRig",
+      "drag",
+      "rail handle",
+      "slider",
+      "dial",
+      "lever",
+      "interactive drag",
+      "raycast drag",
+      "weight",
+      "detents",
+      "hollow frame",
+      "hitBox"
+    ],
+    "modules": [
+      "grab",
+      "camera-shake",
+      "runtime"
+    ],
+    "when": "Visitors should physically push, pull, slide or turn objects in 3D space (e.g. sliding a gantry, turning a brass dial, moving a gate) with tactile inertia, forgiving hollow-frame picking, WorldWarp alignment, cursor feedback and keyboard accessibility.",
+    "do": "Create one GrabRig owned by Stage (optionally passing warp for WorldWarp alignment), register meshes via grab.add(mesh, { mode: 'rail'|'path'|'plane'|'dial'|'button', axis, curve, alignToTangent, carve, min, max, weight, hitBox: true, screenAxis, pixelsPerRange, detents, keys, onDetent }), and call grab.update(dt) inside stage.start(dt).",
+    "code": "import { GrabRig } from 'saltkit-webgl/create'\n\nconst grab = stage.own(new GrabRig({ camera: stage.camera, domElement: stage.canvas, warp, hintAfter: 4, onHint: () => showHint() }))\nconst gantry = grab.add(gantryMesh, {\n  mode: 'rail', axis: [0, 0, -1], min: 0, max: 14, weight: 0.45,\n  screenAxis: 'up', pixelsPerRange: 340,\n  detents: [0, 0.33, 0.66, 1], keys: ['ArrowUp', 'ArrowDown'],\n  onMove: p => applyStoryProgress(p), // ALWAYS read p / gantry.progress (NEVER rotation.y / max on mode:'dial'!)\n  onDetent: () => shake.impact(0.18)\n})\n// Bidirectional sync with __saltScrub & #btn-restart (keeps GrabRig + visuals locked together!):\nwindow.__saltScrub = p => { gantry.setProgress(p, true); applyStoryProgress(p) }\n// Inside stage.start(dt): grab.update(dt)",
+    "tradeoff": "Ensure HUD caption/hint overlays use pointer-events: none so mouse drags on the canvas are never intercepted.",
+    "verify": "Test with capture.mjs { dragSubject: 'gantry', dx: 180, dy: -160, steps: 14 } and verify zero pointer-intercepted or identical-shots warnings."
+  },
+  {
+    "id": "director-visitor-driver",
+    "title": "Drive Director camera, lighting, captions and cues bidirectionally from visitor drags or movement",
+    "tags": [
+      "visitor driven",
+      "driver",
+      "scrub",
+      "interactive timeline",
+      "drag timeline",
+      "Director",
+      "GrabRig",
+      "bidirectional"
+    ],
+    "modules": [
+      "director",
+      "grab",
+      "camera-guide"
+    ],
+    "when": "You want an interactive spatial experience where the visitor's own hand (drag, rail handle, dial, scroll, or walk distance) IS the timeline - moving camera tracks, captions, lighting and cues both forward and backward.",
+    "do": "Pass driver: () => handle.progress * duration (and optional driverDamping: 8) to new Director(clips, { camera, mixer, driver, driverDamping }) or call film.scrub(seconds) manually. Mark state cues with state: true and optional reverse() callbacks.",
+    "code": "import { Director } from 'saltkit-webgl/create'\n\nconst film = stage.own(new Director({\n  main: {\n    duration: 12,\n    camera: seq.track,\n    captions: [{ at: 0, end: 4, text: 'Turn the brass dial to advance.' }, { at: 4, end: 8, text: 'The space responds in both directions.' }],\n    sample(t) { rig.setWeatherTime((t / 12) * 70); sign.setText(t < 4 ? 'PHASE 01' : 'PHASE 02') }\n  }\n}, { camera: stage.camera, mixer: audio, driver: () => controlHandle.progress * 12, driverDamping: 8 }))\nfilm.play('main')",
+    "tradeoff": "Driven clips stay open at duration so visitors can scrub backward freely; call film.finish() explicitly if you want to transition to another clip.",
+    "verify": "Test with capture.mjs --scrub 0,0.35,0.7,1 or drag forward and back and verify camera, lighting, sign text and captions track cleanly in both directions."
+  },
+  {
+    "id": "type3d-sign",
+    "title": "Create real extruded 3D architectural typography and weathered concrete stencils offline",
+    "tags": [
+      "3d text",
+      "typography",
+      "world typography",
+      "extruded text",
+      "3d sign",
+      "monument text",
+      "makeSign3D",
+      "makeStencilDecal",
+      "type3d",
+      "letters"
+    ],
+    "modules": [
+      "type3d",
+      "runtime"
+    ],
+    "when": "Your scene needs bold, shadow-casting 3D standing letters (brutalist, condensed or stencil styles, ready for live text changes, progressive reveal, wave motion or shattering) or weathered bendable surface plaques without loading external font files.",
+    "do": "Use makeSign3D(text, { style: 'brutalist'|'condensed'|'stencil', height, depth, bevel, color, sideColor, separateLetters: true }) for real 3D extruded signage (dark faces auto-contrast extruded sides by default, or pass explicit sideColor!) and makeStencilDecal(text, { width, height, segments, bg, wear }) for bendable surface decals. Register both with stage.own().",
+    "code": "import { makeSign3D, makeStencilDecal } from 'saltkit-webgl/create'\n\nconst sign = stage.own(makeSign3D('SECTOR 04\\nASSEMBLY', { style: 'condensed', height: 1.3, depth: 0.26, vAlign: 'bottom', color: 0x22201d, separateLetters: true }))\nsign.group.position.set(0, 3.0, -5)\nstage.scene.add(sign.group)\n// Swap text or reveal progressively: sign.setText('CALIBRATION READY'); sign.reveal('stomp', 0.75)\n\nconst plaque = stage.own(makeStencilDecal(['BAY 01', 'PRESSURE NOMINAL'], { width: 4.5, height: 1.2, segments: 12, color: '#181614', bg: '#d94b2b', wear: 0.2 }))\nplaque.mesh.rotation.x = -Math.PI / 2; plaque.mesh.position.set(0, 0.02, -2)\nstage.scene.add(plaque.mesh)",
+    "tradeoff": "Built-in geometric block typefaces prioritize bold projector readability and zero font dependencies over serif calligraphy.",
+    "verify": "Inspect under front-left sun (yawForSun / applyLook) in capture.mjs and verify crisp shadows, zero z-fighting and readable letters."
+  },
+  {
+    "id": "world-warp-space",
+    "title": "Bend, curl, fold, twist or tiny-planet an entire Three.js world with matching normals and shadows",
+    "tags": [
+      "world warp",
+      "WorldWarp",
+      "bend world",
+      "fold space",
+      "horizon curl",
+      "inception",
+      "vertex shader",
+      "onBeforeCompile",
+      "customDepthMaterial",
+      "tiny planet",
+      "twist",
+      "deform world"
+    ],
+    "modules": [
+      "world-warp",
+      "lens",
+      "runtime"
+    ],
+    "when": "You want a jaw-dropping spatial transformation where the ground plane curls smoothly overhead, space folds along a hinge, or flat ground curves into a tiny planet without hand-writing vertex/normal/shadow patches.",
+    "do": "CRITICAL SIZING RULE: Make ground plane width & depth >= warp.radius * 8 (warp.recommendedGroundSize, e.g. PlaneGeometry(320, 320, 96, 96) for radius 34) so curled horizons never expose raw edges, and use warpBox(w, h, d, 1.5) for walls/monoliths. Set maxAngle: Math.PI * 0.48 if you want a vertical horizon wall instead of a full 360-degree overhead ring (maxAngle: 0 = unlimited). Mark sky meshes with userData.noWarp = true, call warp.apply(stage.scene), expose window.__saltWarp = warp, and pass warp to GrabRig. For 'planet' mode (closes into a full sphere at antipode Math.PI * radius), use warp.carry(rigidObj, dist) or warp.frame(point) so rigid noWarp props ride the globe without squashing, and pass sky: 'full' on createStageRig() for a seamless lower sky.",
+    "code": "import { WorldWarp, warpBox } from 'saltkit-webgl/create'\n\nconst warp = stage.own(new WorldWarp({ mode: 'curl', strength: 0, pivot: [0, 0, -12], radius: 34 }))\n// Ground width >= warp.recommendedGroundSize (radius * 8 = 272m+ -> use 320m!)\nconst ground = new Mesh(stage.own(new PlaneGeometry(320, 320, 96, 96)), floorMat)\nconst bendableWall = new Mesh(stage.own(warpBox(8, 12, 2, 1.5)), wallMat)\nskyMesh.userData.noWarp = true\nwarp.apply(stage.scene)\nwindow.__saltWarp = warp\n// Inside Director sample(t): warp.strength = controlHandle.progress",
+    "tradeoff": "Flat geometries need vertex subdivisions to bend smoothly; makeStencilDecal accepts segments/segmentsX/segmentsY for bendable floor text.",
+    "verify": "Capture at strength 0 and 1.0 in capture.mjs and confirm both geometry and directional shadows curve cleanly with zero shader or black-region warnings."
+  },
+  {
+    "id": "reality-swap-wipe",
+    "title": "Wipe live between photoreal concrete and a glowing blueprint or alternate palette across the scene",
+    "tags": [
+      "reality swap",
+      "RealitySwap",
+      "style wipe",
+      "blueprint reveal",
+      "wireframe transition",
+      "material swap",
+      "world transition",
+      "laser seam",
+      "shader wipe"
+    ],
+    "modules": [
+      "reality-swap",
+      "lens",
+      "runtime"
+    ],
+    "when": "You want the rules or visual style of the world to transform live across an expanding sphere, moving plane or height sweep triggered by visitor interaction - staying razor-sharp even under bright midday sun.",
+    "do": "Create a RealitySwap ({ shape: 'sphere'|'plane'|'height', style: 'blueprint'|'risograph'|'cad-paper'|'ink-hatch'|'xray'|'thermal'|'palette' }), call swap.apply(scene) after WorldWarp, and animate swap.radius. For shape:'plane', swapped pixels satisfy dot(worldPos - origin, normal) < radius (increasing radius advances along +normal).",
+    "code": "// Styles: 'blueprint' | 'risograph' | 'cad-paper' | 'ink-hatch' | 'xray' | 'thermal'\nimport { RealitySwap } from 'saltkit-webgl/create'\n\nconst swap = stage.own(new RealitySwap({\n  shape: 'sphere', style: 'blueprint', origin: [0, 0, 0], radius: -1,\n  edgeWidth: 0.55, edgeColor: 0xff5a2b, edgeGlow: 3.0, gridColor: 0x38c6ff\n}))\nskyMesh.userData.noSwap = true\nswap.apply(stage.scene)\n// Drive smoothly from drag progress or Director:\nswap.radius = progress * 55",
+    "tradeoff": "Works on MeshStandardMaterial and MeshPhysicalMaterial (including InstancedMesh); custom ShaderMaterials are left untouched.",
+    "verify": "Capture midway through the wipe in capture.mjs and verify crisp high-contrast cobalt blueprint grid lines and HDR edge bloom."
+  },
+  {
+    "id": "surface-triplanar-dust",
+    "title": "Eliminate stretched UVs on procedural concrete blocks and add top-surface weathering",
+    "tags": [
+      "triplanar",
+      "applyTriplanar",
+      "stretched uv",
+      "surface weathering",
+      "dust accumulation",
+      "weathering",
+      "material modifier"
+    ],
+    "modules": [
+      "reality-swap",
+      "material-library"
+    ],
+    "when": "Procedural BoxGeometry/ExtrudeGeometry monoliths look plasticky or have stretched UVs, or you want automatic dust/mineral settling on upward-facing ledges.",
+    "do": "Wrap any MeshStandardMaterial with applyTriplanar(mat, { scale: 0.65, contrast: 0.16, dustColor: 0xe2d2b5, dustAmount: 0.35 }). For full procedural albedo+bump+roughness maps, use saltkit-webgl/surfaces; for catalog PBR textures, use materials.createMaterial(id, 1024, { repeat: [12, 12] }).",
+    "code": "import { MeshStandardMaterial } from 'three'\nimport { applyTriplanar } from 'saltkit-webgl/create'\n\nconst mat = stage.own(applyTriplanar(\n  new MeshStandardMaterial({ color: 0xc8bfb0, roughness: 0.88, metalness: 0.04 }),\n  { scale: 0.65, contrast: 0.16, dustColor: 0xe2d2b5, dustAmount: 0.35 }\n))",
+    "tradeoff": "World-space projection anchors grain in world coordinates, so moving meshes slide through the noise field unless kept static.",
+    "verify": "Inspect scaled procedural monoliths side by side in capture.mjs and verify crisp grain and weathered top faces."
+  },
+  {
+    "id": "looks-presets",
+    "title": "Apply a calibrated art-directed look (lighting, weather, fog and LensPass grade) in one call",
+    "tags": [
+      "looks",
+      "applyLook",
+      "LOOKS",
+      "style frame",
+      "film look",
+      "color grade",
+      "bleached-noon",
+      "golden-hour",
+      "overcast-studio",
+      "sodium-industrial",
+      "midnight-cyan",
+      "monochrome-ink"
+    ],
+    "modules": [
+      "looks",
+      "light-rig",
+      "lens",
+      "weather"
+    ],
+    "when": "You want an immediately cohesive visual palette - calibrated so pale architectural concrete never blows out at noon, golden hour has deep sculptural shadows, or nocturnal scenes make glowing seams pop.",
+    "do": "Call applyLook(name, { rig, lens, fog, weather, cameraAzimuth }) with one of bleached-noon, golden-hour, overcast-studio, sodium-industrial, midnight-cyan or monochrome-ink, and pass look.sunScale / look.hemiScale to syncThreeLights.",
+    "code": "import { applyLook } from 'saltkit-webgl/create'\n\nconst look = applyLook('bleached-noon', { rig, lens, fog, weather, cameraAzimuth: 20 })\nstage.use(() => {\n  syncThreeLights(rig, { sun, hemi, fog, glare: sunGlare }, { distance: 70, sunScale: look.sunScale, hemiScale: look.hemiScale })\n})",
+    "tradeoff": "Presets give an intentional starting baseline; override individual lens or fog properties afterward to customize further.",
+    "verify": "Capture an opening frame in capture.mjs and verify highlights are sculpted (not clipped to flat white) and shadows read clearly."
+  },
+  {
+    "id": "surfaces-procedural-pbr",
+    "title": "Generate offline PBR plaster, ceramic, concrete, brushed metal, rippled sand, hazard stripes and live HDR screens",
+    "tags": [
+      "surfaces",
+      "procedural pbr",
+      "procedural concrete",
+      "makeConcreteMaterial",
+      "makeBrushedMetal",
+      "makeSandMaterial",
+      "makeHazardMaterial",
+      "makeLivingCanvas",
+      "living canvas",
+      "live screen",
+      "display",
+      "zero asset",
+      "offline texture",
+      "board form concrete",
+      "makePlasterMaterial",
+      "makeCeramicMaterial",
+      "plaster",
+      "ceramic",
+      "applyTriplanar",
+      "makeStencilDecal"
+    ],
+    "modules": [
+      "surfaces",
+      "runtime"
+    ],
+    "when": "You want tactile architectural concrete (formwork seams, anti-tiling macroVariation, cracks), brushed brass/steel, wind-rippled earth, world-scale safety stripes, or a live glowing HDR 3D canvas screen/gauge with zero external files.",
+    "do": "Import makeConcreteMaterial, makeBrushedMetal, makeSandMaterial, makeHazardMaterial or makeLivingCanvas from saltkit-webgl/surfaces and wrap with stage.own() so all CanvasTexture maps dispose automatically. Stacks cleanly with WorldWarp and RealitySwap.",
+    "code": "import { makeConcreteMaterial, makeBrushedMetal, makeHazardMaterial, makeLivingCanvas } from 'saltkit-webgl/create'\n\nconst concrete = stage.own(makeConcreteMaterial({ tint: '#c7beb0', panels: [2, 4], cracks: 0.3, macroVariation: 0.22, repeat: [8, 8] }))\nconst brass = stage.own(makeBrushedMetal({ color: '#c4964c', scratches: 0.45, roughness: 0.34, metalness: 0.86 }))\nconst hazard = stage.own(makeHazardMaterial({ worldScale: true, stripeWidth: 0.35 }))\nconst screen = stage.own(makeLivingCanvas({ width: 4, height: 2.25, emissive: true, draw: (ctx, w, h) => { ctx.fillStyle = '#0e1722'; ctx.fillRect(0, 0, w, h) } }))",
+    "tradeoff": "Canvas-generated 512px maps are ideal for rapid offline craft and sandboxed environments; combine with MaterialLibrary for photoreal scanned surfaces when salt-media is packed.",
+    "verify": "Inspect close-up surfaces in capture.mjs and verify bump seams, tie-rod pits and anisotropic metal reflections."
+  },
+  {
+    "id": "audio-industrial-foley",
+    "title": "Synthesize zero-latency procedural mechanical foley, velocity scrapes and machine percussion offline",
+    "tags": [
+      "foley",
+      "IndustrialFoley",
+      "procedural foley",
+      "procedural audio",
+      "machine percussion",
+      "industrial percussion",
+      "detent sound",
+      "scrape",
+      "anvil",
+      "piston",
+      "hydraulic",
+      "steam",
+      "webaudio",
+      "FoleySynth"
+    ],
+    "modules": [
+      "foley",
+      "audio",
+      "grab"
+    ],
+    "when": "Interactive 3D handles, rising structures, detents or kinetic typography need immediate mechanical audio (steel scrapes, hydraulic thuds, anvil clanks, beat-grid machine percussion) with zero external audio files.",
+    "do": "Create const foley = stage.own(new IndustrialFoley({ mixer: audio })). Trigger foley.hit('latch'|'piston'|'anvil'|'concrete'|'hydraulic'|'steam'|'sub', intensity) on detents/impacts, drive foley.scrape(handle.speed, { material: 'steel'|'concrete'|'hydraulic' }) in stage.start(dt), and optionally call foley.startBeat({ bpm: 116 }).",
+    "code": "import { IndustrialFoley } from 'saltkit-webgl/create'\n\nconst foley = stage.own(new IndustrialFoley({ mixer: audio, volume: 0.7 }))\n// On detent or shatter impact:\nfoley.hit('piston', 0.85)\n// Continuous velocity-coupled drag scrape inside stage.start(dt):\nfoley.scrape(controlHandle.speed, { material: 'steel' })\n// Beat-quantized industrial percussion:\nfoley.startBeat({ bpm: 116, pattern: ['piston', null, 'latch', 'anvil', 'piston', 'steam', 'latch', 'concrete'] })",
+    "tradeoff": "Procedural synthesis delivers instant zero-latency tactile feedback and honors Mixer mute/volume; layer with ElevenLabs voice/music for richer tonal atmosphere.",
+    "verify": "Verify zero console errors in headless capture.mjs and confirm detent hits + velocity scrape mute cleanly when audio.mute(true) is clicked."
+  },
+  {
+    "id": "scene-populate-front",
+    "title": "Build a sightline-safe self-rising instanced city, colonnade, ruins or pylon front",
+    "tags": [
+      "populate",
+      "populateFront",
+      "self-building city",
+      "rising city",
+      "instanced city",
+      "instanced buildings",
+      "colonnade",
+      "ruins",
+      "pylons",
+      "clear corridor",
+      "sightline corridor"
+    ],
+    "modules": [
+      "populate",
+      "world-warp",
+      "surfaces"
+    ],
+    "when": "You want hundreds of architectural slabs, towers, colonnade pillars or pylons to rise smoothly along a visitor-driven front wave without ever blocking hero 3D signs or foreground controls.",
+    "do": "Call populateFront({ count, style: 'city'|'colonnade'|'ruins'|'pylons', area, clearCorridor: { width: 10, centerX: 0 }, keepClear, material, segmentsY: 4 }), add city.mesh to the scene, optionally apply warp.apply(city.mesh), and call city.setProgress(progress) in Director.sample(t).",
+    "code": "import { populateFront } from 'saltkit-webgl/create'\nimport { makeConcreteMaterial } from 'saltkit-webgl/create'\n\nconst city = stage.own(populateFront({\n  count: 260, style: 'city', area: { minX: -50, maxX: 50, minZ: -85, maxZ: -8 },\n  clearCorridor: { width: 10, centerX: 0 }, segmentsY: 4,\n  material: stage.own(makeConcreteMaterial({ tint: '#bdb4a6', repeat: [2, 4] }))\n}))\nstage.scene.add(city.mesh)\nwarp.apply(city.mesh)\n// Inside Director sample(t) - reversible & scrub-safe:\ncity.setProgress(progress)",
+    "tradeoff": "Procedural architectural boxes prioritize crisp brutalist silhouettes, single-draw GPU speed and smooth WorldWarp bending; pair with hero GLBs or Sculta props for close-up focal detail.",
+    "verify": "Scrub 0 -> 0.5 -> 1.0 in capture.mjs and confirm structures rise along the front while the center sightline corridor stays completely unobstructed."
+  },
+  {
+    "id": "scene-reactor",
+    "title": "Add comic timing, character hesitation and rush-safe reactions beside Director",
+    "tags": [
+      "reactor",
+      "Reactor",
+      "comic timing",
+      "character reaction",
+      "reactive state",
+      "ifRushed",
+      "hesitation",
+      "idle reaction",
+      "scrub safe"
+    ],
+    "modules": [
+      "reactor",
+      "director",
+      "grab"
+    ],
+    "when": "A character, creature or mechanism needs its own comic timing (pause/think -> act -> land with shake/dust/foley) responding to visitor progress without breaking when a visitor rushes or scrubs.",
+    "do": "Create new Reactor({ ifRushed: 'skip-to-latest', onIdle }), register beats with reactor.when(id, { trigger, think, duration, onUpdate, onLand, onSnap, onReset }), call reactor.update(dt, ctx) inside stage.start(dt), and call reactor.syncTo(ctx) inside window.__saltScrub.",
+    "code": "import { Reactor } from 'saltkit-webgl/create'\n\nconst reactor = stage.own(new Reactor({ ifRushed: 'skip-to-latest', onIdle: { after: 6, fire: () => glanceAtVisitor() } }))\nreactor.when('step-1', {\n  trigger: ctx => ctx.progress >= 0.35, think: 0.35, duration: 0.85,\n  onUpdate: u => creature.step(0, 1, u),\n  onLand: () => { shake.impact(0.4); foley.hit('concrete', 0.85) },\n  onSnap: () => creature.snapTo(1), onReset: () => creature.snapTo(0)\n})\n// stage.start(dt): reactor.update(dt, { progress: handle.progress })\n// __saltScrub(p): reactor.syncTo({ progress: p })",
+    "tradeoff": "Always provide onSnap and onReset (or pure onUpdate(0/1)) so rushing and scrubbing stay 100% deterministic.",
+    "verify": "Test both fast rushing input and --scrub 0,0.5,1 in capture.mjs and confirm clean final poses with zero stuck mid-flight states."
+  },
+  {
+    "id": "surface-ground-canvas",
+    "title": "Give the ground persistent physical memory (raked grooves, footprints, burns & carved text)",
+    "tags": [
+      "GroundCanvas",
+      "ground-canvas",
+      "rake",
+      "footprints",
+      "burn marks",
+      "persistent ground",
+      "ground remembers",
+      "carve ground",
+      "bump map"
+    ],
+    "modules": [
+      "ground-canvas",
+      "world-warp",
+      "runtime"
+    ],
+    "when": "You want the ground plane to permanently remember every drag, footprint, crater, burn or carved label with real bump-mapped shadows and instant clear() on restart.",
+    "do": "Instantiate stage.own(new GroundCanvas({ size: 160, resolution: 1024, segments: 64 })), add ground.mesh to stage.scene, and call ground.rake(), ground.stamp(), ground.burn() or ground.drawText() as the visitor acts.",
+    "code": "import { GroundCanvas } from 'saltkit-webgl/create'\n\nconst ground = stage.own(new GroundCanvas({ size: 160, resolution: 1024, segments: 64, baseColor: '#d4c4a8', bumpScale: 0.22 }))\nstage.scene.add(ground.mesh)\nground.rake(0, 4, 0, -18, { width: 4.5, teeth: 7, depth: 0.8 })\nground.stamp(-3, -6, { shape: 'foot', radius: 2.2, depth: 0.85 })",
+    "tradeoff": "Use commit: false during multi-mark batch loops and call ground.commit() once per frame to avoid redundant texture uploads.",
+    "verify": "Capture an overhead shot in capture.mjs and confirm crisp bump-mapped tracks that reset cleanly on Restart."
+  },
+  {
+    "id": "staging-mirror-portal",
+    "title": "Bootstrap a full Stage in 1 line (createStageRig) or drop in a mirror floor / live 3D doorway portal",
+    "tags": [
+      "makeMirrorFloor",
+      "makeDoorPortal",
+      "staging",
+      "mirror floor",
+      "door portal",
+      "alternate layer",
+      "easy mirror",
+      "easy portal",
+      "createStageRig",
+      "one-line stage",
+      "door into another world",
+      "portal door"
+    ],
+    "modules": [
+      "staging",
+      "planar",
+      "portal"
+    ],
+    "when": "You want a live reflective floor showing a hidden layer-2 world or a framed 3D portal into another Scene without hand-writing ShaderMaterial, epoch counters, light layers or +Z exit flips.",
+    "do": "Import makeMirrorFloor or makeDoorPortal from saltkit-webgl/staging. Use mirror.addAlternate(obj) for reflection-only geometry and doorway.setOpen(true/false) to reveal or hide portals cleanly.",
+    "code": "import { createStageRig, makeMirrorFloor, makeDoorPortal } from 'saltkit-webgl/create'\n\nconst rig = createStageRig({ canvas: document.getElementById('stage'), look: 'overcast-studio', scale: 'human' })\nconst mirror = rig.stage.own(makeMirrorFloor(rig.stage, { size: [80, 80], alternateLayer: 2, tint: 0.82 }))\nmirror.addAlternate(hiddenWorldGroup)\n\nconst doorway = rig.stage.own(makeDoorPortal(rig.stage, { destination: otherScene, size: [3.6, 5.4], position: [0, 2.7, -12] }))\ndoorway.setOpen(true)",
+    "tradeoff": "Planar mirrors and live portals each add one extra render pass; keep render target sizes around 512-640px for 60 FPS on integrated GPUs.",
+    "verify": "Inspect in capture.mjs and verify crisp reflection/portal content with zero portal-uniform-color or unlit warnings."
+  },
+  {
+    "id": "stroke-free-draw",
+    "title": "Capture horizon-safe freehand 3D drawing or straight cut lines with undo, replay and GroundCanvas carving",
+    "tags": [
+      "StrokePad",
+      "stroke",
+      "free draw",
+      "draw line",
+      "draw on ground",
+      "sketch",
+      "crease",
+      "cut line",
+      "undo",
+      "replay"
+    ],
+    "modules": [
+      "stroke",
+      "ground-canvas",
+      "camera-guide"
+    ],
+    "when": "Visitors should freely draw lines, creases, walls or trails directly onto a 3D ground plane or surface (state-based creation instead of a 0..1 slider) with horizon-safe clamping, undo and deterministic replay.",
+    "do": "Create stage.own(new StrokePad({ camera, domElement: canvas, scene: stage.scene, maxDistance: 80, straighten: true, ground, onEnd(stroke) { ... } })). Use pad.undo(), pad.clear(), pad.replay([...]) for capture.mjs tests, and frameLiveBounds(objects, { from }) to frame dynamic user creations.",
+    "code": "import { StrokePad } from 'saltkit-webgl/create'\nimport { frameLiveBounds } from 'saltkit-webgl/create'\n\nconst pad = stage.own(new StrokePad({\n  camera, domElement: canvas, scene: stage.scene,\n  planeY: 0, maxDistance: 75, straighten: true, previewColor: 0xd93829,\n  onEnd(stroke) { console.log(stroke.start, stroke.end, stroke.length) }\n}))\n// Auto-frame everything the visitor created:\n// const { pose, reveal } = frameLiveBounds(createdMeshes, { from: openPose, pitch: 65 })",
+    "tradeoff": "Use straighten: true for crisp geometric cuts/creases/walls and straighten: false for organic freehand paths.",
+    "verify": "Drag across the canvas in capture.mjs and verify strokes land cleanly within maxDistance with zero horizon-infinity bugs."
+  },
+  {
+    "id": "scene-assembler",
+    "title": "Assemble thousands of single-draw instanced blocks into any 3D mesh, sculpture or word and morph between shapes",
+    "tags": [
+      "Assembler",
+      "assembler",
+      "block assembly",
+      "voxel assembly",
+      "rubble assemble",
+      "swarm",
+      "morphTo",
+      "reassemble",
+      "instanced blocks"
+    ],
+    "modules": [
+      "assembler",
+      "world-warp",
+      "runtime"
+    ],
+    "when": "You want scattered rubble, debris or a swarm of thousands of blocks to assemble deterministically into any 3D mesh, custom sculpture or makeSign3D text - or morph smoothly from one shape into another in a single draw call.",
+    "do": "Create stage.own(new Assembler({ target, count: 1600, blockSize: 0.42, style: 'scatter'|'swarm'|'stack'|'rise'|'collapse' })), add asm.mesh to stage.scene, drive asm.setProgress(progress) in Director.sample(t), and call asm.morphTo(nextTarget, morphProgress) to transform shapes.",
+    "code": "import { Assembler } from 'saltkit-webgl/create'\n\nconst sculpture = stage.own(new Assembler({ target: statueGroup, count: 1600, blockSize: 0.42, style: 'scatter', scatterRadius: 30 }))\nstage.scene.add(sculpture.mesh)\n// Reversible & scrub-safe:\nsculpture.setProgress(progress)\n// Optional live morph into a second mesh or makeSign3D:\n// sculpture.morphTo(nextShapeGroup, morphProgress)",
+    "tradeoff": "Block/voxel aesthetics excel at bold monumental transformations at 60 FPS (1 draw call); pair with hero GLBs or Sculta CAD for smooth organic close-ups.",
+    "verify": "Scrub 0 -> 0.5 -> 1 in capture.mjs and verify 1 draw call and clean assembly with zero missing blocks."
+  },
+  {
+    "id": "scene-presence",
+    "title": "Give any custom 3D sculpture or character gaze tracking, breathing, blinking, voice-driven jaw and comic flinch",
+    "tags": [
+      "PresenceRig",
+      "presence",
+      "creature rig",
+      "talking sculpture",
+      "lookAt visitor",
+      "blink",
+      "breathing",
+      "jaw",
+      "flinch"
+    ],
+    "modules": [
+      "presence",
+      "reactor",
+      "audio"
+    ],
+    "when": "A custom 3D sculpture, robot, puppet or creature should feel alive - watching the visitor's cursor, breathing, blinking, opening its jaw to speech energy, and flinching or shaking its head when interrupted.",
+    "do": "Attach head, jaw, eyelids and body meshes to stage.own(new PresenceRig({ head, jaw, eyelids, body })), call creature.trackPointer(camera, canvas) or creature.lookAt(pos), feed creature.speak(energy) and creature.flinch() on visitor actions, and call creature.update(dt) (or scrub-safe creature.sample(t)).",
+    "code": "import { PresenceRig } from 'saltkit-webgl/create'\n\nconst creature = stage.own(new PresenceRig({ head: headGroup, jaw: beakMesh, eyelids: [lidL, lidR], body: torsoMesh }))\ncreature.trackPointer(camera, canvas, 12)\nhandle.onStart = () => creature.flinch(0.9)\n// Inside stage.start(dt): creature.speak(voiceEnergy); creature.update(dt)",
+    "tradeoff": "Rotates your existing meshes cleanly around their local pivots - place jaw/head pivots at their hinge joint before attaching.",
+    "verify": "Verify smooth gaze tracking and zero NaN transforms in capture.mjs."
+  },
+  {
+    "id": "light-cinema-sculpt",
+    "title": "Direct volumetric god rays, localized smog-free light beams, chiaroscuro/Rembrandt lighting, gobos and dynamic light tracks",
+    "tags": [
+      "sculptLight",
+      "lightTrack",
+      "makeLightBeam",
+      "light beam",
+      "light cone",
+      "dust beam",
+      "chiaroscuro",
+      "rembrandt",
+      "rim light",
+      "gobo",
+      "practical lamp",
+      "HaloVolume",
+      "god rays",
+      "volumetric shafts",
+      "maxFogDensity",
+      "eclipse",
+      "lightning"
+    ],
+    "modules": [
+      "light-sculpt",
+      "staging",
+      "looks"
+    ],
+    "when": "You want cinema-grade lighting with sculpted key-to-fill ratios, grazing rim separation, crisp localized volumetric light cones without full-screen smog (makeLightBeam), practical glowing lamps, slatted gobos, or seek-safe lighting transitions with fog caps (lightTrack).",
+    "do": "For crisp indoor or selective shafts without washing out distant silhouettes, call makeLightBeam(rig, { from, to, radiusTop, radiusBottom, kelvin, dust }) (<0.3ms, 1 draw call). For global outdoor shafts use air: 'shafts' + lightTrack(rig, keys, { maxFogDensity: 0.008 }) or per-key airDensity: 0. Pair with sculptLight(rig, { subject, style, ratio, rim, practicals, gobo }).",
+    "code": "import { createStageRig, sculptLight, lightTrack, makeLightBeam } from 'saltkit-webgl/create'\n\nconst rig = createStageRig({ canvas: document.getElementById('stage'), look: 'golden-hour' })\nconst beam = makeLightBeam(rig, {\n  from: [0, 8, -2], to: [0, 0, 0], radiusTop: 0.45, radiusBottom: 3.4, kelvin: 3200, intensity: 1.1, dust: 0.45\n})\nconst lights = sculptLight(rig, {\n  subject: hero, style: 'chiaroscuro', ratio: 3.5,\n  rim: { kelvin: 8500, ev: 1.5 },\n  practicals: [{ at: [3, 2.5, 1], kelvin: 2200, halo: true }],\n  gobo: 'blinds', beam: { sweep: 0.25 }\n})\nconst track = lightTrack(rig, [\n  { at: 0, look: 'overcast-studio', practicals: 0.2, airDensity: 0 },\n  { at: 5, look: 'golden-hour', ease: 'cinema', airShafts: 0.55 },\n  { at: 9, cloud: 0.95, flash: 1.0 },\n  { at: 13, eclipse: 0.9, practicals: 1.4 }\n], { sculpt: lights, maxFogDensity: 0.008 })\n// Inside Director.sample(t) or __saltScrub: track.seek(t); beam.update(t)",
+    "tradeoff": "makeLightBeam costs <0.3ms (1 draw call) and never creates full-screen smog; full-screen air:'shafts' adds one half-res raymarch pass and should pair with maxFogDensity on indoor or WorldWarp scenes.",
+    "verify": "Run 'node capture.mjs --light-study --false-color --out work/light-study --compact' and check dynamicRangeEV, shadow %, and hero borderContrastEV."
+  },
+  {
+    "id": "nature-living-world",
+    "title": "Add living skies/storms, swaying wind foliage, warpable 4K-feel Gerstner ocean, reflective puddles and heightAt terrain",
+    "tags": [
+      "nature",
+      "makeLivingSky",
+      "makeStorm",
+      "makeWindy",
+      "makeWaterPlane",
+      "makeTerrain",
+      "ocean",
+      "gerstner",
+      "warpable ocean",
+      "sea waves",
+      "clouds",
+      "aurora",
+      "rain",
+      "snow",
+      "thunderstorm",
+      "wind",
+      "puddles",
+      "water",
+      "terrain",
+      "dunes"
+    ],
+    "modules": [
+      "nature",
+      "staging",
+      "surfaces"
+    ],
+    "when": "You want living organic environments on standard Three.js meshes - animated cloud/storm/aurora skies with HDR lightning, TAA-proof GPU rain/snow, wind-swaying grass/trees with swaying shadows, warpable & RealitySwap-compatible Gerstner ocean waves with CPU heightAt(x, z), reflective puddles with raindrop rings, and sculpted terrain.",
+    "do": "Import makeLivingSky, makeStorm, makeWindy, makeWaterPlane and makeTerrain from saltkit-webgl/create. Use kind: 'ocean' on makeWaterPlane for 1-draw-call physical Gerstner waves that bend with WorldWarp and wipe with RealitySwap (sample wave heights via sea.heightAt(x, z) or sea.sample(x, z) to float boats!). Pass terrain.heightAt into makeStorm({ ground: terrain.heightAt }).",
+    "code": "import { createStageRig, makeLivingSky, makeStorm, makeWindy, makeWaterPlane, makeTerrain, makeSandMaterial } from 'saltkit-webgl/create'\n\nconst rig = createStageRig({ canvas: document.getElementById('stage'), look: 'golden-hour', air: 'shafts' })\nconst sky = makeLivingSky(rig, { mode: 'clouds', cover: 0.6 })\nconst terrain = makeTerrain({ preset: 'dunes', size: 220, height: 10, material: rig.stage.own(makeSandMaterial()) })\nrig.scene.add(terrain.mesh)\n// Warpable + RealitySwap-compatible Gerstner ocean (1 draw call, CPU heightAt for floating props!):\nconst sea = makeWaterPlane(rig, { kind: 'ocean', size: 160, y: 0, waves: 0.9, foam: 0.7 })\n// Or reflective wet puddles with raindrop impact rings:\n// const puddles = makeWaterPlane(rig, { kind: 'puddles', size: 60, y: 0.03, puddles: 0.45, rainRings: 0.6 })\nconst storm = makeStorm(rig, { kind: 'rain', intensity: 0.6, ground: terrain.heightAt })\nmakeWindy(foliageGroup, { stage: rig, strength: 0.3, height: 2.0 })",
+    "tradeoff": "kind:'ocean' uses 1 MeshPhysicalMaterial draw call (no extra reflection pass) and composes cleanly with WorldWarp and RealitySwap; kind:'pond'|'puddles' adds one 512x288 planar reflection pass.",
+    "verify": "Verify 0 shader errors, crisp TAA-visible rain streaks, and WorldWarp/RealitySwap compatibility in capture.mjs."
+  },
+  {
+    "id": "sculpt-silhouette-kitbash",
+    "title": "Extrude multi-color 2D SVG silhouettes and industrial kitbash geometry in JS",
+    "modules": [
+      "sculpt",
+      "assembler",
+      "runtime"
+    ],
+    "tags": [
+      "sculpt",
+      "silhouette",
+      "svg",
+      "extrude",
+      "kitbash",
+      "catenary",
+      "cable",
+      "beam",
+      "gantry",
+      "piston",
+      "sculpture"
+    ],
+    "when": "You want a recognizable, multi-colored hero sculpture, arch, creature silhouette, ribbed steel gantry beam, sagged tension cable or live hydraulic piston directly in JS without external GLBs.",
+    "do": "Pass an SVG path or multi-color zone array to extrudeSilhouette() with height and bevel (feeds straight into Assembler, PresenceRig, WorldWarp and RealitySwap), and pair with makeRibbedBeam, makeCatenary and makePiston.",
+    "code": "import { extrudeSilhouette, Assembler, makeRibbedBeam, makeCatenary, makePiston } from 'saltkit-webgl/create';\n\nconst sculpture = stage.own(extrudeSilhouette([\n  { name: 'frame', path: 'M 0 10 L 0 3 Q 0 0 4 0 Q 8 0 8 3 L 8 10 Z', color: 0xc83a24, depth: 1.4 },\n  { name: 'eye', path: 'M 3 2 L 5 2 L 5 4 L 3 4 Z', color: 0xf4f1ea, depth: 1.8, z: 0.1 }\n], { height: 7, bevel: 0.12 }));\nscene.add(sculpture);\n// Or assemble blocks inheriting all zone colors automatically:\n// const blocks = stage.own(new Assembler({ target: sculpture, count: 2400, blockSize: 0.28 }));\nconst beam = stage.own(makeRibbedBeam(18, { width: 0.8, height: 1.0, ribs: 8 }));\nconst cable = stage.own(makeCatenary([-9, 4.5, 0], [9, 4.5, 0], { sag: 1.5 }));\nconst piston = stage.own(makePiston([-4, 0, 0], [-4, 3.2, -1]));",
+    "tradeoff": "Extruded silhouettes are crisp 2.5D sculptural reliefs; layer multiple zones at different z depths or feed into Assembler for full volumetric sculptural massing.",
+    "verify": "Inspect silhouette proportions and multi-zone bevel highlights in capture.mjs --sheet and check live cable/piston endpoints during drag steps."
+  },
+  {
+    "id": "people-figures-crowd",
+    "title": "Add expressive procedural people (2-bone arm IK, gripping hands, age proportions) and 5-draw-call instanced crowds",
+    "modules": [
+      "people",
+      "nature",
+      "world-warp"
+    ],
+    "tags": [
+      "makePerson",
+      "makeCrowd",
+      "people",
+      "person",
+      "human",
+      "character",
+      "figure",
+      "crowd",
+      "villagers",
+      "pulling rope",
+      "holdLine",
+      "gripping hands",
+      "arm IK",
+      "reachLeft",
+      "holdBoth"
+    ],
+    "when": "A story needs expressive stylized human figures of any age (child/teen/adult/elder) with natural postures, gaze tracking, and gripping hands on ropes/props - or a living crowd of 50\u2013500 villagers pulling a line, walking, sitting, gathering, or cheering at minimal GPU cost.",
+    "do": "Use makePerson({ age, outfit, posture, color, accent, skin }) for sculpted hero figures (2 draw calls, analytical 2-bone arm IK via reachLeft/reachRight/holdBoth, lookAt, walkSpeed). Use makeCrowd(count, { ages, area, heightAt, palette, action }) for 50\u2013500 instanced figures in just 5 draw calls, and call crowd.holdLine(start, end, { height }) to line everyone up gripping and pulling a rope across any terrain.",
+    "code": "import { makePerson, makeCrowd } from 'saltkit-webgl/create';\n\nconst hero = stage.own(makePerson({ age: 'elder', outfit: 'coat', color: '#3c5870', accent: '#c85a32', posture: 'stand' }));\nscene.add(hero.group);\nhero.lookAt([0, 1.6, 5]);\nhero.holdBoth([0.25, 1.05, 0.45], [-0.25, 1.05, 0.45], { grip: 1 });\n\nconst villagers = stage.own(makeCrowd(96, { ages: ['child', 'adult', 'elder'], heightAt: terrain.heightAt }));\nscene.add(villagers.group);\nvillagers.holdLine([-12, 0, 0], [12, 0, 0], { height: 1.05 });\n// Inside stage.start(dt) or scrub:\n// hero.update(t, true); villagers.update(t, true);",
+    "tradeoff": "Both makePerson (2 draw calls) and makeCrowd (5 draw calls) run CPU pose solving so they compose cleanly with WorldWarp (including warped shadows) and RealitySwap; keep large crowds around 60\u2013140 figures on integrated GPUs.",
+    "verify": "Verify min.y grounding, hand grip error (<0.05m on reachable targets), and clean WorldWarp/RealitySwap rendering in capture.mjs."
+  },
+  {
+    "id": "stage-render-modes-cinema30",
+    "title": "Choose explicit GPU render modes (cinema 60fps, cinema30 30fps max fidelity, performance, eco)",
+    "tags": [
+      "cinema30",
+      "30fps",
+      "30 fps",
+      "render mode",
+      "quality mode",
+      "fsr",
+      "ao",
+      "contact shadows",
+      "mood",
+      "clock"
+    ],
+    "modules": [
+      "staging",
+      "render-modes",
+      "mood",
+      "clock",
+      "lens"
+    ],
+    "when": "A dense architectural, photorealistic or atmospheric scene wants maximum visual quality (full 1.0x scale, AO, contact shadows, volumetric shafts, many actors) locked smoothly to 30 FPS - or fast 60 FPS via FSR 1.0.",
+    "do": "Pass mode: \"cinema30\" (or \"cinema\" / \"performance\" / \"eco\") to createStageRig(). Toggle at runtime with rig.setMode(\"cinema30\") or use rig.mood.to(\"golden-hour\", 3) for smooth cross-act transitions.",
+    "code": "import { createStageRig } from 'saltkit-webgl/create'\n\nconst rig = createStageRig({\n  canvas: document.getElementById('stage'),\n  look: 'golden-hour',\n  mode: 'cinema30', // locked 30 FPS max quality (or 'cinema' 60fps w/ FSR)\n  scale: 'vista'\n})\nrig.lens.letterbox(0.11, 0.8)\nrig.lens.fade(0, 1.2) // fade in from black\nrig.mood.to('midnight-cyan', 4.0) // smooth look + light + fog transition",
+    "tradeoff": "cinema30 doubles per-frame GPU headroom (~30 ms budget) for dense geometry, actors and AO; use cinema (60 FPS + FSR 1.0) for fast action games.",
+    "verify": "Press F3 to confirm telemetry pill reports stable 30.0 FPS in cinema30 or 60.0 FPS in cinema with 0 postWarmupProgramDelta."
+  },
+  {
+    "id": "surface-detail-weathering-hooks",
+    "title": "Add seamless hex-tiling, wetness puddles, rain ripples, snow/moss & micro-material hooks",
+    "tags": [
+      "surfaceDetail",
+      "hex tiling",
+      "wetness",
+      "puddles",
+      "rain ripples",
+      "snow",
+      "moss",
+      "sheen",
+      "translucency",
+      "glint",
+      "iridescence",
+      "wood",
+      "brick",
+      "marble",
+      "rust"
+    ],
+    "modules": [
+      "surface-detail",
+      "material-hooks",
+      "surfaces"
+    ],
+    "when": "Large floors, facades, fabrics, foliage or roads need rich micro-detail without visible texture repetition or extra texture units.",
+    "do": "Combine Salt 1.5 procedural surfaces (makeWoodPlanksMaterial, makeBrickMasonryMaterial, makeRustedSteelMaterial, makeMarbleMaterial, makeWovenMaterial) with applySurfaceDetail() for hex-tiling, wetness, puddles, rain ripples and snow/moss, or add applyFabricSheen/applyTranslucency/applyGlint/applyIridescence.",
+    "code": "import { makeBrickMasonryMaterial, surfaceDetail, applyFabricSheen } from 'saltkit-webgl/create'\n\nconst brick = stage.own(makeBrickMasonryMaterial({ seed: 2 }))\nconst detail = surfaceDetail(brick, { rig, hexTile: true, wetness: 0.75, puddles: 0.5, rainRipples: 0.6, snow: 0.15 })\napplyFabricSheen(velvetMat, { color: 0xd9a88c, roughness: 0.45 })",
+    "tradeoff": "All surface-detail noise shares 1 single packed 3-scale texture across the entire scene (<= 1 texture unit).",
+    "verify": "Inspect close-up and grazing angles via rig.materialSwatch() to verify zero tiling seams and crisp wet specular highlights."
+  },
+  {
+    "id": "light-materials-ray-reflections",
+    "title": "Add analytical lamp ray-reflections, window light shafts, caustics & bounce to PBR surfaces",
+    "tags": [
+      "light-materials",
+      "ray reflections",
+      "lamp reflections",
+      "windowLight",
+      "caustics",
+      "bounce",
+      "afterlight",
+      "wet reflections"
+    ],
+    "modules": [
+      "light-materials",
+      "ao",
+      "interior-window"
+    ],
+    "when": "Wet streets, tiled pools, halls or night interiors need convincing real-time reflections of lamps, windows and caustics without expensive planar reflection passes.",
+    "do": "Call lightMaterials(rig, floorMat, { lamps, windowLight, caustics, bounce }) on key floor/wall PBR materials. Salt automatically enforces WebGL2 16-texture-unit headroom (<= 13 units worst case) before mutating.",
+    "code": "import { lightMaterials } from 'saltkit-webgl/create'\n\nconst lm = lightMaterials(rig, floorMat, {\n  lamps: { capacity: 4, items: [{ center: [0, 3.2, -4], halfU: [0.4, 0, 0], halfV: [0, 0.8, 0], color: [1.0, 0.72, 0.42], power: 6 }] },\n  bounce: { emitters: { weight: 0.8, range: 12 } },\n  caustics: { strength: 0.35, scale: 1.6 }\n})",
+    "tradeoff": "Analytical reflections cost ~0.4 ms GPU vs ~2.4 ms for a planar mirror pass and stay crisp on curved or rough surfaces.",
+    "verify": "Verify 0 GL/ANGLE warnings in ?qa=1 and inspect grazing lamp streaks across wet or glossy floor tiles."
+  },
+  {
+    "id": "actors-rocketbox-crowd-hands",
+    "title": "Cast photorealistic Rocketbox actors (115 library), animated animals, 1000-agent crowds & FP hands",
+    "tags": [
+      "loadActor",
+      "rocketbox",
+      "115 actors",
+      "casting sheet",
+      "makeCrowd",
+      "1000 crowd",
+      "makeHands",
+      "makePerson",
+      "visemes",
+      "animals"
+    ],
+    "modules": [
+      "actor-rig",
+      "people",
+      "person-face",
+      "person-hands",
+      "crowd-agents"
+    ],
+    "when": "A story or game needs photorealistic human characters (doctors, pilots, chefs, firefighters, elders, children, everyday adults), expressive stylized leads, animated wildlife, first-person hands or large 1,000-person crowds at 60 FPS.",
+    "do": "Browse & visually cast actors with `salt.assetSheet(\"medical\", \"work/cast.jpg\", { kind: \"scene\" })`, pack with `salt.pack({ scenes: [\"rb-medical-female-02\", \"actor-anims-female\"] })`, and load with loadActor(url, { renderer, clipsUrl }). Pair with makeCrowd(1000) for background density and makeHands() for zero-clip FP hands.",
+    "code": "import { loadActor, makeCrowd, makeHands } from 'saltkit-webgl/create'\n\nconst doctor = stage.own(await loadActor('./scenes/actors/rocketbox/Medical_Female_02.mid.glb', {\n  renderer: stage.renderer,\n  clipsUrl: './scenes/actors/anims-female.glb'\n}))\ndoctor.play('talk')\nscene.add(doctor.root)\nconst crowd = stage.own(makeCrowd({ count: 400, seed: 7 }))\nscene.add(crowd.root)",
+    "tradeoff": "6-12 simultaneous photorealistic Rocketbox actors run at 60 FPS (20-35 in cinema30); combine hero Rocketbox actors with 1,000-agent makeCrowd for massive scenes.",
+    "verify": "Confirm doctor.clips.length === 25, morph targets respond to voice.visemes(), and crowd renders in <= 25 draw calls."
+  },
+  {
+    "id": "audio-plate-foley-visemes-score",
+    "title": "Combine Dattorro Plate Reverb, modal Foley, formant voice lip-sync, raycast occlusion & CinemaScore",
+    "tags": [
+      "RoomPlateReverb",
+      "dattorro",
+      "foley",
+      "visemes",
+      "occlusion",
+      "CinemaScore",
+      "adaptive music",
+      "lip sync"
+    ],
+    "modules": [
+      "room-plate",
+      "audio",
+      "foley",
+      "cinema-score"
+    ],
+    "when": "A scene needs realistic room acoustics, tactile modal hits/footsteps, zero-file adaptive score, muffled sound behind walls, or voice-driven mouth animation without extra audio assets.",
+    "do": "Create a Mixer, attach createPlateReverb(audio, \"hall\") presets (room/studio/plate/hall/cathedral/void), call mixer.setOcclusionMeshes(walls), read voice.visemes() for speech-driven lip sync, and optionally import CinemaScore from saltkit-webgl/cinema-score.",
+    "code": "import { Mixer, createPlateReverb, FoleySynth } from 'saltkit-webgl/create'\nimport { CinemaScore } from 'saltkit-webgl/cinema-score'\n\nconst audio = stage.own(new Mixer())\nconst plate = stage.own(await createPlateReverb(audio, 'hall'))\naudio.setOcclusionMeshes(wallMeshes)\nconst score = stage.own(new CinemaScore(audio.ctx))\nscore.setTension(0.45)",
+    "tradeoff": "RoomPlateReverb uses an inline AudioWorklet (0 network requests); CinemaScore is 0 KB in core unless explicitly imported.",
+    "verify": "Check audio-review peak < -1 dBTP and verify voice.visemes() drives actor jaw/lips smoothly during dialogue."
+  },
+  {
+    "id": "extras-0kb-power-subpaths",
+    "title": "Import 0-KB-core optional power-subpaths (trees, CSG, fracture, navmesh, Ink, SDF caves, WFC, 4K text, KCC)",
+    "tags": [
+      "flora",
+      "csg",
+      "fracture",
+      "subdivide",
+      "springbone",
+      "nav",
+      "story",
+      "ink",
+      "caves",
+      "sdf",
+      "wfc",
+      "typography",
+      "troika",
+      "meshwalk",
+      "power subpaths"
+    ],
+    "modules": [
+      "flora",
+      "csg",
+      "fracture",
+      "subdivide",
+      "springbone",
+      "nav",
+      "story",
+      "caves",
+      "wfc",
+      "typography",
+      "meshwalk"
+    ],
+    "when": "A project needs botanical trees (1,362 species), boolean doorways/arches, Voronoi shattering, Loop subdivision, cloth/hair spring chains, NavMesh/YUKA AI, Ink branching stories, Marching-Cubes caves, 3D WFC/Poisson/erosion, 4K SDF WOFF fonts, or stairs/ramps KCC.",
+    "do": "Import only the specific subpath you need - unused subpaths add literally 0 bytes to public/app.js. Run `salt.subpaths()` to see all 15 subpaths and licenses.",
+    "code": "import { makeFloraTree } from 'saltkit-webgl/flora'\nimport { subtract } from 'saltkit-webgl/csg'\nimport { make3DText, SALT_FONTS } from 'saltkit-webgl/typography'\nimport { createStory } from 'saltkit-webgl/story'\n\nconst oak = stage.own(makeFloraTree({ species: 'Quercus robur', seed: 42 }))\nconst title = stage.own(make3DText('THE OBSERVATORY', { font: SALT_FONTS.serif, fontSize: 0.45 }))",
+    "tradeoff": "Each power subpath is strictly tree-shaken & MIT/OFL-1.1 licensed; check `node salt.mjs size` after bundling.",
+    "verify": "Confirm `node build.mjs` bundles cleanly and unused subpaths never appear in app.js."
+  },
+  {
+    "id": "code-mode-workflows-live-rig",
+    "title": "Use Salt 1.5 Programmatic Code Mode (salt code / salt mcp) & live rig.inspect/tune/photo",
+    "tags": [
+      "code mode",
+      "salt code",
+      "salt sdk",
+      "salt mcp",
+      "workflows",
+      "rig.inspect",
+      "rig.tune",
+      "rig.photo",
+      "exec.mjs",
+      "ablate",
+      "sweep"
+    ],
+    "modules": [
+      "tools",
+      "rig-inspect",
+      "staging"
+    ],
+    "when": "You want to batch API lookups, asset/actor casting sheets, sculta CAD, builds, warm Chrome playtesting, GPU ablation and parameter sweeps in 1 call instead of 15 sequential shell turns.",
+    "do": "Run `node salt.mjs sdk` once, then batch work inside `node salt.mjs code \"<async js>\"` (or MCP `salt_code`) and reuse the warm browser via `salt.browser()` + `rig.inspect()` / `rig.tune(patch)` / `rig.photo({ samples: 16 })`.",
+    "code": "// Run via: node salt.mjs code \"...\"\nconst actors = salt.sceneAssets({ category: 'actor', query: 'female doctor' });\nconst sheet = await salt.assetSheet(actors.slice(0, 8), 'work/doctors.jpg');\nconst shot = await salt.camera('frame', { center: [0, 1.5, 0], size: [0.8, 1.8, 0.8], scale: 'ms' });\nreturn { count: actors.length, sheet, pose: shot.pose };",
+    "tradeoff": "Always filter/summarize inside your JS snippet before returning so agent context stays razor-lean.",
+    "verify": "Run `node salt.mjs sdk` and `node salt.mjs code \"return Object.keys(salt.workflows())\"` to confirm all 10 workflows and 48 methods are live."
+  }
+]

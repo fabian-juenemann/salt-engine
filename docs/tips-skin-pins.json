@@ -1,0 +1,23 @@
+[
+  {
+    "id": "skin-pins-eyelids",
+    "title": "Keep lashes or seam details attached while a surface bends",
+    "tags": [
+      "eyelash",
+      "morph pins",
+      "deforming mesh",
+      "Augenbrauen",
+      "Wimpern verrutschen",
+      "Anker",
+      "Naht"
+    ],
+    "modules": [
+      "skin-pins"
+    ],
+    "when": "The skin geometry uses CPU-updated Float32 positions. roots and guide are dedicated XYZ buffer attributes and point is a reusable Vector3. Attach one detail between vertices 5 and 6.",
+    "do": "Set up the edge and rest guide before the first draw. Update pins after posing the skin. Enable version tracking when every edit sets position.needsUpdate.",
+    "code": "import {SurfacePins} from 'saltkit-webgl/skin-pins'\nconst pins = new SurfacePins(skin, roots, {guide, trackVersion:true})\npins.edge(5, 6, 0.4, point).hinge(0.001, 0.003)\npins.update()\nfunction blink(amount) { return pins.update(amount * 0.65) }",
+    "tradeoff": "The first update seals all attachments. Partial ranges assume one renderer. GPU-only deformation needs a CPU pose.",
+    "verify": "Call blink(1) twice on a held mesh. The second call should return false. Change vertex 6, mark its position attribute dirty and verify that the root follows."
+  }
+]

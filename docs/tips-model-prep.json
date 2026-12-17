@@ -1,0 +1,24 @@
+[
+  {
+    "id": "assets-embedded-budget",
+    "title": "Cap distant model bitmaps before upload",
+    "tags": [
+      "Texturspeicher",
+      "eingebettete Bilder",
+      "Modellhöhe",
+      "bitmap cap",
+      "shared texture",
+      "GLB",
+      "ground placement"
+    ],
+    "modules": [
+      "model-prep",
+      "model-catalog"
+    ],
+    "when": "A fresh, privately owned model carries oversized embedded bitmaps and will stay at a distance. A catalog lease pins the model.",
+    "do": "Choose the edge limit from the nearest intended view. Prepare before any rendering, then place the actor with local catalog bounds. Keep externally shared bitmaps untouched.",
+    "code": "import {reduceModelImages,groundModel} from 'saltkit-webgl/model-prep'\nconst asset = await lease.ready\nconst report = await reduceModelImages(asset,768)\nconst actor = asset.instantiate()\nif (entry.bounds) groundModel(actor.root,entry.bounds,[2,0,-1],1.3,0)\nconsole.log(report.savedImageBytes)",
+    "tradeoff": "Replaces and closes owned bitmaps. It skips compressed and manual mip textures. The byte estimate includes generated mips. Download size stays fixed.",
+    "verify": "Compare the nearest view, alias map dimensions and restored context. Release actors before giving up the lease."
+  }
+]

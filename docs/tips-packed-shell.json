@@ -1,0 +1,51 @@
+[
+  {
+    "id": "packed-shell-loft",
+    "title": "Build smooth indexed shells without retaining a full float material payload",
+    "tags": [
+      "Schale",
+      "Karosserie",
+      "Wiederholung",
+      "Ghost",
+      "cheap replay",
+      "half floats",
+      "geometry budget",
+      "loft",
+      "Geisterfahrzeug",
+      "Geisterauto",
+      "replay silhouette"
+    ],
+    "modules": [
+      "packed-shell"
+    ],
+    "when": "A lamp, fairing or prop can be shaped from a few cross sections and rendered with a single material.",
+    "do": "Build a PackedShell once and use shellGLSL in the vertex shader. Select surface:false at construction for a pure silhouette with no UVs or finish attributes.",
+    "code": "import {PackedShell,shellFinish} from 'saltkit-webgl/packed-shell'\nconst mold = new PackedShell()\nconst enamel = shellFinish('#ee8539', 2, .95)\nmold.loft(enamel, [[0,0,0,.4,.42],[.5,0,.03,.48,.54],[.9,0,0,.38,.43]])\nmold.rod(enamel, [0,.5,0], [0,1.1,0], .025, .04, 8, true)\nconst geometry = mold.build('Lamp shade')",
+    "tradeoff": "A full shell stores 26 bytes per vertex plus indices. A silhouette uses 18. The builder keeps temporary arrays until released. Use consistent station channels and a two-sided material.",
+    "verify": "Compare a replay's position, normal and index arrays before and after disabling surface. They must match. Sum attribute array sizes independently of indices."
+  },
+  {
+    "id": "packed-shell-pivots",
+    "title": "Give different parts of one indexed mesh separate movement tags",
+    "tags": [
+      "Scharnier",
+      "Radaufhängung",
+      "Karosserie",
+      "Oktaeder",
+      "octahedral normals",
+      "wheel joint",
+      "pivot",
+      "Radnabe",
+      "joint ID"
+    ],
+    "modules": [
+      "packed-shell",
+      "dents"
+    ],
+    "when": "A casing combines a stationary surface and a rotary part using a custom vertex shader.",
+    "do": "Call pivot before the rotating piece and body before returning to static parts. Decode the normal with saltCoachNormal(normal.xy) from coachGLSL. Read floor(coach.z/16.) for the joint.",
+    "code": "import {coachSkin,coachFinish} from 'saltkit-webgl/packed-shell'\nconst casing = coachSkin()\nconst metal = coachFinish(0x546672,.3,.7)\ncasing.patch(metal,8,2,(u,v)=>[u,v,.05*u*u])\ncasing.pivot()\ncasing.ellipsoid(metal,[.5,.4,.15],[.2,.2,.04])\nconst meshData = casing.geometry()",
+    "tradeoff": "The 24 byte layout stores only two normal components. Use the custom decode and keep dents away from rotating joints. Add enough culling padding for motion.",
+    "verify": "Inspect joint 0 on the patch and 1 on the rotating piece. Check a back-facing patch, the culling envelope and its repaired normals."
+  }
+]

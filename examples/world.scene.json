@@ -1,0 +1,2745 @@
+{
+  "version": 1,
+  "kit": "world",
+  "name": "Die Uhr der Gezeiten",
+  "environment": {
+    "title": "DAS OBSERVATORIUM",
+    "hint": "Berühre die drei Himmelskörper, um die Gezeiten zu wecken.",
+    "finale": "Das Meer hat seine Zeit wiedergefunden.",
+    "sky": "#04091e",
+    "horizon": "#b6796c",
+    "fog": "#53647b",
+    "density": 0.027,
+    "exposure": 1.13,
+    "stars": 2900,
+    "dust": 510,
+    "seed": 711,
+    "aurora": 1.45,
+    "water": {
+      "level": 0,
+      "color": "#103d45",
+      "waves": 0.51,
+      "reflection": 0.76
+    },
+    "moon": {
+      "at": [
+        5.55,
+        4.52,
+        -70
+      ],
+      "color": "#ffeab5",
+      "radius": 3.65
+    },
+    "islands": {
+      "height": 4.9,
+      "radius": 28,
+      "color": "#344c44"
+    }
+  },
+  "camera": {
+    "at": [
+      2.08,
+      3.82,
+      11.02
+    ],
+    "look": [
+      0,
+      2.56,
+      0
+    ],
+    "fov": 36,
+    "speed": 3.8
+  },
+  "materials": {
+    "aurum": {
+      "kind": "metal",
+      "size": 128,
+      "color": "#eeb564",
+      "accent": "#ffe39b",
+      "roughness": 0.27,
+      "metalness": 0.65,
+      "seed": 617,
+      "layers": [
+        {
+          "pattern": "scratches",
+          "roughness": 0.59,
+          "amount": 0.29,
+          "opacity": 0.2,
+          "scale": 28
+        }
+      ]
+    },
+    "bronze": {
+      "kind": "metal",
+      "size": 128,
+      "color": "#794222",
+      "accent": "#bd7e44",
+      "roughness": 0.27,
+      "metalness": 0.7,
+      "seed": 617,
+      "layers": [
+        {
+          "pattern": "scratches",
+          "roughness": 0.59,
+          "amount": 0.29,
+          "opacity": 0.2,
+          "scale": 28
+        }
+      ]
+    },
+    "slate": {
+      "source": "material/slate_driveway",
+      "tint": "#a4bac8",
+      "saturation": 0.76,
+      "contrast": 1.04,
+      "size": 256,
+      "repeat": [
+        3,
+        1.6
+      ],
+      "roughness": 0.7,
+      "metalness": 0.03
+    },
+    "marble": {
+      "source": "material/marble_01",
+      "size": 256,
+      "roughness": 0.23,
+      "repeat": 3
+    },
+    "teal": {
+      "kind": "solid",
+      "color": "#44e2ff",
+      "roughness": 0.27,
+      "emissive": "#1fbeff",
+      "emissiveIntensity": 1.72
+    },
+    "amber": {
+      "kind": "solid",
+      "color": "#ff9f3c",
+      "roughness": 0.27,
+      "emissive": "#ff8825",
+      "emissiveIntensity": 2.52
+    }
+  },
+  "assets": {
+    "pedestal": {
+      "parts": [
+        {
+          "shape": "lathe",
+          "segments": 64,
+          "profile": [
+            [
+              2.24,
+              -0.26
+            ],
+            [
+              2.24,
+              0.14
+            ],
+            [
+              2.18,
+              0.19
+            ],
+            [
+              2.05,
+              0.21
+            ],
+            [
+              2.05,
+              0.32
+            ],
+            [
+              1.97,
+              0.34
+            ],
+            [
+              1.78,
+              0.42
+            ],
+            [
+              1.78,
+              0.54
+            ],
+            [
+              1.65,
+              0.58
+            ],
+            [
+              0.05,
+              0.59
+            ]
+          ],
+          "material": "slate"
+        },
+        {
+          "shape": "torus",
+          "radius": 2.19,
+          "tube": 0.04,
+          "at": [
+            0,
+            0.16,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "torus",
+          "radius": 2.04,
+          "tube": 0.02,
+          "at": [
+            0,
+            0.33,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "torus",
+          "radius": 1.76,
+          "tube": 0.04,
+          "at": [
+            0,
+            0.53,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "cylinder",
+          "radius": 1.65,
+          "height": 0.06,
+          "at": [
+            0,
+            0.6,
+            0
+          ],
+          "material": "marble",
+          "segments": 56
+        },
+        {
+          "shape": "torus",
+          "radius": 1.59,
+          "tube": 0.015,
+          "at": [
+            0,
+            0.64,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "torus",
+          "radius": 1.39,
+          "tube": 0.018,
+          "at": [
+            0,
+            0.64,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "torus",
+          "radius": 1.01,
+          "tube": 0.012,
+          "at": [
+            0,
+            0.64,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "repeat": {
+            "count": 36,
+            "turn": [
+              0,
+              10,
+              0
+            ]
+          },
+          "parts": [
+            {
+              "shape": "box",
+              "size": [
+                0.035,
+                0.035,
+                0.15
+              ],
+              "at": [
+                0,
+                0.64,
+                1.49
+              ],
+              "material": "bronze"
+            }
+          ]
+        },
+        {
+          "repeat": {
+            "count": 12,
+            "turn": [
+              0,
+              30,
+              0
+            ]
+          },
+          "parts": [
+            {
+              "shape": "box",
+              "size": [
+                0.109,
+                0.112,
+                0.206
+              ],
+              "at": [
+                0,
+                0.42,
+                1.81
+              ],
+              "material": "aurum"
+            },
+            {
+              "shape": "box",
+              "size": [
+                0.027,
+                0.073,
+                0.042
+              ],
+              "at": [
+                0,
+                0.42,
+                1.927
+              ],
+              "material": "amber"
+            }
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "radius": 0.98,
+          "height": 0.1,
+          "at": [
+            0,
+            0.685,
+            0
+          ],
+          "material": "bronze",
+          "segments": 56
+        },
+        {
+          "shape": "cylinder",
+          "radius": 0.9,
+          "height": 0.17,
+          "at": [
+            0,
+            0.77,
+            0
+          ],
+          "material": "slate",
+          "segments": 56
+        },
+        {
+          "shape": "torus",
+          "radius": 0.87,
+          "tube": 0.026,
+          "at": [
+            0,
+            0.833,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "cylinder",
+          "radius": 0.78,
+          "height": 0.02,
+          "at": [
+            0,
+            0.862,
+            0
+          ],
+          "material": "teal",
+          "segments": 56
+        },
+        {
+          "shape": "lathe",
+          "segments": 36,
+          "profile": [
+            [
+              0.61,
+              0.85
+            ],
+            [
+              0.54,
+              0.99
+            ],
+            [
+              0.4,
+              1.01
+            ],
+            [
+              0.28,
+              1.07
+            ],
+            [
+              0.23,
+              1.17
+            ]
+          ],
+          "material": "bronze"
+        },
+        {
+          "shape": "torus",
+          "radius": 0.46,
+          "tube": 0.018,
+          "at": [
+            0,
+            1.01,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "cylinder",
+          "radius": 0.177,
+          "height": 0.19,
+          "at": [
+            0,
+            1.12,
+            0
+          ],
+          "material": "amber",
+          "segments": 56
+        }
+      ]
+    },
+    "clock": {
+      "parts": [
+        {
+          "shape": "torus",
+          "radius": 1.865,
+          "tube": 0.067,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "bronze",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "shape": "torus",
+          "radius": 1.904,
+          "tube": 0.018,
+          "at": [
+            0,
+            0,
+            0.045
+          ],
+          "material": "aurum",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "shape": "torus",
+          "radius": 1.814,
+          "tube": 0.021,
+          "at": [
+            0,
+            0,
+            0.063
+          ],
+          "material": "aurum",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "shape": "torus",
+          "radius": 1.74,
+          "tube": 0.013,
+          "at": [
+            0,
+            0,
+            0.028
+          ],
+          "material": "aurum",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "shape": "torus",
+          "radius": 1.548,
+          "tube": 0.028,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "shape": "torus",
+          "radius": 1.485,
+          "tube": 0.009,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "teal",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "repeat": {
+            "count": 60,
+            "turn": [
+              0,
+              0,
+              6
+            ]
+          },
+          "parts": [
+            {
+              "shape": "box",
+              "size": [
+                0.018,
+                0.116,
+                0.032
+              ],
+              "at": [
+                0,
+                1.64,
+                0.045
+              ],
+              "material": "aurum"
+            }
+          ]
+        },
+        {
+          "repeat": {
+            "count": 12,
+            "turn": [
+              0,
+              0,
+              30
+            ]
+          },
+          "parts": [
+            {
+              "shape": "extrude",
+              "outline": [
+                [
+                  0,
+                  0.25
+                ],
+                [
+                  -0.081,
+                  0
+                ],
+                [
+                  0,
+                  -0.25
+                ],
+                [
+                  0.081,
+                  0
+                ]
+              ],
+              "depth": 0.036,
+              "material": "aurum",
+              "at": [
+                0,
+                1.66,
+                0.06
+              ]
+            },
+            {
+              "shape": "extrude",
+              "outline": [
+                [
+                  0,
+                  0.16
+                ],
+                [
+                  -0.043,
+                  0
+                ],
+                [
+                  0,
+                  -0.16
+                ],
+                [
+                  0.043,
+                  0
+                ]
+              ],
+              "depth": 0.036,
+              "material": "slate",
+              "at": [
+                0,
+                1.65,
+                0.084
+              ]
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.037,
+              "at": [
+                0,
+                1.65,
+                0.11
+              ],
+              "material": "amber",
+              "segments": 8
+            }
+          ]
+        },
+        {
+          "repeat": {
+            "count": 4,
+            "turn": [
+              0,
+              0,
+              90
+            ]
+          },
+          "parts": [
+            {
+              "shape": "extrude",
+              "outline": [
+                [
+                  0,
+                  0.258
+                ],
+                [
+                  -0.084,
+                  0
+                ],
+                [
+                  0,
+                  -0.258
+                ],
+                [
+                  0.084,
+                  0
+                ]
+              ],
+              "depth": 0.036,
+              "material": "bronze",
+              "at": [
+                0,
+                1.97,
+                0
+              ]
+            },
+            {
+              "shape": "extrude",
+              "outline": [
+                [
+                  0,
+                  0.111
+                ],
+                [
+                  -0.032,
+                  0
+                ],
+                [
+                  0,
+                  -0.111
+                ],
+                [
+                  0.032,
+                  0
+                ]
+              ],
+              "depth": 0.036,
+              "material": "teal",
+              "at": [
+                0,
+                2.013,
+                0.032
+              ]
+            }
+          ]
+        },
+        {
+          "repeat": {
+            "count": 24,
+            "turn": [
+              0,
+              0,
+              15
+            ]
+          },
+          "parts": [
+            {
+              "shape": "sphere",
+              "radius": 0.066,
+              "at": [
+                0,
+                1.87,
+                0.05
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ]
+        }
+      ]
+    },
+    "cage": {
+      "parts": [
+        {
+          "shape": "torus",
+          "radius": 1.34,
+          "tube": 0.026,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "shape": "torus",
+          "radius": 1.29,
+          "tube": 0.009,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "teal",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "shape": "sphere",
+          "radius": 0.12,
+          "at": [
+            0,
+            1.33,
+            0
+          ],
+          "material": "marble",
+          "segments": 18
+        },
+        {
+          "shape": "sphere",
+          "radius": 0.085,
+          "at": [
+            0,
+            -1.33,
+            0
+          ],
+          "material": "aurum",
+          "segments": 18
+        },
+        {
+          "repeat": {
+            "count": 4,
+            "turn": [
+              0,
+              0,
+              90
+            ]
+          },
+          "parts": [
+            {
+              "shape": "extrude",
+              "outline": [
+                [
+                  0,
+                  0.13
+                ],
+                [
+                  -0.048,
+                  0
+                ],
+                [
+                  0,
+                  -0.13
+                ],
+                [
+                  0.048,
+                  0
+                ]
+              ],
+              "depth": 0.036,
+              "material": "bronze",
+              "at": [
+                0,
+                1.3,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "sun": {
+      "parts": [
+        {
+          "shape": "sphere",
+          "radius": 0.445,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "amber",
+          "segments": 48
+        },
+        {
+          "shape": "torus",
+          "radius": 0.514,
+          "tube": 0.025,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "shape": "torus",
+          "radius": 0.62,
+          "tube": 0.016,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "repeat": {
+            "count": 16,
+            "turn": [
+              0,
+              0,
+              22.5
+            ]
+          },
+          "parts": [
+            {
+              "shape": "extrude",
+              "outline": [
+                [
+                  0,
+                  0.174
+                ],
+                [
+                  -0.031,
+                  0
+                ],
+                [
+                  0,
+                  -0.174
+                ],
+                [
+                  0.031,
+                  0
+                ]
+              ],
+              "depth": 0.036,
+              "material": "aurum",
+              "at": [
+                0,
+                0.66,
+                0
+              ]
+            }
+          ]
+        },
+        {
+          "repeat": {
+            "count": 8,
+            "turn": [
+              0,
+              0,
+              45
+            ]
+          },
+          "parts": [
+            {
+              "shape": "extrude",
+              "outline": [
+                [
+                  0,
+                  0.246
+                ],
+                [
+                  -0.027,
+                  0
+                ],
+                [
+                  0,
+                  -0.246
+                ],
+                [
+                  0.027,
+                  0
+                ]
+              ],
+              "depth": 0.036,
+              "material": "amber",
+              "at": [
+                0,
+                0.74,
+                -0.032
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "shrine": {
+      "parts": [
+        {
+          "shape": "lathe",
+          "profile": [
+            [
+              0.51,
+              -0.14
+            ],
+            [
+              0.51,
+              0.17
+            ],
+            [
+              0.4,
+              0.22
+            ],
+            [
+              0.38,
+              0.29
+            ],
+            [
+              0.253,
+              0.42
+            ],
+            [
+              0.211,
+              0.81
+            ],
+            [
+              0.22,
+              0.96
+            ],
+            [
+              0.41,
+              1.12
+            ],
+            [
+              0.41,
+              1.21
+            ],
+            [
+              0.04,
+              1.21
+            ]
+          ],
+          "material": "slate",
+          "segments": 32
+        },
+        {
+          "shape": "torus",
+          "radius": 0.501,
+          "tube": 0.02,
+          "at": [
+            0,
+            0.155,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "torus",
+          "radius": 0.36,
+          "tube": 0.02,
+          "at": [
+            0,
+            0.31,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "torus",
+          "radius": 0.225,
+          "tube": 0.017,
+          "at": [
+            0,
+            0.93,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "shape": "torus",
+          "radius": 0.41,
+          "tube": 0.026,
+          "at": [
+            0,
+            1.19,
+            0
+          ],
+          "rotate": [
+            90,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 64,
+          "radialSegments": 6
+        },
+        {
+          "repeat": {
+            "count": 8,
+            "turn": [
+              0,
+              45,
+              0
+            ]
+          },
+          "parts": [
+            {
+              "shape": "box",
+              "size": [
+                0.035,
+                0.53,
+                0.032
+              ],
+              "at": [
+                0,
+                0.664,
+                0.227
+              ],
+              "material": "aurum"
+            }
+          ]
+        },
+        {
+          "repeat": {
+            "count": 6,
+            "turn": [
+              0,
+              60,
+              0
+            ]
+          },
+          "parts": [
+            {
+              "shape": "cone",
+              "radius": 0.03,
+              "height": 0.516,
+              "at": [
+                0,
+                1.37,
+                0.302
+              ],
+              "material": "aurum",
+              "segments": 6
+            }
+          ]
+        },
+        {
+          "shape": "cylinder",
+          "radius": 0.276,
+          "height": 0.06,
+          "at": [
+            0,
+            1.229,
+            0
+          ],
+          "material": "aurum",
+          "segments": 20
+        }
+      ]
+    },
+    "beacon": {
+      "parts": [
+        {
+          "shape": "sphere",
+          "radius": 0.24,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "teal",
+          "segments": 28
+        },
+        {
+          "shape": "torus",
+          "radius": 0.311,
+          "tube": 0.017,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "shape": "torus",
+          "radius": 0.352,
+          "tube": 0.009,
+          "at": [
+            0,
+            0,
+            0
+          ],
+          "material": "aurum",
+          "segments": 96,
+          "radialSegments": 8
+        },
+        {
+          "repeat": {
+            "count": 4,
+            "turn": [
+              0,
+              0,
+              90
+            ]
+          },
+          "parts": [
+            {
+              "shape": "extrude",
+              "outline": [
+                [
+                  0,
+                  0.081
+                ],
+                [
+                  -0.037,
+                  0
+                ],
+                [
+                  0,
+                  -0.081
+                ],
+                [
+                  0.037,
+                  0
+                ]
+              ],
+              "depth": 0.036,
+              "material": "aurum",
+              "at": [
+                0,
+                0.37,
+                0
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "coast": {
+      "parts": [
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            -15,
+            0,
+            -6
+          ],
+          "scale": 1.27
+        },
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            -7.6,
+            0,
+            -8
+          ],
+          "scale": 0.81
+        },
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            -9.2,
+            0,
+            -9
+          ],
+          "scale": 1.22
+        },
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            -10,
+            0,
+            -6
+          ],
+          "scale": 0.58
+        },
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            4.9,
+            0,
+            -12
+          ],
+          "scale": 0.9
+        },
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            6.6,
+            0,
+            -14
+          ],
+          "scale": 0.62
+        },
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            11,
+            0,
+            -10
+          ],
+          "scale": 1.25
+        },
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            12.25,
+            0,
+            -9
+          ],
+          "scale": 0.82
+        },
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            17,
+            0,
+            -13
+          ],
+          "scale": 1.58
+        },
+        {
+          "parts": [
+            {
+              "shape": "cylinder",
+              "bottom": 0.581,
+              "top": 0.39,
+              "height": 3.88,
+              "at": [
+                0,
+                1.77,
+                0
+              ],
+              "material": "slate",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.62,
+              "height": 0.28,
+              "at": [
+                0,
+                3.54,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "cylinder",
+              "radius": 0.348,
+              "height": 0.707,
+              "at": [
+                0,
+                3.99,
+                0
+              ],
+              "material": "amber",
+              "segments": 10
+            },
+            {
+              "repeat": {
+                "count": 6,
+                "turn": [
+                  0,
+                  60,
+                  0
+                ]
+              },
+              "parts": [
+                {
+                  "shape": "box",
+                  "size": [
+                    0.058,
+                    0.787,
+                    0.068
+                  ],
+                  "at": [
+                    0,
+                    4,
+                    0.361
+                  ],
+                  "material": "slate"
+                }
+              ]
+            },
+            {
+              "shape": "cone",
+              "radius": 0.612,
+              "height": 1.75,
+              "at": [
+                0,
+                5.17,
+                0
+              ],
+              "material": "bronze",
+              "segments": 10
+            },
+            {
+              "shape": "sphere",
+              "radius": 0.065,
+              "at": [
+                0,
+                6.1,
+                0
+              ],
+              "material": "aurum",
+              "segments": 8
+            }
+          ],
+          "at": [
+            -21,
+            0,
+            -18
+          ],
+          "scale": 1.64
+        }
+      ]
+    }
+  },
+  "objects": {
+    "base": {
+      "asset": "pedestal"
+    },
+    "dial": {
+      "asset": "clock",
+      "at": [
+        0,
+        3.02,
+        0
+      ],
+      "rotate": [
+        -7,
+        10,
+        0
+      ],
+      "spin": [
+        0,
+        0,
+        -1.8
+      ]
+    },
+    "orbit": {
+      "asset": "cage",
+      "at": [
+        0,
+        3.02,
+        0.04
+      ],
+      "rotate": [
+        23,
+        -30,
+        18
+      ],
+      "spin": [
+        0,
+        8,
+        11
+      ]
+    },
+    "ecliptic": {
+      "asset": "cage",
+      "at": [
+        0,
+        3.02,
+        0.08
+      ],
+      "rotate": [
+        -53,
+        21,
+        -24
+      ],
+      "spin": [
+        5,
+        -7,
+        -13
+      ],
+      "scale": 0.84
+    },
+    "solar": {
+      "asset": "sun",
+      "at": [
+        0,
+        3.02,
+        0.2
+      ],
+      "rotate": [
+        0,
+        11,
+        0
+      ],
+      "spin": [
+        0,
+        0,
+        5
+      ],
+      "glow": {
+        "size": 4.7,
+        "color": "#ff8a2f",
+        "opacity": 0.56
+      }
+    },
+    "west": {
+      "asset": "shrine",
+      "at": [
+        -2.95,
+        0,
+        0.61
+      ]
+    },
+    "east": {
+      "asset": "shrine",
+      "at": [
+        2.95,
+        0,
+        0.61
+      ]
+    },
+    "tide": {
+      "asset": "beacon",
+      "at": [
+        -2.95,
+        1.81,
+        0.61
+      ],
+      "float": [
+        0.071,
+        0.41,
+        0.3
+      ],
+      "rotate": [
+        0,
+        16,
+        0
+      ],
+      "spin": [
+        0,
+        0,
+        8
+      ],
+      "glow": {
+        "size": 2.66,
+        "color": "#27ecff",
+        "opacity": 0.67
+      }
+    },
+    "ember": {
+      "asset": "beacon",
+      "at": [
+        2.95,
+        1.81,
+        0.61
+      ],
+      "float": [
+        0.071,
+        0.35,
+        1
+      ],
+      "rotate": [
+        0,
+        -12,
+        0
+      ],
+      "spin": [
+        0,
+        0,
+        -8
+      ],
+      "glow": {
+        "size": 2.33,
+        "color": "#865aff",
+        "opacity": 0.69
+      }
+    },
+    "spires": {
+      "asset": "coast",
+      "scale": [
+        1,
+        0.62,
+        1
+      ],
+      "castShadow": false
+    }
+  },
+  "lights": {
+    "air": {
+      "type": "hemisphere",
+      "color": "#c2d6e4",
+      "ground": "#af826a",
+      "intensity": 1.4
+    },
+    "moon": {
+      "type": "directional",
+      "color": "#ffdfae",
+      "intensity": 2.68,
+      "at": [
+        -4,
+        9,
+        5
+      ],
+      "target": [
+        0,
+        1,
+        0
+      ],
+      "shadow": true
+    },
+    "rim": {
+      "type": "directional",
+      "color": "#65caff",
+      "at": [
+        6,
+        5,
+        -4
+      ],
+      "intensity": 2.85
+    },
+    "sunLamp": {
+      "type": "point",
+      "color": "#ff8b38",
+      "at": [
+        0,
+        3.1,
+        0.4
+      ],
+      "intensity": 12,
+      "distance": 5.9
+    },
+    "tideLamp": {
+      "type": "point",
+      "follow": "tide",
+      "color": "#1ee9ff",
+      "intensity": 4,
+      "distance": 4
+    },
+    "emberLamp": {
+      "type": "point",
+      "follow": "ember",
+      "color": "#1ee9ff",
+      "intensity": 4,
+      "distance": 4
+    }
+  },
+  "tracks": [
+    {
+      "id": "heartbeat",
+      "target": "solar",
+      "loop": true,
+      "ease": "smooth",
+      "keys": [
+        {
+          "time": 0,
+          "scale": 0.94
+        },
+        {
+          "time": 2.3,
+          "scale": 1.03
+        },
+        {
+          "time": 4.6,
+          "scale": 0.94
+        }
+      ]
+    }
+  ],
+  "events": [
+    {
+      "id": "tide",
+      "on": "tap",
+      "target": "tide",
+      "title": "Ebbe",
+      "actions": [
+        {
+          "text": "Das Meer hält den Atem an."
+        },
+        {
+          "sound": "sound/bell-small",
+          "gain": 0.65,
+          "pitch": 0.74,
+          "follow": "tide"
+        },
+        {
+          "time": 0.16,
+          "burst": "tide",
+          "color": "#59efff"
+        },
+        {
+          "time": 0.43,
+          "sound": "sound/water-drip",
+          "gain": 0.47,
+          "pitch": 0.74,
+          "follow": "tide"
+        },
+        {
+          "target": "tide",
+          "at": [
+            -2.95,
+            2.38,
+            0.5
+          ],
+          "duration": 0.9
+        },
+        {
+          "time": 0.32,
+          "target": "tideLamp",
+          "intensity": 12,
+          "duration": 0.72
+        },
+        {
+          "time": 0.8,
+          "target": "camera",
+          "look": [
+            -1.1505,
+            2.45,
+            0
+          ],
+          "at": [
+            -0.4750000000000001,
+            3.27,
+            10.64
+          ],
+          "duration": 1.57
+        }
+      ]
+    },
+    {
+      "id": "sun",
+      "on": "tap",
+      "target": "solar",
+      "title": "Sonne",
+      "actions": [
+        {
+          "text": "Ein Funke löst sich aus der Sonne."
+        },
+        {
+          "sound": "sound/bell-small",
+          "gain": 0.7,
+          "pitch": 1.47,
+          "follow": "solar"
+        },
+        {
+          "burst": "solar",
+          "color": "#ffd276"
+        },
+        {
+          "time": 0.16,
+          "target": "sunLamp",
+          "intensity": 40,
+          "duration": 1.6
+        },
+        {
+          "time": 0.17,
+          "target": "orbit",
+          "rotate": [
+            60,
+            113,
+            29
+          ],
+          "duration": 1.76
+        },
+        {
+          "time": 0.22,
+          "target": "camera",
+          "look": [
+            0,
+            2.82,
+            0
+          ],
+          "at": [
+            -1.6,
+            3.8,
+            9.33
+          ],
+          "duration": 1.72
+        }
+      ]
+    },
+    {
+      "id": "ember",
+      "on": "tap",
+      "target": "ember",
+      "title": "Flut",
+      "actions": [
+        {
+          "text": "Die Flut bringt das Licht zurück."
+        },
+        {
+          "sound": "sound/bell-small",
+          "gain": 0.65,
+          "pitch": 1.11,
+          "follow": "ember"
+        },
+        {
+          "time": 0.16,
+          "burst": "ember",
+          "color": "#59efff"
+        },
+        {
+          "time": 0.43,
+          "sound": "sound/water-drip",
+          "gain": 0.47,
+          "pitch": 1.11,
+          "follow": "ember"
+        },
+        {
+          "target": "ember",
+          "at": [
+            2.95,
+            2.38,
+            0.5
+          ],
+          "duration": 0.9
+        },
+        {
+          "time": 0.32,
+          "target": "emberLamp",
+          "intensity": 12,
+          "duration": 0.72
+        },
+        {
+          "time": 0.8,
+          "target": "camera",
+          "look": [
+            1.1505,
+            2.45,
+            0
+          ],
+          "at": [
+            2.475,
+            3.27,
+            10.64
+          ],
+          "duration": 1.57
+        }
+      ]
+    },
+    {
+      "id": "dawn",
+      "on": "complete",
+      "actions": [
+        {
+          "time": 1.6,
+          "text": "Die drei Stimmen treffen sich im Licht."
+        },
+        {
+          "time": 1.78,
+          "burst": "solar",
+          "color": "#ffce77"
+        },
+        {
+          "time": 1.8,
+          "target": "dial",
+          "rotate": [
+            -7,
+            10,
+            180
+          ],
+          "duration": 5
+        },
+        {
+          "time": 1.8,
+          "target": "camera",
+          "at": [
+            0.29,
+            1.5,
+            12.5
+          ],
+          "look": [
+            0,
+            2.39,
+            0
+          ],
+          "duration": 4.5
+        },
+        {
+          "time": 2.3,
+          "target": "tide",
+          "at": [
+            -1.24,
+            4.44,
+            0.21
+          ],
+          "duration": 3.3
+        },
+        {
+          "time": 2.33,
+          "target": "ember",
+          "at": [
+            1.24,
+            4.44,
+            0.21
+          ],
+          "duration": 3.3
+        },
+        {
+          "time": 2.9,
+          "sound": "sound/bell-small",
+          "pitch": 0.8,
+          "gain": 0.62
+        },
+        {
+          "time": 3.3,
+          "sound": "sound/bell-small",
+          "pitch": 1.2,
+          "gain": 0.62
+        },
+        {
+          "time": 3.7,
+          "sound": "sound/bell-small",
+          "pitch": 1.6,
+          "gain": 0.55
+        },
+        {
+          "time": 5.8,
+          "burst": "solar",
+          "color": "#ffe9a8"
+        }
+      ]
+    }
+  ],
+  "duration": 90,
+  "bpm": 68,
+  "sounds": [
+    {
+      "id": "sea",
+      "sound": "sound/baltic-surf",
+      "gain": 0.38,
+      "loop": true,
+      "fadeIn": 1.7,
+      "fadeOut": 2
+    },
+    {
+      "id": "music",
+      "synth": {
+        "kind": "cue",
+        "notes": [
+          [
+            45,
+            52
+          ],
+          null,
+          64,
+          69,
+          71,
+          null,
+          76,
+          null,
+          [
+            41,
+            48
+          ],
+          null,
+          60,
+          65,
+          69,
+          null,
+          72,
+          null
+        ],
+        "bpm": 64,
+        "beats": 0.5,
+        "voice": "bell",
+        "volume": 0.36
+      },
+      "gain": 0.35,
+      "loop": true,
+      "fadeIn": 2,
+      "fadeOut": 2
+    }
+  ]
+}

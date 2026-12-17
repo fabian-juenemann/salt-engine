@@ -1,0 +1,23 @@
+[
+  {
+    "id": "assets-basis-preview",
+    "title": "Choose a KTX2 policy for GPU, software or isolated previews",
+    "tags": [
+      "KTX2",
+      "Basis Universal",
+      "CSP",
+      "model preview",
+      "Modell ohne Textur",
+      "Texturen fehlen",
+      "Vorschau"
+    ],
+    "modules": [
+      "model-catalog"
+    ],
+    "when": "A model imports on WebGL but a restricted inspection host cannot run the Basis transcoder.",
+    "do": "Keep gpu on a WebGL renderer. Use rgba for CPU texture sampling with a decoder, or geometry for inspection without it. Mark possible missing maps in the report.",
+    "code": "import {ModelCatalog} from 'saltkit-webgl/model-catalog'\n\nconst models = await ModelCatalog.open(catalogURL, {ktx2: 'geometry'})\nconst mayLackMaps = models.get(selectedKey).ktx\nconst lease = models.acquire(selectedKey)\ntry { await lease.ready }\nfinally { lease.release(); models.dispose() }",
+    "tradeoff": "Geometry mode omits Basis-only bindings. RGBA output requires more memory. Meshopt geometry decoding is separate.",
+    "verify": "Check the catalog row, preview material factors and pool usage. Review materials in a WebGL build with GPU decoding before judging final appearance."
+  }
+]

@@ -1,0 +1,177 @@
+# Solar-system views and local detail
+
+`Planet` and `Starfield` are optional WebGL 2 background layers. They use
+the view of a Three perspective camera while ordinary objects keep their
+own depth range. No images, star catalogues, models or network requests
+are needed. The seed determines the generated patterns.
+
+## Small browser example
+
+Use an existing canvas with a CSS width and height. Bundle this module with
+`saltkit-webgl` and the peer dependency `three`.
+
+```js
+import { Vector3 } from 'three'
+import { Stage, Planet, Starfield, FloatingOrigin, WorldPoint } from 'saltkit-webgl'
+
+const stage = new Stage({ canvas: document.querySelector('canvas') })
+const sky = stage.own(new Starfield({ count: 47000, seed: 224 }))
+const globe = stage.own(new Planet({
+  radius: 6300000, mapSize: 2048, seed: 36,
+  sun: new Vector3(-.85, .46, .32), lights: .72
+}))
+sky.group.rotation.z = -.34
+stage.scene.add(sky.group, globe.mesh)
+
+const center = new WorldPoint(4e16, -1.3e16, 2.4e16)
+const eye = center.clone().add(new Vector3(0, 0, 22600000))
+const origin = stage.own(new FloatingOrigin()).add(globe.mesh, center)
+const target = new Vector3()
+stage.use(({ renderer }) => globe.prepare(renderer))
+stage.start((dt, seconds) => {
+  origin.update(eye, stage.camera)
+  stage.camera.lookAt(origin.toLocal(center, target))
+  globe.mesh.rotation.y = 2.598 + seconds * .008
+  globe.wind = .46 + seconds * .00161
+})
+
+// At teardown call stage.dispose()
+```
+
+`prepare(renderer)` submits the atlas pass on first use and after a WebGL
+context loss. It returns `true` when it submitted work. Calling it before
+every render is safe. Use one renderer per planet, and keep this call outside
+any render callback that runs during the main scene draw. A project with its
+own render loop can call it immediately before `renderer.render(scene, camera)`.
+The caller owns context restoration and should call `preventDefault()` on
+`webglcontextlost` when managing the canvas directly. `Stage` does this.
+
+## Controls and limits
+
+| Object | Parameters and ownership |
+| --- | --- |
+| `WorldPoint` and `FloatingOrigin` | See [camera-relative coordinates](origin.md). Put local assets under a separate root per anchor. |
+| `Starfield` | `count` covers the whole sphere, default 47,000, range 0 to 250,000. Rotate `group` to orient the dust band. Set `stars.visible` and `sky.visible` independently. `dust` ranges from 0 to 1. |
+| `Planet` | Position `mesh` at the planet centre, use a positive radius and uniform scale. Rotate the mesh to turn the surface. `sun` is a mutable nonzero world direction. `sea`, `rock` and `ice` accept Three colour values at construction. |
+| `Planet` layers | `clouds`, `atmosphere` and `lights` are strengths from 0 to 1. `wind` is a longitudinal cloud offset in radians. The caller owns all time progression. |
+| `mapSize` | Even atlas width from 256 to 4096. Height is half the width. The default 2048 × 1024 RGBA8 atlas with all mips costs about 10.67 MiB. Check the renderer texture limit. |
+| `bytes` | The globe counts the atlas, mips and a 128 KiB detail volume. The sky counts its packed attributes and noise field. Driver allocations, the canvas, geometry overhead and CPU copies are separate. |
+| `dispose()` | Detaches the background objects, drops their listeners and disposes resources. Use `stage.own(...)` or call it yourself. Keep shared scene, renderer and local object lifetimes separate. |
+
+The shader projects a conservative screen rectangle and intersects rays with
+a sphere in radius units. It draws the sky, stars and planet in that order at
+the far depth, with depth writes disabled. Leave their render orders from
+10,000 through 10,002 and parent group order intact. Keep normal foreground
+depth testing and the default opaque ordering, or respect these orders in
+a custom sorter. Direct-to-canvas additive stars blend in the output colour
+space. Render to a linear target for linear accumulation.
+
+The intended camera is outside the atmosphere. The globe has no collision
+surface or ground-level terrain. The horizon uses approximate optical columns,
+Rayleigh and forward scattering, with a second shell for cloud parallax and
+shadow. Night lights, cloud systems and oceans are synthetic. Stars are fixed
+directions with no distance parallax. Mesh raycasting is disabled on these
+layers. More than one overlapping globe needs explicit back-to-front ordering
+or a separate compositing scheme.
+
+## German technical example
+
+Open `/cosmos/` in the built laboratory. `Fernblick` starts at 384,400 km
+from the selected target. `Planet`, `Horizont`, `Sonde` and `Objektiv` lead
+to `Schraube` at 6.2 cm. The reference centre is about 4.84 × 10¹⁶ m from
+zero. A logarithmic camera path and a moving aim point keep the selected
+part in view. The camera approaches one mesh. The satellite is omitted at
+a projected diameter below 0.68 pixels. Solar cells, the curved objective,
+the machined collar and the recessed socket are generated by the example.
+
+Drag to orbit. Use the wheel, pinch gesture or distance slider to zoom.
+With the canvas focused, use 1 to 6 for destinations, left/right for orbit,
+up/down for zoom, I/K for tilt, Space for pause and H to hide the controls.
+`Flug starten` starts the full camera move and the same button interrupts it.
+`Umlauf` changes the viewing angle around the globe. Click the FPS display
+for metrics. Reduced-motion mode starts paused and uses instant preset
+changes. A deliberate flight or direct navigation can resume motion. Without
+WebGL 2 the buttons and slider retain a two-dimensional distance diagram.
+
+`?native` hides the controls, fixes internal scale and keeps the example's
+2,304,000-pixel cap. `?low` limits pixels to 921,600, uses a 1024-wide map,
+22,500 stars, coarser geometry and smaller shadows. Compact views up to
+600 CSS pixels on the shorter screen side start at up to 1.6 physical
+samples per CSS pixel along each axis. The low-memory limit is 1.25.
+The same area budget and automatic downscaling still apply after rotation.
+The full view requests MSAA on suitable desktop configurations.
+`?noaa` disables the request.
+The lab uses no GPU vendor checks.
+
+## Reproduction and provenance
+
+`node --test spec/origin.test.mjs spec/cosmos.test.mjs` checks coordinate
+bounds, precision, object lifetime and allocation limits. In the source
+workspace run `node tools/check-cosmos.mjs` for a standalone local build,
+serial Chrome GPU checks and `checks/cosmos.json`. `--quick` runs short
+smoke samples and writes `checks/cosmos-quick.json`. Screenshots are taken
+outside timing windows. The device report distinguishes canvas dimensions,
+actual framebuffer pixels, frame intervals, CPU submission time and delayed
+WebGL timer queries. A forced redraw of the same two object-local shadow
+maps provides the comparison for the cached camera move.
+
+### Measurements on the reference laptop
+
+The 13 December 2026 run used headless Chrome 158 with ANGLE, AMD Radeon
+Graphics (0x15BF), D3D11 and WebGL 2 timer queries. At 1920 × 1080 the first
+ready check completed in 1.11 s. The full profile used 74,000 stars,
+a 3072 × 1536 atlas and 4× MSAA. The stage used the browser frame clock
+without a fixed FPS cap. Each path includes 20 warm-up frames outside the
+sample window. The minimum rate uses trailing one-second windows ending
+at each frame, with fractional weight for the oldest overlapping interval.
+
+| Path | Internal pixels | Frames | FPS mean / minimum | Frame p95 / max ms | CPU mean ms | GPU mean / p95 ms |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Planet | 1920 × 1080 | 96 | 60.00 / 59.99 | 16.80 / 17.20 | 0.43 | 4.26 / 4.36 |
+| Camera around probe | 1920 × 1080 | 96 | 60.00 / 59.99 | 16.80 / 17.20 | 0.44 | 5.98 / 6.84 |
+| Same move, forced shadows | 1920 × 1080 | 96 | 60.01 / 60.00 | 16.80 / 16.80 | 0.45 | 6.83 / 7.52 |
+| Macro | 1920 × 1080 | 96 | 60.00 / 59.99 | 16.80 / 16.90 | 0.28 | 8.34 / 8.55 |
+| Distance sweep | 1920 × 1080 | 210 | 60.00 / 59.98 | 16.80 / 17.10 | 0.49 | 5.89 / 8.75 |
+| Same sweep, adaptive | 1920 × 1080 | 210 | 60.01 / 59.97 | 16.80 / 17.20 | 0.59 | 5.95 / 8.75 |
+| Camera cuts | 1920 × 1080 | 96 | 59.99 / 59.98 | 16.80 / 17.10 | 0.34 | 6.32 / 9.44 |
+| Changing solar angle | 1920 × 1200 | 96 | 60.00 / 59.97 | 16.80 / 17.10 | 0.60 | 7.35 / 8.30 |
+| Economy sweep | 1280 × 720 | 150 | 60.01 / 59.98 | 16.80 / 17.10 | 0.72 | 2.42 / 3.29 |
+
+Adaptive rendering stayed at native resolution in this run. Economy used
+1920 × 1080 output and coarser assets. Estimated payloads were 37.05 MiB
+and 6.90 MiB respectively, excluding canvas and MSAA storage, driver
+overhead, CPU copies and process memory. Disabling MSAA changed mean GPU
+time from 8.34 to 7.71 ms on the macro move and made fine edges more jagged.
+Reusing two instrument-space shadow maps during the probe move saved 192
+shadow passes over 96 frames. Mean GPU time changed from 6.83 to 5.98 ms.
+One pose compared with forced refresh gave exactly matching RGB bytes.
+
+A separate run used the actual flight button. It crossed 5,934 cell boundaries
+summed along the three axes in 14.77 s, with 883 frames, no reversals and
+one probe appearance. The minimum rolling rate was 57.98 FPS. The longest
+frame took 33.40 ms. The camera reached the 6.2 cm target.
+
+At 1600 × 756, moving the entire macro setup from 4.84 × 10¹⁶ m to zero
+changed zero framebuffer pixels. A 0.1 mm translation across a cell boundary
+also changed zero pixels. Across 16 poses, the largest CPU-projected anchor
+offset was below 0.000001 px. These are separate checks. The browser test
+also restored a lost context while paused, released all tracked textures
+and geometries, and tested WebGL-disabled startup. A simulated 390 × 844
+touch viewport at DPR 2 used 624 × 962 internal pixels without MSAA.
+After a pinch and rotation it used 1350 × 476. A physical phone and a
+projector remain untested.
+
+`node tools/check-cosmos.mjs --size` reproduces `checks/cosmos-size.json`.
+Marking six GLSL template initializers as pure increased source size by 144
+bytes. With Three external and esbuild 0.28.2, a consumer of `Starfield`
+alone went from 10,335 to 4,810 bytes (gzip 4,657 to 2,452). `Planet` alone
+went from 14,496 to 12,603 bytes. The two-class bundle and the complete
+example each retained their previous SHA-256 hash. This comparison applies
+to the listed imports only.
+
+The phase functions and relative wavelength coefficients adapt
+[Three.js r187 Sky.js](https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/objects/Sky.js).
+This orbital implementation replaces the ground-view path with an approximate
+spherical column and its own cloud atlas. The example uses Three's
+`mergeGeometries` utility to combine the instrument into one draw. Keep the
+[MIT notice](../NOTICE.txt) with redistributed bundles.

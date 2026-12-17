@@ -1,0 +1,11 @@
+#view{cursor:grab}#view:active{cursor:grabbing}
+body{--gold:#ffce86}
+#swell{color:#ffd69c}
+#swell:disabled{opacity:.72}
+@media (max-width:895px) and (min-height:551px){
+ .rail{display:grid;grid-template-columns:1fr auto;justify-items:center}
+ .gust{grid-column:span 2;grid-row:1}
+ .rail>div:first-child{grid-column:span 2}
+ footer{padding-top:20px}
+}
+@media (pointer:coarse){#hint{font-size:11px}}

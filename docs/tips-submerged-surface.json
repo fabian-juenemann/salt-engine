@@ -1,0 +1,28 @@
+[
+  {
+    "id": "weather-submerged-reflections",
+    "title": "Render an underwater mirror and a moving Snell window",
+    "tags": [
+      "Snell window",
+      "underwater mirror",
+      "water underside",
+      "total reflection",
+      "Snelliussches Fenster",
+      "Wasseroberfläche von unten",
+      "Totalreflexion",
+      "Spiegelung"
+    ],
+    "modules": [
+      "submerged-surface",
+      "dive-effects",
+      "underwater",
+      "caustics",
+      "planar"
+    ],
+    "when": "A perspective camera stays below water. The Underwater volume named sea already borrows a projected caustic grid.",
+    "do": "Add the underside once and enable layer 2 on reflected meshes. Update the camera, then project and capture. Advance epoch for animated objects.",
+    "code": "import {DiveField} from 'saltkit-webgl/dive-effects'\nimport {SubmergedSurface} from 'saltkit-webgl/submerged-surface'\nconst surface = stage.own(new SubmergedSurface(new DiveField(sea),{grid:84,width:288,height:216}))\nstage.scene.add(surface.mesh)\nfunction waterFrame(time,epoch) {\n  stage.camera.updateMatrixWorld()\n  surface.update(stage.camera,time)\n  surface.project(stage.renderer)\n  surface.capture(stage.renderer,stage.scene,stage.camera,epoch)\n}",
+    "tradeoff": "The mirror costs a second view on refresh. Economy mode disables that capture and enables a three-sample beam. Use a single scattering path.",
+    "verify": "Look down and check mirror.enabled. Roll 90 degrees near the horizon and look back up. Check that reflected actors move with their epoch."
+  }
+]

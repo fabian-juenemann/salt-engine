@@ -1,0 +1,63 @@
+[
+  {
+    "id": "face-batch-compact",
+    "title": "Pack atlas surfaces with byte normals and colours",
+    "tags": [
+      "atlas",
+      "packed geometry",
+      "GPU memory",
+      "Fassaden",
+      "Geometrie",
+      "Speicher"
+    ],
+    "modules": [
+      "face-batch"
+    ],
+    "when": "Large signs or shopfronts use many separate meshes with repeated material changes.",
+    "do": "Pack adjacent panels with PackedFaces and normalized UV16 atlas crops. Use a colour texture and a material with vertexColors enabled.",
+    "code": "import { PackedFaces } from 'saltkit-webgl/face-batch'\nconst wall = new PackedFaces('Glasshouse', { uv: 1, uv16: true })\nwall.face(0xffdfb8, [0,0,0], [1,0,0], [1,2,0], [0,2,0], [.05,.05,.45,.95])\nexport const geometry = wall.geometry()\nwall.clear(true)",
+    "tradeoff": "UV16 clamps to the unit square. Keep floating UVs for repeat or signed pivots. Byte colours clip overbright highlights.",
+    "verify": "Confirm four vertices, six indices and a normalized Uint16 UV stream. Check panel winding and mip bleed from neighbouring tiles."
+  },
+  {
+    "id": "face-batch-prelit",
+    "title": "Bake a stable sun into distant architecture",
+    "tags": [
+      "geometry",
+      "baked lighting",
+      "HDR",
+      "Sonne",
+      "Gebäude",
+      "Beleuchtung"
+    ],
+    "modules": [
+      "face-batch"
+    ],
+    "when": "A static skyline spends fragment time on lighting that never changes.",
+    "do": "Use PrelitBatch to compute directional box shading during construction. Render the Float32 vertex gains with MeshBasicMaterial.",
+    "code": "import { MeshBasicMaterial } from 'three'\nimport { PrelitBatch, faceFrame } from 'saltkit-webgl/face-batch'\nconst batch = new PrelitBatch({ x: .6, y: .8, z: 0 })\nbatch.box(faceFrame(0,0,0), 0,4,0, 9,8,6, 0xe7d5b9)\nexport const hall = batch.build(new MeshBasicMaterial({ vertexColors: true }))\nbatch.clear(true)",
+    "tradeoff": "The result has no normals and cannot relight after a sun change. Partition the skyline into groups small enough to cull.",
+    "verify": "View every box side with front-face culling. Inspect colour peaks before tone mapping and compare visible draws at both ends of the street."
+  },
+  {
+    "id": "face-batch-mask",
+    "title": "Recolour four details from a single mask",
+    "tags": [
+      "mask",
+      "RGBA",
+      "palette",
+      "façade",
+      "Farbe",
+      "Fenster",
+      "Fassade"
+    ],
+    "modules": [
+      "face-batch"
+    ],
+    "when": "Many painted details need different colours but a separate texture per prop is expensive.",
+    "do": "Use a linear RGBA map with facePalette. Red multiplies the material tint and vertex colour. Green, blue and alpha weight the three supplied colours.",
+    "code": "import { MeshLambertMaterial } from 'three'\nimport { facePalette } from 'saltkit-webgl/face-batch'\nexport function enamel(map) {\n  const panel = new MeshLambertMaterial({ map, vertexColors: true })\n  return facePalette(panel, { green: 0xffc573, blue: 0x226a84, alpha: 0xffdb94 })\n}",
+    "tradeoff": "The alpha channel drives diffuse colour, so use a separate opacity mechanism. Supply a dedicated material with unmodified compilation hooks and a NoColorSpace map.",
+    "verify": "Use a four-stripe test texture with one channel on per stripe. Change one palette colour and check only the corresponding stripe responds, including mip transitions."
+  }
+]

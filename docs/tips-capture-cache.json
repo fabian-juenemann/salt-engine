@@ -1,0 +1,46 @@
+[
+  {
+    "id": "capture-cache-cadence",
+    "title": "Limit mirror updates independently from display refresh",
+    "tags": [
+      "mirror clock",
+      "capture cadence",
+      "iGPU",
+      "Spiegel ruckelt",
+      "Rückspiegel",
+      "Kamerabewegung"
+    ],
+    "modules": [
+      "capture-cache",
+      "planar",
+      "runtime"
+    ],
+    "when": "A planar mirror repeats expensive work. Assume a stage and enabled mirror with current camera matrices.",
+    "do": "Gate a secondary image with CaptureClock. Supply the camera in both calls for immediate movement. Use null in both to budget motion too.",
+    "code": "import {CaptureClock} from 'saltkit-webgl/capture-cache'\nconst rate = new CaptureClock(18)\nstage.use(() => {\n  const {time,camera,renderer,scene} = stage\n  if (rate.due(time,camera,!mirror.ready) && mirror.capture(renderer,scene,camera,rate.epoch+1)) rate.mark(time,camera)\n})",
+    "tradeoff": "A moving eye may update every frame. Omitting the eye adds latency. Keep a clock per independently cached target.",
+    "verify": "Compare mirror.count and stage.frame over ten idle seconds, a pan and one resize. Check time reversal and context restore."
+  },
+  {
+    "id": "capture-cache-cubes",
+    "title": "Refresh room reflections in priority order",
+    "tags": [
+      "local probes",
+      "cube fade",
+      "reflection hitch",
+      "Spiegelung",
+      "Würfeltextur",
+      "Lichtwechsel"
+    ],
+    "modules": [
+      "capture-cache",
+      "reflections",
+      "lighting"
+    ],
+    "when": "Several local cubemaps compete with shadow and glass passes. Assume stage-owned BlendedProbe instances and a changing sun phase.",
+    "do": "Update the queue after changing light values. Exclude each reflective object from its own map and use animated false for the final update.",
+    "code": "import {ProbeQueue} from 'saltkit-webgl/capture-cache'\nconst queue = new ProbeQueue([chromeProbe,woodProbe])\nstage.use(() => {\n  queue.update(stage.time,{phase:sunPhase,animated:running})\n  queue.capture(stage.renderer,stage.scene)\n})",
+    "tradeoff": "One slot renders six faces. Fade uses a spare cube until the next stable idle check. Use fade zero on a tight device.",
+    "verify": "Check summed probe counts rise by at most one per ordinary frame. After a restore call queue.reset() before warming all due probes. Inspect reflection lag and peak bytes."
+  }
+]

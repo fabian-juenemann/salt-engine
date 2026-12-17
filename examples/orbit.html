@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#10141a">
+  <title>Salt Engine · Raumsonde</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./orbit.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Zurück zum Labor"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span></a>
+    <nav aria-label="Kameraziel">
+      <button data-view="0">Fernblick</button><button data-view="1" aria-pressed="true">Planet</button>
+      <button data-view="2">Horizont</button><button data-view="3">Sonde</button>
+      <button data-view="4">Objektiv</button><button data-view="5">Schraube</button>
+    </nav>
+    <button id="fps" aria-expanded="false" aria-controls="data" title="Messwerte anzeigen"><i></i><span id="rate">GPU</span></button>
+    <button id="full" aria-label="Vollbild"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+  </header>
+  <main>
+    <canvas id="view" aria-label="Ziehen oder Pfeiltasten zum Drehen, Mausrad oder zwei Finger zum Zoomen. Tasten 1 bis 6 für Kameraziele."></canvas>
+    <div id="target" aria-hidden="true"></div>
+    <div id="control">
+      <div id="readout"><label for="scale">Zielabstand</label><b id="distance"></b></div>
+      <div class="track">
+        <button id="away" aria-label="Weiter weg">−</button>
+        <input id="scale" type="range" min="0" max="5" step=".001" value="1" aria-label="Annäherung an die Sonde">
+        <button id="closer" aria-label="Näher heran">+</button>
+      </div>
+    </div>
+    <output id="data" hidden></output>
+    <div id="state" role="status">Die Planetenoberfläche wird berechnet …</div>
+  </main>
+  <footer>
+    <div class="legend"><b>Raumsonde</b><span>Ziehen zum Drehen, Mausrad oder zwei Finger zum Zoomen</span></div>
+    <div id="tools">
+      <button id="air" aria-pressed="true">Atmosphäre</button>
+      <button id="cloud" aria-pressed="true">Wolken</button>
+      <button id="lights" aria-pressed="true">Nachtlichter</button>
+      <button id="orbit" aria-pressed="false">Umlauf</button>
+      <button id="pause" aria-pressed="false">Pause</button>
+      <button id="fly" class="go" aria-pressed="false">Flug starten</button>
+    </div>
+    <button id="home" aria-label="Ansicht zurücksetzen"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke="currentColor"><path d="M3 4v7h7M3.3 10a9 9 0 1 1 1 7"/></svg></button>
+  </footer>
+  <script type="module" src="./orbit.js"></script>
+</body></html>

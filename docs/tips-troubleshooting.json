@@ -1,0 +1,377 @@
+[
+  {
+    "id": "troubleshoot-black-model",
+    "title": "Fix black or flat-dark models and metallic Three.js meshes",
+    "tags": [
+      "black model",
+      "dark model",
+      "model too dark",
+      "black metal",
+      "metallic black",
+      "PMREM",
+      "environment map",
+      "colorSpace",
+      "troubleshooting",
+      "syncThreeEnvironment"
+    ],
+    "modules": [
+      "light-rig",
+      "lighting",
+      "model-catalog"
+    ],
+    "when": "A MeshStandardMaterial mesh or imported GLB renders pitch black or excessively dark even though lights exist in the scene.",
+    "do": "Top 3 causes: (1) High metalness (>0.6) with scene.environment === null - metals reflect only the environment map, not HemisphereLight. Call syncThreeEnvironment(rig, stage) or pass env:true to directLighting(). (2) No active light or sun intensity scaled to 0. (3) Color texture missing SRGBColorSpace or KTX2 decoder failed silently. Run the diagnostic line to inspect lights and environment.",
+    "code": "import { directLighting, syncThreeLights, syncThreeEnvironment } from 'saltkit-webgl/light-rig'\n// Quick diagnostic in console or capture.mjs eval:\n// ({ env: !!stage.scene.environment, lights: stage.scene.children.filter(o => o.isLight).length })\nconst rig = directLighting(stage, { intent: 'natural', weather, lens, env: true, scheduler: false })\n// Or attach to an existing rig:\nconst env = syncThreeEnvironment(rig, stage, { intensity: 1.0 })",
+    "tradeoff": "PMREM generation runs once on startup and lazily whenever sky colors shift beyond threshold (default 0.05). Zero per-frame cost on steady skies.",
+    "verify": "Confirm stage.scene.environment is non-null, capture a screenshot with capture.mjs, and check report.warnings for metallic-without-environment."
+  },
+  {
+    "id": "troubleshoot-invisible-model",
+    "title": "Fix an invisible model or mesh that fails to appear on screen",
+    "tags": [
+      "model invisible",
+      "invisible model",
+      "mesh invisible",
+      "nothing visible",
+      "frustumCulled",
+      "near far",
+      "bounding box",
+      "scale",
+      "troubleshooting"
+    ],
+    "modules": [
+      "model-catalog",
+      "models",
+      "runtime"
+    ],
+    "when": "A loaded GLB or procedural mesh was added to the scene with no runtime error, yet nothing appears in the rendered frame.",
+    "do": "Top 3 causes: (1) Unexpected scale or off-origin pivot - run 'node salt.mjs inspect-glb <key>' to check size in meters and groundOffsetY. (2) Camera near/far clips the mesh, or camera faces away from it. (3) InstancedMesh or vertex-displaced mesh is culled by stale boundingSphere - set frustumCulled = false or call computeBoundingSphere().",
+    "code": "// Diagnostic check via node salt.mjs inspect-glb <key> or runtime eval:\nimport { Box3, Vector3 } from 'three'\nconst box = new Box3().setFromObject(mesh)\nconst size = box.getSize(new Vector3()), center = box.getCenter(new Vector3())\nconsole.log({ visible: mesh.visible, size: size.toArray(), center: center.toArray(), near: stage.camera.near, far: stage.camera.far })\n// For displaced or dynamic InstancedMesh:\nmesh.frustumCulled = false",
+    "tradeoff": "Disabling frustumCulled prevents false culling on animated or displaced bounds but submits the mesh even when offscreen.",
+    "verify": "Print world-space Box3 size and center, verify camera looks at center within [near, far], and confirm stage.report().triangles increases."
+  },
+  {
+    "id": "troubleshoot-shadow-acne",
+    "title": "Fix shadow acne, striping and overly blurry shadows",
+    "tags": [
+      "shadow acne",
+      "shadow striping",
+      "blurry shadows",
+      "shadow too blurry",
+      "shadow bias",
+      "normalBias",
+      "PCFShadowMap",
+      "troubleshooting"
+    ],
+    "modules": [
+      "sun",
+      "light-rig",
+      "lighting"
+    ],
+    "when": "Lit surfaces show diagonal stripes (shadow acne), detached floating shadows (peter-panning) or blocky, overly blurry shadow edges.",
+    "do": "Top 3 causes: (1) Missing bias/normalBias on DirectionalLight.shadow - start with bias = -0.0004 and normalBias = 0.03. (2) Shadow camera orthographic frustum (left/right/top/bottom) is far wider than the visible action, wasting texels. (3) Shadow map resolution too low for the covered area - use 2048 with tight bounds around the hero subject.",
+    "code": "sun.castShadow = true\nsun.shadow.mapSize.set(2048, 2048)\nsun.shadow.bias = -0.0004\nsun.shadow.normalBias = 0.03\nconst r = 35 // tighten to visible hero area in meters\nObject.assign(sun.shadow.camera, { left: -r, right: r, top: r, bottom: -r, near: 1, far: 160 })\nsun.shadow.camera.updateProjectionMatrix()",
+    "tradeoff": "Excessive normalBias detaches contact shadows from feet and pillars; larger mapSize increases GPU shadow pass cost.",
+    "verify": "Inspect close-up angled surfaces and base contacts at 1920x1080 in capture.mjs for crisp, stripe-free shadows."
+  },
+  {
+    "id": "troubleshoot-blown-out",
+    "title": "Fix blown-out highlights, overexposure and double tonemapping",
+    "tags": [
+      "blown out",
+      "overexposed",
+      "too bright",
+      "washed out",
+      "double tonemapping",
+      "ACESFilmicToneMapping",
+      "bloom threshold",
+      "troubleshooting"
+    ],
+    "modules": [
+      "lens",
+      "runtime",
+      "light-rig"
+    ],
+    "when": "The rendered image looks washed out, overly contrasty, clipped to white, or glowing across midtones.",
+    "do": "Top 3 causes: (1) Double tonemapping - keep Stage on its default linear:false when using LensPass (never add a second manual ACES shader). (2) LensPass bloom threshold too low (<0.85) or bloom gain too high (>0.35), causing diffuse surfaces to bloom. (3) DirectionalLight / emissive intensities multiplied above HDR balance - tune sunScale (0.7-1.0) in syncThreeLights.",
+    "code": "const stage = new Stage({ canvas, camera, linear: false }) // default; LensPass tonemaps once\nconst lens = stage.own(new LensPass(stage.renderer, {\n  hdr: true, packed: true, bloom: 0.16, threshold: 0.95,\n  contrast: 1.03, saturation: 1.04, exposure: 1.0\n}))\nstage.pass = lens",
+    "tradeoff": "Raising threshold keeps skies and white concrete crisp while requiring real HDR emissives (>1.0) to trigger bloom.",
+    "verify": "Check that neutral white surfaces stay below 0.92 sRGB and only bright lamps/sun highlights bloom."
+  },
+  {
+    "id": "troubleshoot-ghosting",
+    "title": "Fix ghosting, smearing and temporal trails after cuts or fast motion",
+    "tags": [
+      "ghosting",
+      "ghosts",
+      "smearing",
+      "trails",
+      "TAA",
+      "temporal history",
+      "lens.cut",
+      "troubleshooting"
+    ],
+    "modules": [
+      "lens",
+      "temporal",
+      "velocity"
+    ],
+    "when": "Moving objects leave translucent smears or the previous shot flashes briefly after a camera cut or Director.seek().",
+    "do": "Top 3 causes: (1) Missing lens.cut() (and glare.cut()) on camera cuts, teleports, or Director onCut callback. (2) TAA temporal.history set too high (>0.9) for fast un-tracked motion. (3) Fast foreground objects lack ObjectMotion velocity tracking - either track them with ObjectMotion or set temporal:false.",
+    "code": "// Always clear temporal history on hard cuts and Director seeks:\nconst film = stage.own(new Director(clips, {\n  camera: stage.camera,\n  onCut: () => { lens.cut(); glare?.cut() }\n}))\n// If fast un-tracked meshes still ghost, lower history or disable TAA:\n// new LensPass(stage.renderer, { hdr: true, bloom: 0.18, temporal: false })",
+    "tradeoff": "Disabling temporal removes all ghosting immediately at the cost of slightly crisper aliased thin edges.",
+    "verify": "Capture frames immediately after a hard cut and during fast object motion with capture.mjs --plan."
+  },
+  {
+    "id": "troubleshoot-no-audio",
+    "title": "Fix missing audio, blocked autoplay or silent Mixer playback",
+    "tags": [
+      "no audio",
+      "no sound",
+      "audio autoplay blocked",
+      "silent",
+      "Mixer armed",
+      "user gesture",
+      "muted",
+      "troubleshooting"
+    ],
+    "modules": [
+      "audio",
+      "director"
+    ],
+    "when": "Sounds or music fail to play in the browser or play far too quietly.",
+    "do": "Top 3 causes: (1) Browser blocked Web Audio before a user click/keypress - call mixer.arm() once and start playback inside the Start button click handler. (2) Group muted or faded to 0 (check mixer.muted and mixer.fade('music', 1, 0)). (3) Generated voice/SFX clip has very low amplitude - run 'node audio-prep.mjs public/audio' to inspect peakDb and recommendedGain.",
+    "code": "const audio = stage.own(new Mixer({ volume: 0.85, duck: 0.28 }).arm())\naudio.stream('music', './audio/music.mp3')\nawait audio.load('voice1', './audio/voice1.mp3')\nstartButton.addEventListener('click', () => {\n  audio.crossfade('music', 0.6)\n  audio.play('voice1', { speech: true, volume: 1.8 })\n})",
+    "tradeoff": "Autoplay policy is enforced by browsers until a trusted user gesture occurs (headless capture.mjs enables autoplay automatically).",
+    "verify": "Inspect audio.context.state === 'running' after clicking Start and verify levels with node audio-prep.mjs."
+  },
+  {
+    "id": "troubleshoot-seek-skips-events",
+    "title": "Fix missing HUD, visuals or state changes after Director.seek()",
+    "tags": [
+      "seek skips event",
+      "cue.fire",
+      "Director.seek",
+      "missing state",
+      "HUD missing",
+      "gate skipped",
+      "playtest seek",
+      "troubleshooting"
+    ],
+    "modules": [
+      "director",
+      "runtime"
+    ],
+    "when": "Jumping to a late act with film.seek(t) or capture.mjs {scene, at} produces a different HUD, visibility or scene state than playing forward from 0.",
+    "do": "Top 3 causes: (1) Persistent state was placed in a one-shot cue.fire() - by default seek() skips one-shot fires. Fix by adding state:true to state-setting cues ({ at: 2, state: true, fire() {...} }), or setting persistent state inside clip.enter() / clip.sample(t). (2) Seeking past gate.at skips the gate - seek to gate.at (or gate.at - 0.3 then wait 0.5s) to trigger the gate. (3) WeatherCycle was still tied to stage.time - call rig.setWeatherTime(sec) inside clip.sample(t).",
+    "code": "const film = stage.own(new Director({\n  act2: {\n    duration: 14,\n    enter() { hudTitle.textContent = 'Act II' },\n    cues: [\n      { at: 2.0, state: true, fire() { portalGroup.visible = true } }, // replayed on seek!\n      { at: 2.0, fire() { shake.impact(0.7) } } // one-shot FX, skipped on seek\n    ],\n    sample(t) { rig.setWeatherTime(60 + t) }\n  }\n}, { camera: stage.camera, mixer: audio }))",
+    "tradeoff": "State cues replay sequentially on every seek() to or past their timestamp, so keep them idempotent and cheap.",
+    "verify": "Jump directly to t=10 with film.seek(10) and compare state against playing 10 seconds forward."
+  },
+  {
+    "id": "troubleshoot-budget-exceeded",
+    "title": "Fix RangeError / BudgetError: Resource budget exceeded",
+    "tags": [
+      "budget exceeded",
+      "Resource budget exceeded",
+      "BudgetError",
+      "RangeError",
+      "MaterialLibrary bytes",
+      "ModelCatalog bytes",
+      "audio budget",
+      "troubleshooting"
+    ],
+    "modules": [
+      "material-library",
+      "model-catalog",
+      "lifetime",
+      "audio"
+    ],
+    "when": "Startup or asset loading throws BudgetError / RangeError when acquiring PBR materials, GLB models or decoded audio buffers.",
+    "do": "Top 3 causes: (1) MaterialLibrary byte cap too low - rule of thumb is ~16.8 MiB per 1024px set (color+normal+arm+mips) and ~4.2 MiB per 512px set. Pass { bytes: 128 * 1048576 } or acquire at 512px. (2) ModelCatalog byte cap smaller than total pinned GLB memory - run 'node salt.mjs pack' to get exact recommendedBudgets. (3) Long music track loaded via mixer.load() instead of mixer.stream().",
+    "code": "// Rule of thumb: ~17 MiB per 1024px material, ~4.2 MiB per 512px material\nconst materials = stage.own(await MaterialLibrary.open('./materials/catalog.json', {\n  bytes: 128 * 1048576\n}))\nconst models = stage.own(await ModelCatalog.open('./assets/catalog.json', {\n  renderer: stage.renderer, bytes: 192 * 1048576\n}))\n// Long music tracks must stream:\naudio.stream('music', './audio/music.mp3')",
+    "tradeoff": "Higher byte budgets keep more textures resident in GPU memory; lower resolution (512px) cuts VRAM by 4x.",
+    "verify": "Check library.report() and models.report() after loading all startup assets; confirm zero BudgetError exceptions."
+  },
+  {
+    "id": "troubleshoot-portal-empty",
+    "title": "Fix an empty, single-color or black Portal surface",
+    "tags": [
+      "portal empty",
+      "portal black",
+      "portal blank",
+      "portal +Z",
+      "portal exit",
+      "portal fallback",
+      "enable false",
+      "troubleshooting"
+    ],
+    "modules": [
+      "portal"
+    ],
+    "when": "A Portal frame shows only flat sky color, nothing from the destination world, or a solid dark rectangle when disabled.",
+    "do": "Top 3 causes: (1) Destination objects were placed along exit -Z instead of local +Z - Salt Portal's entry +Z faces the viewer, and exit +Z faces INTO the destination world (opposite of a standard Three.js -Z camera). Rotate exit by Math.PI on Y if your destination sits on -Z. (2) Calling portal.enable(false) renders the opaque fallback color (closed door); set portal.entry.visible = false to hide the frame completely. (3) Forgot to call portal.capture(renderer, otherScene, camera, epoch) inside stage.use() or forgot to increment epoch when destination moves.",
+    "code": "// entry +Z faces the viewer; exit +Z points INTO the destination world\nexit.position.set(0, 2, 0)\nexit.rotation.y = Math.PI // flip if destination geometry is built along -Z\n// To hide an inactive portal completely instead of showing the dark fallback color:\nportal.enable(false)\nportal.entry.visible = false",
+    "tradeoff": "Hiding entry.visible removes the surface mesh; re-enable both entry.visible = true and portal.enable(true) when activating.",
+    "verify": "Check portal.ready === true and portal.pixels > 16 after capture(), and inspect the portal frame in capture.mjs."
+  },
+  {
+    "id": "troubleshoot-planar-unlit",
+    "title": "Fix unlit or flat objects inside a PlanarReflection custom layer",
+    "tags": [
+      "planar unlit",
+      "planar dark",
+      "mirror unlit",
+      "mirror layer",
+      "camera layers",
+      "PlanarReflection",
+      "troubleshooting"
+    ],
+    "modules": [
+      "planar"
+    ],
+    "when": "Objects placed on a dedicated layer (e.g. layer 2) to show an alternate reality inside PlanarReflection render flat black or unlit.",
+    "do": "Top 3 causes: (1) Scene lights only illuminate layer 0 by default - enable the reflection layer on every Three.js light (sun.layers.enable(2); hemi.layers.enable(2)). (2) PlanarReflection was created without layers bitmask ((1 << 0) | (1 << 2)). (3) Mirror mesh was not excluded from its own capture (pass exclude: [mirrorMesh] or call planar.exclude(mirrorMesh)).",
+    "code": "const mirror = stage.own(new PlanarReflection({\n  point: [0, 0, 0], normal: [0, 1, 0],\n  layers: (1 << 0) | (1 << 2), exclude: [mirrorMesh]\n}))\naltMesh.layers.set(2)\nsun.layers.enable(2)  // CRITICAL: lights must illuminate layer 2 too!\nhemi.layers.enable(2)",
+    "tradeoff": "Enabling layer 2 on lights adds no cost to the main camera pass when layer-2 meshes are hidden from camera layer 0.",
+    "verify": "Inspect the reflected layer-2 object in a capture.mjs screenshot to verify specular highlights and shading."
+  },
+  {
+    "id": "troubleshoot-particle-snowballs",
+    "title": "Fix huge white particle spheres (snowballs) close to the camera",
+    "tags": [
+      "particle snowballs",
+      "giant particles",
+      "particles too big",
+      "ParticleCloud size",
+      "nearFade",
+      "dust size",
+      "troubleshooting"
+    ],
+    "modules": [
+      "particles"
+    ],
+    "when": "ParticleCloud sprites look like giant white balls blocking the lens when drifting near the camera.",
+    "do": "Top 3 causes: (1) size is in world meters (not pixels!) - use [0.08, 0.20] for ambient dust, [0.45, 1.35] for blast dust, [0.5, 1.5] for smoke, [0.04, 0.15] for sparks. (2) nearFade not set - pass nearFade: 1.5 so particles gently fade out within 1.5m of the lens. (3) emissive:true + power > 2 blows out dust into bright white under HDR bloom - use emissive:false and power:1 for dust/smoke.",
+    "code": "const dust = stage.own(new ParticleCloud({\n  count: 800, emissive: false, size: [0.08, 0.20], nearFade: 1.5,\n  extent: [14, 4, 14], speed: [0.05, 0.25], rise: 0.08,\n  start: 0xd8c3a5, end: 0xb09675, power: 1.0, opacity: 0.45\n}))",
+    "tradeoff": "nearFade softly hides particles very close to the camera so large emitters can surround the viewer cleanly.",
+    "verify": "Move the camera inside the particle emitter volume and inspect capture.mjs shots for smooth depth without lens-blocking discs."
+  },
+  {
+    "id": "troubleshoot-black-screen",
+    "title": "Fix a completely black screen or blank WebGL canvas",
+    "tags": [
+      "black screen",
+      "blank screen",
+      "blank canvas",
+      "nothing renders",
+      "troubleshooting"
+    ],
+    "modules": [
+      "runtime",
+      "lens"
+    ],
+    "when": "The page loads with an entirely black or blank canvas.",
+    "do": "Top 3 causes: (1) Uncaught runtime error or 404 asset failure - run 'node capture.mjs --at 1 --out work/diag' to inspect errors.console, errors.page and errors.failedRequests. (2) Canvas has 0px CSS width/height - check metrics.canvas in report.json and style canvas { width: 100vw; height: 100vh; display: block }. (3) Forgot stage.start(), camera sits inside an opaque mesh, or scene has no lights/sky.",
+    "code": "// Run headless diagnostics:\n// node capture.mjs --at 1,3 --out work/diag\n// Check report.json -> errors, metrics.canvas, metrics.stage.triangles, warnings\nconst stage = new Stage({ canvas, camera, measure: true })\nwindow.__saltStage = stage\nstage.start(dt => { /* update scene */ })",
+    "tradeoff": "Exposing window.__saltStage lets capture.mjs report draw calls, triangle count and scene QA warnings automatically.",
+    "verify": "report.json shows ok:true, non-zero canvas width/height, and stage.triangles > 0."
+  },
+  {
+    "id": "troubleshoot-ktx2-meshopt",
+    "title": "Fix KTX2 texture errors, basis_transcoder 404s and Meshopt GLB failures",
+    "tags": [
+      "ktx2 error",
+      "basis_transcoder",
+      "decoderURL",
+      "meshopt",
+      "Couldn't load texture",
+      "404 basis",
+      "ModelCatalog",
+      "troubleshooting"
+    ],
+    "modules": [
+      "model-catalog",
+      "models"
+    ],
+    "when": "Loading a catalog GLB logs 404 on basis_transcoder.js, 'GLTFLoader: Couldn't load texture', or 'KTX2 textures require a WebGL renderer'.",
+    "do": "Top 3 causes: (1) Passing a relative decoderURL like './assets/basis/' when catalogURL is already './assets/catalog.json' - decoderURL resolves relative to catalogURL, producing './assets/assets/basis/'! Fix: omit decoderURL whenever basis/ sits beside catalog.json. (2) Forgot to copy salt-media/assets/basis/ - use 'node salt.mjs pack --models ...' which copies basis/ automatically. (3) Forgot { renderer: stage.renderer } in ModelCatalog.open().",
+    "code": "// Pack models + basis/ automatically:\n// node salt.mjs pack --out public --models tevy/tower-crane\nimport { ModelCatalog } from 'saltkit-webgl/model-catalog'\n// Omit decoderURL when basis/ is next to catalog.json:\nconst catalog = stage.own(await ModelCatalog.open('./assets/catalog.json', {\n  renderer: stage.renderer, bytes: 128 * 1048576\n}))\nconst asset = await catalog.acquire('tevy/tower-crane').ready\nstage.scene.add(asset.instantiate())",
+    "tradeoff": "Using ModelCatalog shares one KTX2 worker pool and Meshopt decoder across every loaded GLB.",
+    "verify": "Run capture.mjs and verify errors.failedRequests is empty and the GLB renders with full PBR textures."
+  },
+  {
+    "id": "troubleshoot-low-fps-capture",
+    "title": "Fix low FPS or misleading GPU timings during headless testing",
+    "tags": [
+      "low fps",
+      "fps low",
+      "parallel capture",
+      "slow capture",
+      "gpu timing",
+      "integrated gpu",
+      "troubleshooting"
+    ],
+    "modules": [
+      "runtime",
+      "performance-advice",
+      "frame-audit"
+    ],
+    "when": "FPS drops below 60 or frame p95 spikes unexpectedly during development or capture.mjs runs.",
+    "do": "Top 3 causes: (1) Running two capture.mjs or browser sessions concurrently on the same GPU - run captures sequentially (capture.mjs now warns on concurrent runs). (2) Excessive shadow map size (4096), unbatched draw calls (>150), or full-res PlanarReflection/Portal targets. (3) Hardware GPU disabled (--software SwiftShader). Run 'node salt.mjs diagnose report.json' on stage.report().",
+    "code": "// Inspect live performance per scene in capture.mjs --plan:\n// [{\"scene\":\"act1\",\"at\":2}, {\"wait\":2}, {\"metrics\":\"act1\"}, {\"shot\":\"act1.jpg\"}]\n// Keep Stage adaptive + pixel-capped for integrated GPUs:\nconst stage = new Stage({ canvas, camera, adaptive: true, minFps: 30, maxPixels: 2073600, measure: true })",
+    "tradeoff": "Sequential captures take a few seconds longer but guarantee valid GPU p95 and FPS measurements.",
+    "verify": "Confirm report.warnings has no concurrent-capture warning and metricsSummary shows >= 55 FPS on target scenes."
+  },
+  {
+    "id": "troubleshoot-tooling-workflow",
+    "title": "Use local CLI tools for screenshots, audio captions, GLB bounds and offline packing",
+    "tags": [
+      "tools",
+      "workflow",
+      "capture.mjs",
+      "audio-prep.mjs",
+      "pack",
+      "inspect-glb",
+      "build.mjs",
+      "preview.mjs",
+      "troubleshooting"
+    ],
+    "modules": [
+      "runtime",
+      "director",
+      "model-catalog"
+    ],
+    "when": "You need visual verification, audio leveling/captions, offline asset bundling or GLB dimensions without hand-writing helper scripts.",
+    "do": "Use the bundled run tools directly: 'node build.mjs' (~140 ms bundle), 'node capture.mjs --plan work/playtest.json --sheet' (headless 1920x1080 shots, scene seek, eval values, until/expect assertions, contact sheet & QA warnings), 'node audio-prep.mjs public/audio --script work/speech.json --mix music.mp3' (LUFS, gains, Director captions & mix margin), 'node salt.mjs pack' (offline asset export + CREDITS.txt + budgets), and 'node salt.mjs inspect-glb <key>'.",
+    "code": "// 1. Inspect GLB dimensions & ground pivot before placing:\n//    node salt.mjs inspect-glb tevy/tower-crane\n// 2. Export only used catalog assets + CREDITS.txt + GPU budgets:\n//    node salt.mjs pack --out public --materials concrete_floor_02 --models tevy/tower-crane\n// 3. Generate Director captions & check speech-over-music margin:\n//    node audio-prep.mjs public/audio --out public/audio/levels.json --script work/speech.json --mix music.mp3\n// 4. Build & run headless QA with scene jumps, assertions and contact sheet:\n//    node build.mjs && node capture.mjs --plan work/playtest.json --out work/shots --sheet",
+    "tradeoff": "Headless Chromium captures validate rendering, offline rules and assertions automatically; still listen once manually if verifying final audio mix aesthetics.",
+    "verify": "Confirm report.json has ok:true, zero failed/external requests, and inspect the generated contact sheet."
+  },
+  {
+    "id": "troubleshoot-black-rectangle",
+    "title": "Fix a giant pure-black rectangle or black bloom block caused by NaN normals or shaders",
+    "tags": [
+      "black rectangle",
+      "black box",
+      "black block",
+      "bloom black",
+      "nan",
+      "nan normal",
+      "world warp black",
+      "lenspass black",
+      "black-region",
+      "troubleshooting"
+    ],
+    "modules": [
+      "lens",
+      "world-warp",
+      "runtime"
+    ],
+    "when": "A large rectangular pure-black box appears in the middle of the frame when HDR LensPass bloom is active (often triggered by a single NaN pixel spreading through the bloom mip chain).",
+    "do": "Top 3 causes: (1) A custom vertex or fragment shader called normalize(vec3(0.0)) or divided by zero (for example a degenerate finite-difference tangent), injecting NaN into the HDR buffer where LensPass bloom blurs it into a rectangular black block - guard every normalize() with length(v) > 1e-4. (2) WorldWarp curl/planet normal derivatives are guarded in saltkit-webgl >= 1.3.2 (supports full 360+ degree smooth curl). (3) Inspect capture.mjs warnings for black-region (>4% pure-black pixels) to catch NaN blooms automatically.",
+    "code": "// Always guard normalize() in custom onBeforeCompile / ShaderMaterial GLSL:\n// float nLen = length(bentNormal);\n// objectNormal = nLen > 1e-4 ? (bentNormal / nLen) : vec3(0.0, 1.0, 0.0);\n// Run capture.mjs --plan work/playtest.json and verify zero black-region warnings.",
+    "tradeoff": "Checking length(v) > 1e-4 costs a single branchless GLSL op and completely prevents HDR bloom NaN poisoning.",
+    "verify": "Capture at peak shader deformation with LensPass bloom enabled and confirm report.warnings contains no black-region alert."
+  }
+]

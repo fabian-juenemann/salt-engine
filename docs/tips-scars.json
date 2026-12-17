@@ -1,0 +1,190 @@
+[
+  {
+    "id": "scars-wheel-contact",
+    "title": "Let tires follow an edited road surface",
+    "tags": [
+      "terrain deformation",
+      "road height",
+      "suspension",
+      "Bodenverformung",
+      "Mulde",
+      "Reifenkontakt",
+      "Federung",
+      "Fahrzeug"
+    ],
+    "modules": [
+      "terrain-scars",
+      "road-surface",
+      "vehicle"
+    ],
+    "when": "A car floats above a new depression. Its ground still sees the original flat RoadSurface named base.",
+    "do": "Pass TerrainScars to Vehicle as its ground. Place a stamp under the front left wheel of the default car. Use this same terrain for the visible mesh.",
+    "code": "import {TerrainScars} from 'saltkit-webgl/terrain-scars'\nimport {Vehicle} from 'saltkit-webgl/vehicle'\nconst land = new TerrainScars(base)\nconst car = new Vehicle({ground: land})\nland.stamp({x: .779, z: 1.344, radius: .4, depth: .065, rim: .01, seed: 43})\ncar.advance(1 / 120)",
+    "tradeoff": "The contact follows the continuous height profile. A coarse visible mesh can miss the deepest point. Existing road wetness and grip still apply.",
+    "verify": "Read car.state.wheels[0].height after one fixed step. Expect about -.065 m and zero at the other three wheels. Compare the mesh at these same points."
+  },
+  {
+    "id": "scars-soil-profile",
+    "title": "Break up a circular rim while keeping stable normals",
+    "tags": [
+      "soil",
+      "irregular crater",
+      "rim",
+      "Bodennarbe",
+      "Krater",
+      "Erdwall",
+      "Bodenwelle",
+      "Hangneigung",
+      "gradient"
+    ],
+    "modules": [
+      "terrain-scars"
+    ],
+    "when": "Repeated perfectly round soil marks look artificial. The TerrainScars instance land has no edits near the origin.",
+    "do": "Choose a fixed seed and increase edge to pull the outline inward. Use a shallow lip. Reuse an output object for repeated height and slope queries.",
+    "code": "const accepted = land.stamp({x: 0, z: 0, radius: 1, depth: .09, rim: .014, edge: .8, seed: 93})\nconst point = {}\nconst center = land.sample(0, 0, point).offset\nconst outside = land.sample(1, 0, point).offset",
+    "tradeoff": "Two crossing grooves select the deeper cut. Their height remains continuous but the selected slope can switch at the tie. A seed of zero varies the angle with position.",
+    "verify": "Check accepted, center near -.09 and outside equal to zero. Compare dx and dz just across the outer boundary to the base slopes. Inspect the rim in grazing light."
+  },
+  {
+    "id": "scars-lane-merge",
+    "title": "Record straight wheel grooves in one slot per wheel",
+    "tags": [
+      "tire tracks",
+      "continuous rut",
+      "car",
+      "wheel lane",
+      "Reifenspuren",
+      "Spurrillen",
+      "Fahrspuren",
+      "Reifenabdruck",
+      "Speicher sparen"
+    ],
+    "modules": [
+      "terrain-scars"
+    ],
+    "when": "A fresh TerrainScars instance land needs long persistent tracks without one record per fixed step.",
+    "do": "Give each wheel its own lane between 0 and 15. Use the exact previous endpoint and a constant brush for touching straight sections. Record only after actual movement on soft ground.",
+    "code": "for (let i = 0; i < 80; i++) {\n  const ok = land.track({x: 0, z: i * .25, toX: 0, toZ: (i + 1) * .25,\n    radius: .17, depth: .018, rim: .003, lane: 0})\n  if (!ok) break\n}",
+    "tradeoff": "Turns and reversals consume new records. Link storage still grows as the stroke enters new cells. A full budget rejects a write that needs more room and keeps earlier edits.",
+    "verify": "With default budgets expect land.count equal to one, land.sample(0, 10).offset near -.018 and no height step at a join. Add a turn and check the count rises to two."
+  },
+  {
+    "id": "scars-dirty-grid",
+    "title": "Upload just the changed part of a terrain grid",
+    "tags": [
+      "partial uploads",
+      "dirty bounds",
+      "BufferGeometry",
+      "dynamic vertex buffer",
+      "Teilupdate",
+      "Gelände",
+      "Puffer",
+      "Grafikspeicher",
+      "iGPU"
+    ],
+    "modules": [
+      "terrain-scars"
+    ],
+    "when": "A TerrainScars instance land has a single initialized 8 m plane geometry, rotated onto XZ with 160 segments per axis and centred at the origin.",
+    "do": "Use updateScarGrid once with the fourth argument set to the string all during setup. After edits read the shared dirty rectangle, update all affected chunks and then consume it once.",
+    "code": "import {updateScarGrid} from 'saltkit-webgl/terrain-scars'\nconst layout = {columns: 161, rows: 161, x: -4, z: -4, stepX: .05}\nconst changed = updateScarGrid(geometry, land, layout)\nland.consumeDirty()",
+    "tradeoff": "Supply separate Float32 positions and optional normals. A large union can cover empty ground. Keep pending component ranges until Three uploads them, including on hidden meshes.",
+    "verify": "Apply one 40 cm radius stamp at the origin. Expect changed above zero and at most 289. Repeat without edits and expect zero. Check for broken normals across chunk seams."
+  },
+  {
+    "id": "scars-byte-mask",
+    "title": "Shade exposed earth with one byte per vertex",
+    "tags": [
+      "soil stain",
+      "material mask",
+      "shader",
+      "roughness",
+      "Erdspur",
+      "Schlamm",
+      "Bodenmaterial",
+      "Rauheit",
+      "Texturspeicher",
+      "iGPU"
+    ],
+    "modules": [
+      "terrain-scars",
+      "lighting"
+    ],
+    "when": "A regular terrain geometry needs darker, smoother soil in tire grooves. Lighting light owns the surface material.",
+    "do": "Attach a normalized byte attribute before the first updateScarGrid call. Pass the mask through Lighting.surface. Assign material to the ground mesh and continue updating the same geometry.",
+    "code": "import {Uint8BufferAttribute} from 'three'\nconst count = geometry.getAttribute('position').count\ngeometry.setAttribute('scar', new Uint8BufferAttribute(new Uint8Array(count), 1, true))\nconst material = light.surface({vertexHeader: 'attribute float scar; varying float vScar;',\n  world: 'vScar = scar;', fragmentHeader: 'varying float vScar;',\n  paint: 'base *= mix(vec3(1.), vec3(.54,.42,.33), vScar); rough *= 1. - .18*vScar;'})",
+    "tradeoff": "The mask interpolates between vertices, so narrow details need a fine grid. Zero depth and rim allow paint alone. This tint does not modify road friction.",
+    "verify": "At a full-strength mark centred on a vertex, check raw mask value 255. Expect zero beyond its radius. Inspect the transition at a low camera angle and confirm draw count is unchanged."
+  },
+  {
+    "id": "scars-budget",
+    "title": "Size the terrain index against a real route",
+    "tags": [
+      "spatial hash",
+      "cell size",
+      "memory budget",
+      "CPU",
+      "RAM",
+      "Speicherverbrauch",
+      "Raumaufteilung",
+      "Engpass",
+      "Performance"
+    ],
+    "modules": [
+      "terrain-scars"
+    ],
+    "when": "A TerrainScars instance land holds a representative drive. Clustered tracks slow down contact queries or use too much memory.",
+    "do": "Replay one snapshot at several cell sizes using the same ground and limits. Compare link counts and typed-array bytes. Time the same contacts with a reusable sample object in each trial.",
+    "code": "import {TerrainScars} from 'saltkit-webgl/terrain-scars'\nconst data = land.toJSON()\nfor (const cellSize of [1, 2, 4]) {\n  const trial = new TerrainScars(land.ground, {cellSize, maxScars: 8192, maxLinks: 65536}).restore(data)\n  console.log(cellSize, trial.count, trial.cells, trial.links, trial.bytes)\n}",
+    "tradeoff": "Small cells can overflow maxLinks on long or wide marks. Restore may throw. Run these trials outside the frame loop. The byte count excludes JS objects, meshes and driver memory.",
+    "verify": "For each successful restore compare height, scar and gradients along the same route. Choose the fastest size that stays within memory limits, including peak usage while restoring."
+  },
+  {
+    "id": "scars-save",
+    "title": "Restore terrain edits without ghost grooves",
+    "tags": [
+      "save game",
+      "snapshot",
+      "persistent ground",
+      "JSON",
+      "Boden speichern",
+      "Spielstand",
+      "Wiederherstellen",
+      "alte Spuren",
+      "Persistenz"
+    ],
+    "modules": [
+      "terrain-scars"
+    ],
+    "when": "An existing TerrainScars instance land has edits to save separately from the road and vehicle.",
+    "do": "Serialize land directly. Restore parsed data into a layer with compatible limits. Use the resulting dirty rectangle for the next grid update. It includes both old and newly occupied areas.",
+    "code": "const checkpoint = JSON.stringify(land)\nconst before = land.sample(0, 0).offset\nland.restore(JSON.parse(checkpoint))\nconst after = land.sample(0, 0).offset",
+    "tradeoff": "Restore builds a second index temporarily. Invalid data or insufficient storage throws and leaves existing edits intact. Save and restore weather, the base road and the car separately.",
+    "verify": "Add an extra groove after saving and before restoring. Check before equals after at the saved origin and verify the extra groove disappears from contacts and from every mesh after refresh."
+  },
+  {
+    "id": "scars-merge-uploads",
+    "title": "Trade upload bytes for fewer browser calls",
+    "tags": [
+      "WebGL",
+      "bufferSubData",
+      "CPU GPU",
+      "upload overhead",
+      "Browseroptimierung",
+      "Puffer",
+      "GPU Aufrufe",
+      "Treiber",
+      "Ruckeln",
+      "iGPU"
+    ],
+    "modules": [
+      "terrain-scars"
+    ],
+    "when": "Small soil edits cause many short uploads. TerrainScars land has one initialized 161 by 161 vertex geometry with separate position, normal and scar attributes. Its grid descriptor is layout.",
+    "do": "Test mergeGapBytes near a row of Float32 positions. The helper can then bridge unchanged gaps between rows. Compare against zero using identical edits after the initial upload.",
+    "code": "import {updateScarGrid} from 'saltkit-webgl/terrain-scars'\nconst joined = Object.assign({}, layout, {mergeGapBytes: 2048})\nconst changed = updateScarGrid(geometry, land, joined)\nland.consumeDirty()",
+    "tradeoff": "Fewer calls transfer more bytes. This setting applies separately to each attribute. The gap limit applies per join, so several rows can form one large upload.",
+    "verify": "Compare frame times, bufferSubData count and bytes on the target browser during the same drive. Check that the changed count, vertex positions, normals and mask match across runs."
+  }
+]

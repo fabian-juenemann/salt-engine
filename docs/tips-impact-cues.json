@@ -1,0 +1,26 @@
+[
+  {
+    "id": "impact-cues-bake",
+    "title": "Bake a short rigid-body take and retime contact sound",
+    "tags": [
+      "fixed step bake",
+      "slow motion",
+      "impact sound",
+      "Aufprall",
+      "Zeitlupe",
+      "Wiedergabe",
+      "Kamerastoß"
+    ],
+    "modules": [
+      "impact-cues",
+      "physics",
+      "replay",
+      "time"
+    ],
+    "when": "A repeatable cinematic action should play without running the solver each frame. Assume a dedicated Physics world sim, one registered body, stage and monotone TimeTrack named track.",
+    "do": "Bake before playback. Store the PoseTrack and compute first crossings once when binding contact sounds to a clip.",
+    "code": "import {bakeImpacts,impactTimes} from 'saltkit-webgl/impact-cues'\nconst take = bakeImpacts(sim,[body],{seconds:3,maxBytes:65536})\nstage.own(take.poses)\nconst cues = impactTimes(track,take.hits,0,6)\nsim.dispose()",
+    "tradeoff": "The synchronous bake advances the supplied world. Budget for the entire take. Hit positions use the selected body centre and event objects sit outside the pose payload.",
+    "verify": "Compare first and last poses, take.dropped and take.omitted. Seek backwards through a contact and confirm that the director fires its sound only while moving forward."
+  }
+]

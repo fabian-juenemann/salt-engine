@@ -1,0 +1,28 @@
+[
+  {
+    "id": "spatial-instrument-attack",
+    "title": "Reuse pitched samples and let room tails finish",
+    "tags": [
+      "instrument",
+      "HRTF",
+      "Audio",
+      "Nachhall",
+      "Musik",
+      "Aufnahme",
+      "Pausen",
+      "NoteLoop",
+      "pitch"
+    ],
+    "modules": [
+      "spatial-instrument",
+      "audio-scope",
+      "room",
+      "audio-preparation"
+    ],
+    "when": "A small playable scene needs direction, room changes and pauses without one audio file per pitch.",
+    "do": "Construct in a gesture. Register reusable source samples and prepare only time-critical keys. Pass lateness in seconds and enable automatic idle only on a dedicated context.",
+    "code": "import {SpatialInstrument} from 'saltkit-webgl/spatial-instrument'\nconst keys = new SpatialInstrument({binaural:true, idleAfter:.5})\nkeys.register({chime:{kind:'tone', frequency:330}})\nif (await keys.mixer.unlock()) keys.play('chime', {position:[1,.8,-2], pitch:1.5, late:.01})",
+    "tradeoff": "First use bakes the sample and any selected room synchronously. Hold keys.running(true) across scheduled rests and release with keys.running(false).",
+    "verify": "Compare mixer.report().used before and after the first note. Check that repeated pitches reuse the sample and that the device pauses only after the decay. Dispose the instrument."
+  }
+]

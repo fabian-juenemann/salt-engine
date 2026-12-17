@@ -1,0 +1,42 @@
+[
+  {
+    "id": "ghost-lap-history",
+    "title": "Limit recording storage while retaining timing",
+    "tags": [
+      "ghost",
+      "replay",
+      "memory",
+      "Geist",
+      "Aufzeichnung",
+      "Speicher"
+    ],
+    "modules": [
+      "ghost-lap"
+    ],
+    "when": "A best-run comparison keeps every rendered frame and its memory grows with refresh rate.",
+    "do": "Record time and furthest distance at simulation steps with GhostLap. Mark the finish explicitly and save a snapshot only at the end.",
+    "code": "import { GhostLap } from 'saltkit-webgl/ghost-lap'\nconst lap = new GhostLap({ hz: 12, capacity: 1442 })\nconst p = { x: 0, y: 1, z: 0, yaw: 0, pitch: 0, roll: 0, speed: 5 }\nlap.take(p, 0, 0)\nlap.take({ ...p, z: 10 }, 2, 10, true)\nexport const best = lap.save(2)\nlap.reset()",
+    "tradeoff": "Each slot uses 36 bytes. Allocate the recorder on the first manual start. A guided tour needs no recorder. JSON size differs and overflow can leave a timing-only record.",
+    "verify": "Feed the same steps at two display refresh rates. Compare best.samples, lap.buffer.byteLength and the overflow case."
+  },
+  {
+    "id": "ghost-lap-display",
+    "title": "Interpolate a replay across a heading wrap",
+    "tags": [
+      "replay",
+      "interpolation",
+      "delta",
+      "Zeitvergleich",
+      "Wiedergabe",
+      "Winkel"
+    ],
+    "modules": [
+      "ghost-lap"
+    ],
+    "when": "A replay spins across the yaw seam or runs an unnecessary second vehicle solver.",
+    "do": "Validate saved data once at load time. Pass elapsed seconds to sampleGhost and progress in metres to ghostTime. Reuse one pose object per display.",
+    "code": "import { validGhost, ghostTime, sampleGhost } from 'saltkit-webgl/ghost-lap'\nexport function replay(record, length) {\n  if (!validGhost(record, length)) return null\n  const pose = {}\n  return (time, s) => sampleGhost(record, time, pose)\n    ? { pose, at: ghostTime(record, s) } : null\n}",
+    "tradeoff": "The returned pose changes on later calls. Preserve a copy only when a consumer needs history. Timing-only records cannot drive a display.",
+    "verify": "Test headings around ±π, a stop at one distance, times outside the record and a save from a different route length."
+  }
+]

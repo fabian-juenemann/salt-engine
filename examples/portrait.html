@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f3ed"><title>Salt Engine · Porträt</title>
+  <link rel="stylesheet" href="../style.css">
+  <style>
+    body{grid-template-columns:minmax(0,1fr)}
+    header,footer,#tools,nav{min-width:0}
+    main{background:#132431}header .brand{margin-right:auto}header nav{margin-right:auto}
+    #gust:disabled{opacity:.54;cursor:default}#tools{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#tools button{padding-inline:13px}
+    #fps{min-width:88px;justify-content:center}
+    #sound{display:inline-flex;align-items:center;gap:5px;min-height:40px;margin-left:auto;font-size:14px}
+    #sound[aria-pressed=false] .waves,#sound[aria-pressed=true] .muted{display:none}
+    #sound[aria-pressed=true]{color:var(--red)}
+    #view:focus-visible{outline:2px solid white;outline-offset:-4px}
+    nav [aria-pressed=true]{border-bottom-color:var(--red)}
+    #state{max-width:90%;white-space:normal} 
+    @media(max-width:1180px){footer{display:grid;grid-template-columns:1fr 32px;padding-block:9px;gap:7px}#tools{grid-area:2/1/3/3;flex-wrap:wrap}#tools button{flex:auto}}
+    @media(max-width:740px) and (orientation:portrait){nav{justify-content:space-between;gap:9px}#tools button{padding-inline:8px}header{justify-content:space-between}.legend span{font-size:12px}}
+    @media(max-width:720px){#sound span{display:none}#sound{min-width:30px;justify-content:center}header{gap:9px;row-gap:0}}
+    @media(max-width:340px){nav{font-size:13px}#tools button{padding-inline:4px;font-size:12px}}
+    @media(max-height:520px) and (orientation:landscape){
+      header,footer{padding-inline:10px;gap:7px}.legend{display:none}footer{display:flex;padding-block:4px}
+      #tools{flex:auto;flex-wrap:nowrap;gap:4px}#tools button{padding-inline:6px;min-height:34px}
+    }
+    @media(max-height:520px) and (max-width:678px) and (orientation:landscape){
+      #tools{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+      #tools button{padding-inline:3px}nav{gap:9px}
+    }
+    @media(max-width:500px) and (orientation:landscape){
+      #tools{display:flex;flex-wrap:wrap}#tools button{min-height:30px}
+      #fps span{display:none}#fps{min-width:20px;min-height:34px;justify-content:center}
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Zurück zum Labor"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span></a>
+    <nav aria-label="Gesichtsausdruck"><button data-pose="0" aria-pressed="true">Natürlich</button><button data-pose="1">Lächeln</button><button data-pose="2">Skepsis</button><button data-pose="3">Staunen</button></nav>
+    <button id="sound" aria-label="Ton" aria-pressed="false" title="Bahnhofsatmosphäre und vorbeifahrender Zug"><svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9h4l5-4v14l-5-4H3z"/><path class="waves" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/><path class="muted" d="m16 10 5 5m0-5-5 5"/></svg><span>Ton</span></button>
+    <button id="fps" aria-label="Messwerte anzeigen" aria-expanded="false" title="Messwerte anzeigen"><i></i><span id="rate">GPU</span></button><button id="full" aria-label="Vollbild"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+  </header>
+  <main>
+    <canvas id="view" tabindex="0" aria-label="Porträt am Bahnhof. Mit Pfeiltasten oder Ziehen drehen. Mit Plus und Minus, Mausrad oder zwei Fingern zoomen. Mit Eingabe oder Tippen einen Zug vorbeifahren lassen."></canvas>
+    <output id="data" hidden></output>
+    <div id="state" role="status">Porträt wird vorbereitet …</div>
+  </main>
+  <footer>
+    <div class="legend"><b>Porträt am Bahnhof</b><span>Ziehen zum Drehen. Tippen ruft den Zug.</span></div>
+    <div id="tools">
+      <button id="closeup" aria-pressed="false">Nahaufnahme</button>
+      <button id="key">Licht wechseln</button>
+      <button id="hair">Kurzlocken</button>
+      <button id="gust" title="Der Fahrtwind eines vorbeifahrenden Zugs (W)" aria-keyshortcuts="W">Windstoß</button>
+      <button id="surface" aria-pressed="true">Haut</button>
+      <button id="gaze" aria-pressed="true">Blickkontakt</button>
+      <button id="spin" aria-pressed="false">Orbit</button>
+      <button id="hold" class="go">Pause</button>
+    </div>
+    <button id="home" aria-label="Kamera zurücksetzen"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke="currentColor"><path d="M3 4v7h7M3.3 10a9 9 0 1 1 1 7"/></svg></button>
+  </footer>
+  <script type="module" src="./portrait.js"></script>
+</body></html>

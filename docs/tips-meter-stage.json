@@ -1,0 +1,25 @@
+[
+  {
+    "id": "meter-stage-density",
+    "title": "Switch a product preview to fixed Full HD pixels",
+    "tags": [
+      "pixel budget",
+      "Full HD",
+      "resolution scale",
+      "preview",
+      "Bildauflösung",
+      "Pixelbudget",
+      "Vorschau"
+    ],
+    "modules": [
+      "meter-stage",
+      "runtime",
+      "render-size"
+    ],
+    "when": "A product configurator owns a CSS-sized canvas and needs consistent high-density output for review.",
+    "do": "Wrap Stage once. Choose fhd before construction to avoid an intermediate automatic buffer. Read resolutionScale for the actual per-axis density.",
+    "code": "import {Stage} from 'saltkit-webgl/runtime'\nimport {meterStage} from 'saltkit-webgl/meter-stage'\nconst Preview = meterStage(Stage, {resolution:'fhd'})\nconst view = new Preview({canvas, continuous:false})\nview.start()",
+    "tradeoff": "Fixed WebGL sizing can cost more on small screens. Restore view.setResolution(\"auto\") for adaptive work. Canvas 2D keeps its own budget.",
+    "verify": "Use a 960 by 540 CSS canvas. Expect one 1920 by 1080 allocation and resolutionScale 2. Pause, rotate the viewport and check the new image without advancing simulation time."
+  }
+]

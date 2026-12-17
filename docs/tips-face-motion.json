@@ -1,0 +1,46 @@
+[
+  {
+    "id": "face-motion-expression",
+    "title": "Blend expressions while preserving the blink timing",
+    "tags": [
+      "expression",
+      "blink",
+      "sparse morph",
+      "Gesichtsausdruck",
+      "Mimik",
+      "Blinzeln",
+      "Lidschlag"
+    ],
+    "modules": [
+      "face-motion",
+      "morph"
+    ],
+    "when": "face is a SparseMorphs with a smile channel followed by a lid channel. Supply elapsed seconds and simulation time.",
+    "do": "Use a zero rate for the direct blink. Apply every resulting pose, including the last one when no more easing is required.",
+    "code": "import {ExpressionMixer, blinkPulse} from 'saltkit-webgl/face-motion'\nconst mixer = new ExpressionMixer(2, {rates:{1:0}})\nconst goals = new Float32Array([0.6, 0])\nfunction pose(dt, t) {\n  goals[1] = blinkPulse(t, 1.4)\n  const moving = mixer.step(dt, goals)\n  face.apply(mixer.weights)\n  return moving\n}",
+    "tradeoff": "A settled mixer knows nothing about future cues. Keep the simulation clock advancing or wake it before each scheduled blink.",
+    "verify": "Sample the blink at 1.467 s. The second channel should read one. Hold the final goals until mixer.step returns false and repeated face.apply returns false."
+  },
+  {
+    "id": "face-motion-gaze",
+    "title": "Converge both eyes on one moving point",
+    "tags": [
+      "eye tracking",
+      "gaze",
+      "look at",
+      "Blickkontakt",
+      "Augen folgen Maus",
+      "Schielen",
+      "Pupille"
+    ],
+    "modules": [
+      "face-motion",
+      "dermis"
+    ],
+    "when": "left and right are +Z eye groups directly under head. A shared cornealEye material is called iris. Supply a world-space target, seconds and a blink fraction.",
+    "do": "After posing the head, aim once at the world target and adapt the shared pupil. Limit horizontal eye rotation with yaw in radians.",
+    "code": "import {EyeAim} from 'saltkit-webgl/face-motion'\nconst gaze = new EyeAim(head, [left, right], {yaw:0.4, lens:iris.uniforms.lens.value})\nfunction track(point, dt, blink) { gaze.aim(point).respond(dt, blink, 0.41) }",
+    "tradeoff": "A lens needs a pupil in [0.01,0.96). Call aim(point,true) only for local targets. Optional corner and tearline meshes handle wet highlights.",
+    "verify": "Rotate the head and keep a fixed point ahead. Both eye axes should converge on it until the limits intervene. Compare a near target with a far one."
+  }
+]

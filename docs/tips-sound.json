@@ -1,0 +1,451 @@
+[
+  {
+    "id": "sound-unlock",
+    "title": "Start audio in the first deliberate tap",
+    "tags": [
+      "autoplay",
+      "user gesture",
+      "kein Ton",
+      "Startprobleme",
+      "mobile",
+      "Freischalten"
+    ],
+    "modules": [
+      "sound-library"
+    ],
+    "when": "The first sound is missing on mobile. The page has a play button named button and serves the catalog and its clips under ./sounds/.",
+    "do": "Open the catalog before enabling the button. Call unlock directly in its click handler. Keep a retry action available if the context stays blocked and surface load errors.",
+    "code": "import {SoundLibrary} from 'saltkit-webgl/sound-library'\nconst library = await SoundLibrary.open('./sounds/catalog.json')\nbutton.onclick = async () => {\n  if (await library.unlock()) await library.play('bell-small')\n}\nbutton.disabled = false",
+    "tradeoff": "Start with the button disabled. Waiting for a network request inside the click before unlocking can lose activation. Dispose the library when leaving the scene.",
+    "verify": "Reload with autoplay blocked. Before the tap the catalog should load without requesting the bell. After one real tap check library.ready, the bell request and playback. Hide the tab and test a second tap."
+  },
+  {
+    "id": "sound-memory-search",
+    "title": "Filter download size and decoded memory separately",
+    "tags": [
+      "sound search",
+      "RAM",
+      "Speicherbedarf",
+      "Dateigröße",
+      "sample rate",
+      "Schritte Holz"
+    ],
+    "modules": [
+      "sound-search"
+    ],
+    "when": "An agent needs wooden footsteps on a low-memory device. catalog is the parsed sounds/catalog.json and the target context runs at 48 kHz.",
+    "do": "Build one index for the catalog. Combine maxBytes for transfer with maxMemory for the estimated float PCM payload at the actual output rate.",
+    "code": "import {indexSounds, estimateSound} from 'saltkit-webgl/sound-search'\nconst index = indexSounds(catalog.entries)\nconst hits = index.search('Schritte Holz', {rate:48000, maxBytes:60000, maxMemory:120000, limit:3})\nconst costs = hits.map(row => [row.id, row.bytes, estimateSound(row, 48000)])",
+    "tradeoff": "Both limits apply per file. Budget simultaneous clips together and leave room for the decoder, resampling, mixer nodes and other assets.",
+    "verify": "Check that step-wood-01 in the bundled catalog costs 55,766 file bytes and an estimated 111,444 PCM bytes at 48 kHz. Repeat at 96 kHz. Its estimate should double and exclude this clip without excluding every smaller step."
+  },
+  {
+    "id": "sound-stream",
+    "title": "Stream long ambience and cache short impacts",
+    "tags": [
+      "streaming",
+      "loop gap",
+      "Hintergrundgeräusche",
+      "Ladezeit",
+      "Regen",
+      "PCM"
+    ],
+    "modules": [
+      "sound-library"
+    ],
+    "when": "Long rain loops evict short cues. The scene serves the bundled catalog and its clips under ./sounds/.",
+    "do": "Open the catalog at setup. Call enter once from a gesture. Start the streamed layer without waiting for the optional footstep preload. Retain the returned voice and call stop(0.12) on exit.",
+    "code": "import {SoundLibrary} from 'saltkit-webgl/sound-library'\nconst library = await SoundLibrary.open('./sounds/catalog.json', {maxStreams:1})\nconst enter = async () => {\n  if (!await library.unlock()) return\n  void library.load('step-wood-01').catch(console.warn)\n  return library.loop('rain-window', {mode:'stream', volume:0.2, fade:0.12})\n}",
+    "tradeoff": "Browser media playback may gap at loop boundaries. Decode a loop for tight timing. Handle rejected starts, check voice.started and offer a retry tap. Dispose the library on exit.",
+    "verify": "After preload, inspect report().streams and used. The rain should add one stream without charging its full estimated PCM. Listen through a loop boundary and check the stream count after stopping."
+  },
+  {
+    "id": "sound-sample-lease",
+    "title": "Borrow decoded audio for a short analysis",
+    "tags": [
+      "lease",
+      "sample cache",
+      "memory leak",
+      "Speicherleck",
+      "Freigabe",
+      "Analyse"
+    ],
+    "modules": [
+      "sound-library"
+    ],
+    "when": "An inspector needs waveform data while other sounds compete for the cache. Clips and catalog are served under ./sounds/.",
+    "do": "Open the catalog at setup. Call attack from a gesture to find the first frame over a threshold. Read the channel by reference, treat it as immutable and release the lease in finally.",
+    "code": "import {SoundLibrary} from 'saltkit-webgl/sound-library'\nconst library = await SoundLibrary.open('./sounds/catalog.json')\nconst attack = async () => {\n  if (!await library.unlock()) return\n  const lease = await library.acquire('bell-small')\n  try { return lease.buffer.getChannelData(0).findIndex(x => Math.abs(x) > 0.1) } finally { lease.release() }\n}",
+    "tradeoff": "Release removes the pin. The idle cache may keep the bytes. Aborting acquisition or disposing the library invalidates the lease. A result of -1 means no crossing on channel zero.",
+    "verify": "Run the inspector for every selection and throw once inside try. Check that report().leases and reserved return to their starting levels after each call, including the failure."
+  },
+  {
+    "id": "sound-fade",
+    "title": "Fade between looping beds without cutting the waveform",
+    "tags": [
+      "clicks",
+      "pops",
+      "Klicks",
+      "Knacksen",
+      "Überblendung",
+      "crossfade"
+    ],
+    "modules": [
+      "audio"
+    ],
+    "when": "Crossing an indoor threshold cuts the ambience abruptly. context is the running AudioContext. street and lobby are decoded, loopable AudioBuffers.",
+    "do": "Give the pair its own group. Call enter once per room change and fade out the group on scene exit. Reserve a spare voice during the transition.",
+    "code": "import {Mixer} from 'saltkit-webgl/audio'\nconst mix = new Mixer({context})\nmix.add('street', street).add('lobby', lobby)\nconst enter = key => mix.crossfade(key, 0.35, {group:'place', volume:0.35})\nconst leave = () => mix.stopGroup('place', 0.08)",
+    "tradeoff": "The swap affects every voice in the group. Repeated calls every frame restart the loop. A bad loop seam can still click during steady playback.",
+    "verify": "Enter street, switch to lobby, then call leave. Listen at each boundary and across a full loop. After the ramps and end events report().voices should fall from two to one to zero."
+  },
+  {
+    "id": "sound-voices",
+    "title": "Protect dialogue under a burst of impacts",
+    "tags": [
+      "priority",
+      "voice stealing",
+      "ducking",
+      "zu viele Stimmen",
+      "Dialog",
+      "Überlastung"
+    ],
+    "modules": [
+      "audio"
+    ],
+    "when": "Impacts drown out or displace a spoken line. context is running. song, line and hit are decoded AudioBuffers.",
+    "do": "Cap the voice pool. Play the backing track in the music group so speech ducks it automatically. Give dialogue the highest priority and let low-priority hits compete for the remaining slots.",
+    "code": "import {Mixer} from 'saltkit-webgl/audio'\nconst mix = new Mixer({context, maxVoices:8, duck:0.25, release:0.3})\nmix.add('song', song).add('line', line).add('hit', hit)\nmix.play('song', {group:'music', loop:true, priority:2})\nconst speech = mix.play('line', {group:'speech', priority:4})\nconst impact = () => mix.play('hit', {priority:0, volume:0.12})",
+    "tradeoff": "Equal priorities can steal each other. Mixer.play can return null. The cap excludes direct nodes such as TrafficSound loops. Budget the direct nodes separately.",
+    "verify": "Trigger 30 impacts before the line ends. Confirm speech stays active, report().voices stays at or below eight and music recovers after the last speaking voice, hold and release."
+  },
+  {
+    "id": "sound-background",
+    "title": "Pause a hidden tab without overriding manual pause",
+    "tags": [
+      "visibilitychange",
+      "background tab",
+      "Akku",
+      "Hintergrund",
+      "Pause",
+      "mobile"
+    ],
+    "modules": [
+      "audio"
+    ],
+    "when": "The page keeps playing after a tab switch. context is the running AudioContext dedicated to this experience. menuOpen() returns the current pause state.",
+    "do": "Use one policy for the menu and page visibility. Apply it initially and on every menu change. Abort the listener and dispose the mixer on teardown.",
+    "code": "import {Mixer} from 'saltkit-webgl/audio'\nconst mix = new Mixer({context})\nconst events = new AbortController()\nconst syncPause = () => mix.pause(document.hidden || menuOpen())\ndocument.addEventListener('visibilitychange', syncPause, {signal:events.signal})\nsyncPause()",
+    "tradeoff": "Pause suspends the whole context, including shared users. Pause the visual clock too. Keep a gesture calling unlock available for browsers that block resumption.",
+    "verify": "Pause from the menu, hide the page and return. Confirm mix.paused remains true. Close the menu and verify sound resumes in sync. Abort events and confirm later visibility changes cannot toggle this mixer."
+  },
+  {
+    "id": "sound-listener",
+    "title": "Track a moving sound in listener space",
+    "tags": [
+      "3D audio",
+      "Raumklang",
+      "links rechts",
+      "Panning",
+      "distance attenuation",
+      "Verortung"
+    ],
+    "modules": [
+      "audio"
+    ],
+    "when": "A motor stays at screen center after the camera turns. context is running, motor is a seamless mono AudioBuffer and vehicle and camera are Three.js objects.",
+    "do": "Attach the live vehicle object to a single voice. Update the listener after moving both objects each frame. Set refDistance in world units where the motor should still have its near level.",
+    "code": "import {Mixer} from 'saltkit-webgl/audio'\nconst mix = new Mixer({context})\nmix.add('motor', motor)\nconst voice = mix.play('motor', {position:vehicle, loop:true, refDistance:2, rolloff:1, fade:0.06})\nconst tick = () => mix.update(camera)",
+    "tradeoff": "The mixer uses equal-power panning and inverse distance. It cannot provide headphone elevation cues from an HRTF. Leave broad ambience unpositioned. Stop the loop with voice?.stop(0.08).",
+    "verify": "Place the vehicle to the right, turn 180 degrees and listen for a side change. Double the distance beyond two units and confirm the dry signal weakens. Check that the voice count stays at one."
+  },
+  {
+    "id": "sound-door",
+    "title": "Let sound turn through an open doorway",
+    "tags": [
+      "acoustics",
+      "portal",
+      "doorway",
+      "Tür",
+      "Wand",
+      "Schallweg",
+      "occlusion"
+    ],
+    "modules": [
+      "acoustics"
+    ],
+    "when": "An adjacent room stays muffled with its door open. The walls array holds static triangle Mesh proxies with a real gap. doorBox is a world Box3. ear and source are world Vector3 points.",
+    "do": "Bake the proxies once. Toggle a separate door on state changes. Use a stable object key per source so repeated queries can reuse the previous blocking triangle.",
+    "code": "import {AcousticScene} from 'saltkit-webgl/acoustics'\nconst rooms = new AcousticScene({maxSegments:3, maxDetour:12})\nrooms.bake(walls).setDoor('hall', doorBox, false)\nconst key = {}\nconst trace = () => rooms.trace(ear, source, {key})\nconst open = () => rooms.setOpen('hall', true)",
+    "tradeoff": "Three segments allow the direct test and one two-leg detour. The gap must expose the door center from both ends. A moving door baked into walls stays solid.",
+    "verify": "Place both endpoints off the direct opening but within range of the gap. Check trace().kind changes from blocked to door on open(), via is the center and obstruction drops. Inspect limited if several doors compete."
+  },
+  {
+    "id": "sound-probe-budget",
+    "title": "Bound acoustic queries per frame",
+    "tags": [
+      "raycasts",
+      "CPU",
+      "Akustik",
+      "Verdeckung",
+      "performance",
+      "Schallbudget"
+    ],
+    "modules": [
+      "acoustics",
+      "audio"
+    ],
+    "when": "Many positional loops cause spikes when the camera turns. Use a listener camera, a running context and an array called walls of static Mesh proxies.",
+    "do": "Pass the scene obstruction callback to one mixer. Limit probes per update and rate-limit each source. Register and play positional voices on this mixer, then call tick once after updating camera transforms.",
+    "code": "import {AcousticScene} from 'saltkit-webgl/acoustics'\nimport {Mixer} from 'saltkit-webgl/audio'\nconst rooms = new AcousticScene({maxDistance:50, maxSegments:3}).bake(walls)\nconst mix = new Mixer({context, obstruction:rooms.obstruction, maxProbes:2, probeInterval:0.08})\nconst tick = () => mix.update(camera)",
+    "tradeoff": "One probe may test multiple segments. Beyond maxDistance the scene skips obstruction tests and returns no blockage. Use an audible-range policy as well. Dispose both owners on exit.",
+    "verify": "Run ten nearby positioned loops. After each tick confirm mix.report().probes is at most two and rooms.report().queries grows. Cross a wall quickly and listen for unacceptable lag or overly clear distant sources."
+  },
+  {
+    "id": "sound-arrival",
+    "title": "Budget delayed arrivals and their tails",
+    "tags": [
+      "propagation",
+      "Laufzeit",
+      "Verzögerung",
+      "delay memory",
+      "Schall",
+      "echo"
+    ],
+    "modules": [
+      "propagation"
+    ],
+    "when": "A distant bell is heard at the instant of impact. The unlocked mixer has a registered bell, rooms is an AcousticScene, camera is the listener and tower is a positioned object.",
+    "do": "Start propagation once. Update the listener before emitting and keep updating with frame seconds. Budget propagation slots for short tails as well as active sources.",
+    "code": "import {SoundPropagation} from 'saltkit-webgl/propagation'\nconst air = new SoundPropagation(mixer, {acoustics:rooms, maxEmitters:4, maxProbes:1, maxDelay:0.12, delayBytes:262144})\nif (!await air.start()) throw Error('Enable audio')\nconst tick = dt => air.update(dt, {listener:camera})\ntick(0)\nconst bell = air.emit('bell', {position:tower, reach:90})",
+    "tradeoff": "Distance uses metres. delayLimit also depends on sample rate and the shared byte allowance. emit may return null. Set syncMixer:false when the host already updates the mixer afterward.",
+    "verify": "With an unobstructed tower 34.3 m away, inspect the live bell for travel near 0.1 s and delay at most delayLimit. Check report().delayBytes stays within 262144 and tails returns to zero after playback."
+  },
+  {
+    "id": "sound-wind",
+    "title": "Test wind and shelter before allocating voices",
+    "tags": [
+      "wind direction",
+      "planning",
+      "Schallschatten",
+      "Windrichtung",
+      "Überdachung",
+      "Reichweite"
+    ],
+    "modules": [
+      "propagation"
+    ],
+    "when": "The same outdoor announcement must carry farther downwind than upwind. A layout tool needs a quick check without an audio device.",
+    "do": "Compare both wind directions at the same listener position with propagationProfile. Signed wind components point downwind. Feed the same normalized shelter and wind fields to the live controller.",
+    "code": "import {propagationProfile} from 'saltkit-webgl/propagation'\nconst listen = (windX, shelter=0) => propagationProfile([36,0,0], [0,0,0], {\n  speaker:'loudspeaker', reach:45, windX, shelter\n})\nconst downwind = listen(1)\nconst upwind = listen(-1)",
+    "tradeoff": "This profile estimates transmission before the mixer applies distance panning. A zero gain at one instant is unsafe grounds to discard a moving loop permanently.",
+    "verify": "Check downwind.reach and gain exceed the upwind values. With shelter set to one, both winds should yield the same reach. Travel should stay constant across all four cases."
+  },
+  {
+    "id": "sound-footfalls",
+    "title": "Drive steps from travel, puddles and ear depth",
+    "tags": [
+      "footsteps",
+      "Schritte",
+      "Pfützen",
+      "rain",
+      "Unterwasser",
+      "wet surfaces"
+    ],
+    "modules": [
+      "soundscape"
+    ],
+    "when": "Footsteps depend on frame rate or double up in puddles. mixer is the unlocked scene mixer and camera follows the walker.",
+    "do": "Call start from a gesture. Pass elapsed seconds and ground travel in metres since the last frame. Feed local puddle coverage as water and ear submersion as underwater, both from zero to one.",
+    "code": "import {Soundscape} from 'saltkit-webgl/soundscape'\nconst world = new Soundscape(mixer, {stride:0.72, seed:9})\nif (!await world.start()) throw Error('Enable audio')\nconst walk = (dt, distance, water, underwater) => world.update(dt, {\n  listener:camera, material:'wood', rain:0.6, distance, water, underwater\n})",
+    "tradeoff": "Use distance zero during jumps. Omit it when animation markers call step manually. Long stalls or teleports reset stride accumulation. Soundscape already updates its mixer.",
+    "verify": "Walk 7.3 metres steadily at 30 and 90 FPS from rest. Expect ten steps each in report().steps and silence from footfalls when stationary. Raising water should increase profile.splash, submerging the ears should damp it."
+  },
+  {
+    "id": "sound-traffic",
+    "title": "Give nearby cars a fixed audio pool",
+    "tags": [
+      "traffic",
+      "cars",
+      "Motorgeräusch",
+      "Doppler",
+      "Reifen",
+      "Kameraschnitt"
+    ],
+    "modules": [
+      "traffic-sound"
+    ],
+    "when": "Every visible car creates new loops or a camera cut produces a pitch spike. mixer is unlocked, traffic is the Traffic simulation and camera is a root-level camera.",
+    "do": "Start TrafficSound once. Refresh traffic.view before the audio update. Pass wetness and puddle coverage from the road shader inputs. Call road.reset() on camera cuts.",
+    "code": "import {TrafficSound} from 'saltkit-webgl/traffic-sound'\nconst road = new TrafficSound(mixer, {slots:2, interval:1/24}).start()\nconst tick = (dt, wet, puddles) => {\n  traffic.view(camera.position)\n  road.update(dt, {camera, traffic, wet, puddles})\n}",
+    "tradeoff": "Each slot runs two direct loops outside the Mixer voice cap. Use a world position for a parented camera. Set syncMixer:false if the host updates the mixer. Dispose the pool on exit.",
+    "verify": "Drive through sparse and dense traffic. Check road.report().voices remains four while running and pcmBytes stays stable. Compare spray for a moving car on dry and wet roads. After a cut, check approach for an artificial jump."
+  },
+  {
+    "id": "sound-beat-clock",
+    "title": "Lock beat events to the transport clock",
+    "tags": [
+      "tempo",
+      "BPM",
+      "Takt",
+      "Drift",
+      "Zeitsprung",
+      "seek",
+      "rhythm"
+    ],
+    "modules": [
+      "rhythm"
+    ],
+    "when": "Beat markers drift or replay in a burst after seeking. score is a playing Score at 123 BPM. markBeat accepts a beat event.",
+    "do": "Use absolute score seconds each frame. On an explicit seek, move both transports. Round the absolute target of each audio event to a frame when comparing against a 48 kHz render.",
+    "code": "import {BeatMap, Rhythm} from 'saltkit-webgl/rhythm'\nconst map = new BeatMap({bpm:123})\nconst cues = new Rhythm({map, maxEvents:4, onBeat:markBeat})\nconst tick = () => cues.advance(score.time)\nconst jump = t => cues.seek(score.seek(t).time)\nconst frame = beat => Math.round(map.seconds(beat) * 48000)",
+    "tradeoff": "maxEvents counts subdivisions. A long stall drops older steps. Reconstruct persistent state from map.at(score.time) and use beat callbacks for transient effects only.",
+    "verify": "Seek forward a minute and tick at the same time. Expect no replay. Simulate a long stall and check count is at most four and dropped is positive. Add a cue at beat 600 and compare its 48 kHz onset with frame(600), which gives 14,048,780."
+  },
+  {
+    "id": "sound-reactive",
+    "title": "Smooth audio-reactive movement from one bus",
+    "tags": [
+      "envelope",
+      "audio reactive",
+      "Musikvisualisierung",
+      "Puls",
+      "Flackern",
+      "RMS"
+    ],
+    "modules": [
+      "rhythm"
+    ],
+    "when": "A decorative animation jitters with percussion or responds to every UI click. mixer already routes the intended music through its music bus.",
+    "do": "Attach one Envelope to that bus. Read its smoothed level each frame to modulate a small local motion. Use triggered for sparse accents and share the gate with other reactive inputs.",
+    "code": "import {Envelope, PulseGate} from 'saltkit-webgl/rhythm'\nconst gate = new PulseGate(2)\nconst meter = new Envelope({gate, attack:0.025, release:0.2}).attach(mixer.bus('music'))\nconst scale = () => 1 + 0.025 * Math.min(1, meter.update().level)",
+    "tradeoff": "The gate limits triggers only. A bus tap measures that point in the graph before downstream gain changes. Respect reduced motion, avoid flashes and call meter.dispose() on teardown.",
+    "verify": "Play a sine tone then silence. Confirm scale eases back to one. Constant samples give zero RMS because the meter removes DC. UI clicks on a separate bus should leave it quiet. Check triggered accents are at least half a second apart."
+  },
+  {
+    "id": "sound-impact",
+    "title": "Precompute a small bank of material impacts",
+    "tags": [
+      "synthesis",
+      "procedural audio",
+      "Kontakt",
+      "Holz",
+      "Kollisionen",
+      "CPU budget"
+    ],
+    "modules": [
+      "synthesis"
+    ],
+    "when": "Collisions generate a fresh buffer in the physics loop. mixer owns the audio context and has space for short material variants.",
+    "do": "Plan PCM cost with soundInfo and bake each seeded contact once during setup. Reuse its key and vary the playback pitch slightly with impact strength.",
+    "code": "import {soundInfo, synthesize} from 'saltkit-webgl/synthesis'\nconst tap = Object.freeze({kind:'contact', material:'wood', seed:17, sampleRate:24000, strength:0.7})\nconst cost = soundInfo(tap).bytes\nmixer.add('wood17', synthesize(mixer.context, tap))\nconst strike = force => mixer.play('wood17', {pitch:0.94 + 0.1 * force, volume:0.3})",
+    "tradeoff": "Clamp force to zero through one. soundInfo covers one PCM buffer. Debounce sustained contacts, bound the voice pool and check mixer.has after unrelated cache pressure.",
+    "verify": "On a fresh mixer compare report().used with cost after adding the sample. Play 50 strikes, then verify allocated sample bytes stay flat. Compare the same seed across reloads."
+  },
+  {
+    "id": "sound-strings",
+    "title": "Give a repeated melody a physical string timbre",
+    "tags": [
+      "string voice",
+      "Saiten",
+      "pluck",
+      "Gitarre",
+      "Pizzicato",
+      "Klangfarbe"
+    ],
+    "modules": [
+      "string-voice",
+      "score"
+    ],
+    "when": "A small melodic motif needs a distinct plucked attack and a repeatable offline preview.",
+    "do": "Render one mono string and reference it by sample key. Change pick position to reshape the attack and use a small detune in cents for a paired wire. Reuse the PCM at two pitches.",
+    "code": "import {renderString} from 'saltkit-webgl/string-voice'\nimport {Score} from 'saltkit-webgl/score'\nconst wire = renderString({frequency:220, position:0.16, detune:5, seconds:1.6, seed:7})\nconst song = new Score([{sound:'wire'}, {sound:'wire', beat:2, pitch:1.5}], {samples:{wire}, bpm:120})\nconst clip = song.mix({seconds:2.2, sampleRate:24000})",
+    "tradeoff": "Pitch changes also shorten or lengthen the sample. Render separate fundamentals for independently controlled decay. The synth output and stereo mix both consume memory.",
+    "verify": "Compare clip.onsets at frames zero and 24000. Check clipped is zero and repeated renders match. Move position toward 0.5 and compare the attack at equal playback volume."
+  },
+  {
+    "id": "sound-preview",
+    "title": "Render only the edit window around a cut",
+    "tags": [
+      "WAV",
+      "mixdown",
+      "offline",
+      "Vorschau",
+      "clipping",
+      "Schnitt",
+      "crossfade"
+    ],
+    "modules": [
+      "score"
+    ],
+    "when": "An agent needs to hear a transition, locate a cue relative to a cut and catch clipping before launching a scene.",
+    "do": "Overlap two beds for a quarter second and match their fade lengths. Render only the surrounding second. Inspect the float mix before converting it to stereo PCM16 WAV.",
+    "code": "import {Score, encodeWav} from 'saltkit-webgl/score'\nconst score = new Score([\n  {id:'rain', synth:{kind:'rain', seconds:2}, duration:2, gain:0.4, fadeOut:0.25},\n  {id:'wind', time:1.75, synth:{kind:'wind', seconds:2}, gain:0.4, fadeIn:0.25}\n])\nconst mix = score.mix({from:1.5, seconds:1, sampleRate:24000})\nconst wav = encodeWav(mix)",
+    "tradeoff": "Windowing reduces output work. Source PCM has a separate budget. Equal-power fades can still overload correlated signals and WAV conversion clamps out-of-range values.",
+    "verify": "Check both names in mix.active, wind at relative frame 6000, positive RMS and zero clipped samples. Listen to the overlap and compare a second render byte for byte."
+  },
+  {
+    "id": "sound-follow",
+    "title": "Make moving cues reversible during scrubbing",
+    "tags": [
+      "automation",
+      "follow",
+      "cutscene",
+      "Kamerafahrt",
+      "Zeitachse",
+      "scrubbing",
+      "Stereo"
+    ],
+    "modules": [
+      "score"
+    ],
+    "when": "A moving emitter lands on the wrong side of a cut when an agent jumps straight to a timestamp.",
+    "do": "Provide a position sampler using absolute scene seconds. Animate gain in cue-local seconds. Inspect sample(time) without playing audio or advancing physics.",
+    "code": "import {Score} from 'saltkit-webgl/score'\nconst score = new Score([{\n  id:'pass', time:1, synth:{kind:'wind', seconds:3}, follow:'tram',\n  at:[0,1,0], gain:0.2, keys:[{time:1, gain:0.5}]\n}], {position:(id,t) => [4*(t-2),0,-2], listener:t => ({at:[0,1,0], right:[1,0,0]})})\nconst read = t => score.sample(t)[0]",
+    "tradeoff": "With follow, at is a world-space offset. Supply a camera-dependent right vector for turns and a position for each followed ID. This is stereo panning and attenuation, with no geometry tracing.",
+    "verify": "Read at 1.5, 2.5 and 1.5 seconds. Pan should go negative, positive and back to the same negative value. Confirm read(2).at equals [0,1,-2] and the transport time stays unchanged."
+  },
+  {
+    "id": "sound-live-score",
+    "title": "Prepare clips once and follow the live score clock",
+    "tags": [
+      "timeline",
+      "audio sync",
+      "Musik",
+      "Synchronisierung",
+      "Latenz",
+      "seek",
+      "resource release"
+    ],
+    "modules": [
+      "score",
+      "sound-library"
+    ],
+    "when": "Restarting audio on every visual update breaks sync. library is an unlocked SoundLibrary with the bundled clips on a live AudioContext.",
+    "do": "Prepare one Score, route it into the music bus and use score.time for visuals. On user jumps call seek, and use pause(true) and pause(false) for transport control.",
+    "code": "import {Score} from 'saltkit-webgl/score'\nconst score = new Score([{id:'cue', sound:'sound/bell-small', beat:2}], {duration:3, bpm:120})\nawait score.prepare(library)\nconst mixer = library.mixer\nif (!mixer || !(mixer.context instanceof AudioContext)) throw Error('Live audio required')\nscore.play(mixer.context, {output:mixer.bus('music')})",
+    "tradeoff": "Prepared catalog buffers stay pinned even while paused. Dispose the score before releasing its library or mixer, including after a failed start. Browser output latency can still shift perceived timing.",
+    "verify": "In a fresh scene verify one lease after prepare, an onset at scene second one and stable time while paused. Scrub several times and inspect report().late and error. Disposing should return the lease count to zero."
+  },
+  {
+    "id": "sound-haptics",
+    "title": "Merge physical contacts into optional feedback",
+    "tags": [
+      "rumble",
+      "Haptik",
+      "gamepad",
+      "Vibration",
+      "Handy",
+      "mobile",
+      "cooldown"
+    ],
+    "modules": [
+      "haptics"
+    ],
+    "when": "A landing produces dozens of vibration requests. button is an explicit opt-in control. Gameplay already reports positive contact speed and the surface name.",
+    "do": "Enable from the trusted click. Queue impacts and steps during the simulation and call flush once at frame end. Offer disable() and keep all game actions usable without vibration.",
+    "code": "import {Haptics} from 'saltkit-webgl/haptics'\nconst pad = new Haptics({vibrate:true, gain:0.45, cooldown:180})\nbutton.onclick = event => pad.enable(event)\nconst land = speed => pad.impact(speed, 'stone')\nconst step = () => pad.footstep('wood', 0.6)\nconst flush = () => pad.frame()",
+    "tradeoff": "Vibration support varies by browser, gamepad and device. frame() indicates request submission only. Cooldown is in milliseconds. Use vibrate:false for controller-only feedback and dispose on teardown.",
+    "verify": "Before opt-in confirm no pulses. After enabling, queue ten contacts in one frame and count at most one submitted request. Check a second frame inside 180 ms stays quiet, then test blur, disable and a device without motors."
+  }
+]

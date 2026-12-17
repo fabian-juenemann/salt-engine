@@ -1,0 +1,21 @@
+SCIROCCO / Costa Lume
+
+The foliage atlas was rendered offline from four Tevy models selected in Salt.
+Each model is released under CC0 1.0, https://creativecommons.org/publicdomain/zero/1.0/
+
+Italian cypress by Tevy, https://tevy.dev/models/italian-cypress
+Scots pine by Tevy, https://tevy.dev/models/scots-pine
+Olive tree by Tevy, https://tevy.dev/models/olive-tree
+Juniper shrub by Tevy, https://tevy.dev/models/juniper-shrub
+
+This project keeps the complete 3D models in the authoring catalog. The browser
+only needs foliage.webp for these trees. Rebuild the atlas with
+node tools/check-formula-foliage.mjs --bake in the prepared Salt workspace.
+
+Shared material and sound catalogs record the credits and licenses of the
+other media selected by a scene. This fictional track, club names, signs,
+racing graphics and livery are original designs.
+
+Barlow SemiBold and Barlow Condensed ExtraBold Italic by The Barlow Project
+Authors (2017), https://github.com/jpt/barlow. SIL Open Font License 1.1.
+Latin WOFF2 subsets provided by Google Fonts. See OFL.txt for the license.

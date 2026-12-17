@@ -1,0 +1,1501 @@
+Salt Engine (saltkit-webgl)
+Copyright 2026 Fabian Juenemann
+
+This product includes software developed by Fabian Juenemann
+(https://github.com/fabian-juenemann/salt-engine).
+Under Section 4(c) and Section 4(d) of the Apache License, Version 2.0,
+any redistribution or derivative work (including bundled builds) must
+retain this copyright and attribution notice.
+
+--------------------------------------------------------------------------------
+SALT ENGINE | THIRD-PARTY NOTICES
+Each notice covers the named upstream material. Original Salt Engine code is
+licensed under the Apache License, Version 2.0 (see LICENSE). Some builds use only a subset.
+Keep the relevant terms and credits with copies, including bundled builds.
+The example models and texture catalog are separate from the core library.
+
+
+1. RENDERING AND OPTIONAL LIBRARIES
+
+
+THREE.JS (browser rendering, glTF and utility modules)
+0.187.0 (r187), with adaptations from the following source files.
+https://github.com/mrdoob/three.js/commit/7e89746a687bb88271253698fa108b1dd59825d0
+The r187 distribution headers also use this attribution.
+Copyright 2010-2026 Three.js Authors
+SPDX-License-Identifier: MIT
+engine/planar.js adapts reflected cameras and oblique clipping.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/objects/Reflector.js
+engine/rain.js adapts drop and impact phases for WebGL 2.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/webgpu_compute_particles_rain.html
+engine/atmosphere.js adapts ray bounds and front-to-back integration.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/webgl_volume_cloud.html
+engine/portal.js adapts the entrance-to-exit transform.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/webgl_portal.html
+engine/retarget.js adapts target-to-source bone names and hip influence.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/utils/SkeletonUtils.js#L16-L151
+engine/visibility.js adapts Frustum.intersectsBox for block plane masks.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/math/Frustum.js
+engine/cosmos.js adapts Sky.js phase functions and wavelength ratios.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/objects/Sky.js
+
+The MIT License
+
+Copyright (c) 2010-2026 three.js authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+cannon-es 0.20.0 (optional physics module)
+engine/physics.js supplies bounded sweeps, sparse contacts and pose updates.
+https://www.npmjs.com/package/cannon-es
+https://github.com/pmndrs/cannon-es/blob/8b147715d5f7ec69da2211611daa236d80e88933/LICENSE
+
+/*
+ * Copyright (c) 2015 cannon.js Authors
+ *
+ * Permission is hereby granted, free of charge, to any person
+ * obtaining a copy of this software and associated documentation
+ * files (the "Software"), to deal in the Software without
+ * restriction, including without limitation the rights to use, copy,
+ * modify, merge, publish, distribute, sublicense, and/or sell copies
+ * of the Software, and to permit persons to whom the Software is
+ * furnished to do so, subject to the following conditions:
+ *
+ * The above copyright notice and this permission notice shall be
+ * included in all copies or substantial portions of the Software.
+ *
+ * THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+ * EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+ * MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+ * NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
+ * LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+ * OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
+ * WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ */
+
+
+three-mesh-bvh 0.10.1 (optional spatial queries)
+Used for acoustic ray tests, lightmap baking, offline portrait occlusion
+and closest-point queries in tools/scan.mjs.
+https://www.npmjs.com/package/three-mesh-bvh
+https://github.com/gkjohnson/three-mesh-bvh/blob/3db180e5d24e44036b88a76fbdb6579278b80730/LICENSE
+
+MIT License
+
+Copyright (c) 2018 Garrett Johnson
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+meshoptimizer 1.1 (optional WebAssembly simplifier in Three.js)
+engine/mesh-lod.js loads the Three.js wrapper on demand.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/examples/jsm/libs/meshopt_simplifier.module.js
+https://github.com/zeux/meshoptimizer/blob/dc9d09ed83e1004aef47a1c3c597e0ec64848a37/LICENSE.md
+// This file is part of meshoptimizer library and is distributed under the terms of MIT License.
+// Copyright (C) 2016-2026, by Arseny Kapoulkine (arseny.kapoulkine@gmail.com)
+
+MIT License
+
+Copyright (c) 2016-2026 Arseny Kapoulkine
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+esbuild 0.28.2, used at build time by examples/quickstart-run.mjs.
+The bundler is installed separately.
+https://github.com/evanw/esbuild/blob/609683d892977362a0f99026cb74b96263d728a9/LICENSE.md
+
+MIT License
+
+Copyright (c) 2020 Evan Wallace
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+2. ADAPTED CODE
+
+
+AFTERLIGHT-WEBXR (adapted proportional pixel budget controller)
+https://github.com/fabio914/afterlight-webxr/commit/c9b657b38f538d9c72cb7664dd5f9ae99b4b40db
+https://github.com/fabio914/afterlight-webxr/blob/c9b657b38f538d9c72cb7664dd5f9ae99b4b40db/public/xr.js#L532-L549
+engine/budget.js adapts the area-to-scale step of autoResolution for
+engine/runtime.js. The earlier controller in spec/budget-reference.mjs
+is retained for comparison only. The original Afterlight site,
+its JavaScript, artwork, baked lighting and snapshots are excluded.
+
+MIT License
+
+Copyright (c) 2026 Fabio de Albuquerque Dela Antonio
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Modified textureUploadStaging in engine/lifetime.js for incremental warmResources uploads.
+https://github.com/Kevin-Liu-01/Claude-of-Tanks/blob/87a56ad799107d7dfd6e1bd369638502dc5ff187/src/engine/textureUploadStaging.ts
+
+MIT License
+
+Copyright (c) 2026 Kevin B. Liu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+ThreeNative. Modified ModelLoadLimiter in engine/resources.js.
+https://github.com/ThreeNativeHQ/threenative-engine/blob/2b4d6cc959341e47c5e3cbe12953274723ae3398/packages/core/src/world-load-limiter.ts
+
+MIT License
+
+Copyright (c) 2026 João Paulo Furtado
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+PlayCanvas Engine, MIT. Adapted reflected-ray projection in engine/planar.js.
+https://github.com/playcanvas/engine/blob/8ef86f202948b3a7720c3f8b7869f2ca1c2b40de/src/scene/shader-lib/glsl/chunks/lit/frag/reflectionPlanar.js
+Modified probe-based sky occlusion in engine/lighting.js.
+https://github.com/playcanvas/engine/blob/8ef86f202948b3a7720c3f8b7869f2ca1c2b40de/src/extras/probe-volume/probe-volume-chunks.js#L219-L230
+
+Copyright (c) 2011-2026 PlayCanvas Ltd.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+Vesper Street. Modified rain vertex lighting in engine/rain.js.
+https://github.com/winchxyz/vesper-street/blob/fcc2f6eda84311194c0834de6cd7081c2965086f/js/effects.js#L16-L84
+
+MIT License
+
+Copyright (c) 2026 winchxyz
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+three-interior-plane. Modified roomHitPos in engine/interiors.js.
+Local changes include handling axis-parallel rays and procedural surfaces.
+https://github.com/emirhanyener/three-interior-plane/blob/31a5da2cc236fa298d87d276bd7ab5379ce5f1f7/ThreeInteriorPlane.js#L94-L149
+https://github.com/emirhanyener/three-interior-plane/blob/31a5da2cc236fa298d87d276bd7ab5379ce5f1f7/LICENSE
+
+MIT License
+
+Copyright (c) 2026 Emirhan Yener
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+three-fenestra. Modified imHash, imWindowEmissive and imRoomBoxUV in
+engine/interiors.js for stable per-window lighting and optional atlas UVs.
+The time blend and procedural room details are local.
+https://github.com/codedgar/three-fenestra/blob/d63feeb1d43fc0156d622eeb9f3e115532147113/src/shader/chunks.ts#L34-L71
+https://github.com/codedgar/three-fenestra/blob/d63feeb1d43fc0156d622eeb9f3e115532147113/LICENSE
+
+MIT License
+
+Copyright (c) 2026 Edgar Perez
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Flooding Model. Modified four-neighbor outflow routing in engine/runoff.js.
+Salt uses a local water solver and separate catchment accounting.
+https://github.com/concord-consortium/flooding-model/blob/083868bb416cecada72e7ca829cf8085a10b8b98/src/models/engine/flooding-engine.ts#L126-L180
+
+MIT License
+
+Copyright (c) 2018 Concord Consortium
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+WebGL Water. Modified wave propagation and impulse kernel in engine/ripples.js.
+https://github.com/evanw/webgl-water/blob/73eda8be832b649367b25ea5690c1f0181bb56ad/water.js
+engine/water.js adapts split reflection and refraction rays and box exit
+selection with finite bounds and exact dielectric Fresnel reflectance.
+https://github.com/evanw/webgl-water/blob/73eda8be832b649367b25ea5690c1f0181bb56ad/renderer.js#L128-L180
+engine/caustics.js adapts refracted wave projection and area-based focusing.
+https://github.com/evanw/webgl-water/blob/73eda8be832b649367b25ea5690c1f0181bb56ad/renderer.js#L225-L268
+/*
+ * WebGL Water
+ * http://madebyevan.com/webgl-water/
+ *
+ * Copyright 2011 Evan Wallace
+ * Released under the MIT license
+ */
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+AMD TressFX 4.1.0, MIT, modified in engine/bound-fibres.js.
+Tangent frame construction and offsets for strands following a guide.
+Local changes include surface masks, a seeded distribution and quadratic
+guide curves. No AMD binary format or compute simulation is included.
+https://github.com/GPUOpen-Effects/TressFX/blob/ba0bdacdfb964e38522fda812bf23169bc5fa603/src/TressFX/TressFXAsset.cpp#L6-L25
+https://github.com/GPUOpen-Effects/TressFX/blob/ba0bdacdfb964e38522fda812bf23169bc5fa603/src/TressFX/TressFXAsset.cpp#L34-L59
+https://github.com/GPUOpen-Effects/TressFX/blob/ba0bdacdfb964e38522fda812bf23169bc5fa603/src/TressFX/TressFXAsset.cpp#L158-L219
+
+Copyright (c) 2019 Advanced Micro Devices, Inc. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.  IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+threejs-procedural-animals. Modified wingFK in engine/birds.js,
+including the distant vertex shader. Pivot matrices, topology and flight
+trajectories are local.
+https://github.com/majidmanzarpour/threejs-procedural-animals/blob/c95ae49346aa8e140a924376cec6cf0073d99512/src/core/rig/bird.js#L142-L178
+
+MIT License
+
+Copyright (c) 2026 Majid Manzarpour and procedural-animals contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Galacean Engine. Adapted animator culling checks in engine/animation-lod.js.
+https://github.com/galacean/engine/blob/39dcd8a49db3b1f01286b2bf0ec982662aa69a78/packages/core/src/animation/Animator.ts
+
+The MIT License
+
+Copyright (c) 2020 - present Ant Group
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+Yuka. Adapted Dijkstra traversal in engine/traffic.js and the reference
+comparison in spec/traffic.test.mjs. The priority queue is local.
+https://github.com/Mugen87/yuka/blob/10591304811222d6856020d5de129b39ef43b58d/src/graph/search/Dijkstra.js
+
+The MIT License
+
+Copyright (c) 2023 Yuka authors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+Three.Quarks. Modified interleaved billboard layout in engine/particles.js.
+https://github.com/Alchemist0823/three.quarks/blob/9d0445c5949c7da570f412ad7007efecd0357886/packages/three.quarks/src/BaseSpriteBatch.ts
+
+MIT License
+
+Copyright (c) 2019 Forrest Sun
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+ZzFX 1.4.0. Modified buildSamples in engine/synthesis.js for seeded tones,
+named envelopes and a bounded echo. The inline credit in ZzFX.js reads
+Copyright (c) 2019 - Frank Force
+https://github.com/KilledByAPixel/ZzFX/blob/ac5a4727a44e5506a12f7340087e0b889cfd69dc/ZzFX.js
+
+MIT License
+
+Copyright (c) 2019 Frank Force
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+pmndrs postprocessing 6.39.6, Zlib.
+Modified Kawase kernel in engine/lens.js. Salt combines the four taps
+with a highlight threshold and atmosphere layers.
+https://github.com/pmndrs/postprocessing/blob/a1f103559d15cf56cbcbb15d4373711b09418f3f/src/materials/glsl/convolution.kawase.frag
+https://github.com/pmndrs/postprocessing/blob/a1f103559d15cf56cbcbb15d4373711b09418f3f/LICENSE.md
+
+Copyright (c) 2015 Raoul van Rüschen
+
+This software is provided 'as-is', without any express or implied warranty. In
+no event will the authors be held liable for any damages arising from the use of
+this software.
+
+Permission is granted to anyone to use this software for any purpose, including
+commercial applications, and to alter it and redistribute it freely, subject to
+the following restrictions:
+
+1. The origin of this software must not be misrepresented; you must not claim
+   that you wrote the original software. If you use this software in a product,
+   an acknowledgment in the product documentation would be appreciated but is
+   not required.
+
+2. Altered source versions must be plainly marked as such, and must not be
+   misrepresented as being the original software.
+
+3. This notice may not be removed or altered from any source distribution.
+
+
+3. NATIVE BAKER
+
+
+TINYBVH (optional build-time dependency only)
+engine/native/bake.cpp uses the headers for acceleration and ray queries.
+https://github.com/jbikker/tinybvh/commit/58439efd892f6738f7ffc4e7fcf3cd50ecb9a3b2
+https://github.com/jbikker/tinybvh/blob/58439efd892f6738f7ffc4e7fcf3cd50ecb9a3b2/LICENSE
+
+MIT License
+
+Copyright (c) 2024 Jacco Bikker
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+The implementation header separately credits Breda University of Applied Sciences.
+https://github.com/jbikker/tinybvh/blob/58439efd892f6738f7ffc4e7fcf3cd50ecb9a3b2/tiny_bvh.h
+/*
+The MIT License (MIT)
+
+Copyright (c) 2024-2026, Jacco Bikker / Breda University of Applied Sciences.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+*/
+
+
+4. ADDITIONAL CREDITS FROM THREE.JS
+These are upstream components or references within Three.js r187. Inclusion
+depends on which Three.js features a bundle retains. Where Three.js cites
+an unversioned reference, links below identify the copy checked for credits.
+
+
+Mapbox Earcut 3.0.2 (polygon triangulation used by ExtrudeGeometry).
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/extras/lib/earcut.js
+https://github.com/mapbox/earcut/blob/1b942f01f4093afe8f9ba729c3850b229f69eb12/LICENSE
+
+ISC License
+
+Copyright (c) 2024, Mapbox
+
+Permission to use, copy, modify, and/or distribute this software for any purpose
+with or without fee is hereby granted, provided that the above copyright notice
+and this permission notice appear in all copies.
+
+THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+THIS SOFTWARE.
+
+
+LTC reference code cited in Three.js lighting and tone mapping shaders.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/renderers/shaders/ShaderChunk/lights_physical_pars_fragment.glsl.js
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/renderers/shaders/ShaderChunk/tonemapping_pars_fragment.glsl.js
+https://github.com/selfshadow/ltc_code/blob/31e5e96b54f98f33098f8503003119ba2231a1c6/LICENSE
+
+Copyright (c) 2017, Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* If you use (or adapt) the source code in your own work, please include a 
+  reference to the paper:
+
+  Real-Time Polygonal-Light Shading with Linearly Transformed Cosines.
+  Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt.
+  ACM Transactions on Graphics (Proceedings of ACM SIGGRAPH 2016) 35(4), 2016.
+  Project page: https://eheitzresearch.wordpress.com/415-2/
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+gl-matrix, credited in Matrix4.invert.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/math/Matrix4.js
+https://github.com/toji/gl-matrix/blob/6f96d577ee0217b5cfce334e2cad92a6ac3572d2/LICENSE.md
+
+Copyright (c) 2015-2025, Brandon Jones, Colin MacKenzie IV.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+Geometric Tools, credited in Ray.distanceSqToSegment.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/math/Ray.js
+https://github.com/pmjoniak/GeometricTools/blob/ae6e933f9ab3a5474d830700ea8d9445cc78ef4b/GTEngine/Include/Mathematics/GteDistRaySegment.h
+// David Eberly, Geometric Tools, Redmond WA 98052
+// Copyright (c) 1998-2018
+// Distributed under the Boost Software License, Version 1.0.
+// http://www.boost.org/LICENSE_1_0.txt
+// http://www.geometrictools.com/License/Boost/LICENSE_1_0.txt
+// File Version: 3.0.1 (2018/10/05)
+
+Boost Software License - Version 1.0 - August 17th, 2003
+
+Permission is hereby granted, free of charge, to any person or organization
+obtaining a copy of the software and accompanying documentation covered by
+this license (the "Software") to use, reproduce, display, distribute,
+execute, and transmit the Software, and to prepare derivative works of the
+Software, and to permit third-parties to whom the Software is furnished to
+do so, all subject to the following:
+
+The copyright notices in the Software and this entire statement, including
+the above license grant, this restriction and the following disclaimer,
+must be included in all copies of the Software, in whole or in part, and
+all derivative works of the Software, unless such copies or derivative
+works are solely in the form of machine-executable object code generated by
+a source language processor.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE, TITLE AND NON-INFRINGEMENT. IN NO EVENT
+SHALL THE COPYRIGHT HOLDERS OR ANYONE DISTRIBUTING THE SOFTWARE BE LIABLE
+FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+
+Three.js Triangle.closestPointToPoint credits the algorithm in chapter 5.1.5
+of Real-Time Collision Detection by Christer Ericson, published by Morgan
+Kaufmann Publishers, (c) 2005 Elsevier Inc.
+https://github.com/mrdoob/three.js/blob/7e89746a687bb88271253698fa108b1dd59825d0/src/math/Triangle.js
+
+
+5. TECHNICAL EXAMPLES AND MATERIALS
+
+
+Velia by Lucid Lake Labs. Test reference for refraction at a flat surface.
+The bisection in crossing inspired the check in tools/check-water.mjs
+and spec/water.test.mjs. Salt independently solves for transverse optical
+momentum. No Velia code is included. The source credit is preserved below.
+https://github.com/lucid-lake/velia/blob/a23a14739c608e919f4602e628440e3c68db7fe1/v2/render/underwater.js#L39-L60
+https://github.com/lucid-lake/velia/blob/a23a14739c608e919f4602e628440e3c68db7fe1/LICENSE
+
+MIT License
+
+Copyright (c) 2026 Lucid Lake Labs
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+Microsoft Rocketbox Avatar Library and the avatar-studio GLB conversion.
+examples/actors/adult.glb derives from models/marcus_formal.glb and its
+animation clips. Local changes include repacking textures, combining facial
+expressions and reducing animation keys. The two MIT notices share terms.
+https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md
+https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/THIRD_PARTY_NOTICES.md
+https://github.com/memoriesrohit/avatar-studio/blob/2fd9ec82fbe1613d40ae38aadcca3f410725f740/LICENSE
+
+MIT License
+
+Copyright (c) 2020 Microsoft
+Copyright (c) 2026 Rohit Biradar
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
+HSRD-100 by Digital Reality Lab (www.digitalrealitylab.com), licensed under CC BY 4.0
+https://www.digitalrealitylab.com/3d-human-datasets/
+https://creativecommons.org/licenses/by/4.0/
+https://huggingface.co/datasets/digitalrealitylab/HSRD-100/tree/9cc5e9c138dd310dc88c95c80e5db0a3ecb7971a/data/HSR0040/HSR0040-Body-004/scans
+HSR0040-Body-004, LOD0. The derivative files examples/scans/bust.bin,
+examples/scans/bust.webp and the rendered examples/covers/scan.webp preview
+retain CC BY 4.0. Changes include cropping to a bust, mesh simplification,
+new UVs, reprojection, smoothing over the hair, lighting and compression.
+
+
+The following source assets use CC0 1.0 Universal.
+https://creativecommons.org/publicdomain/zero/1.0/
+https://creativecommons.org/publicdomain/zero/1.0/legalcode.en
+
+
+Realistic Human by Mint, a generated figure with embedded maps.
+examples/actors/person.glb adds a rig, morphs and clips to the source mesh.
+https://mint.gg/free-3d-models/realistic-human
+
+
+VitruvianGodot by Alex Coulombe Presents (ibrews).
+Only godot_project/vitruvian_head.glb and selected vit_*.png maps are
+inputs to tools/portrait.mjs. The examples/portraits outputs use packed
+geometry, facial morphs, baked occlusion and resized or combined maps.
+No Godot code, body, animation clips or shaders from this source are used.
+Vitruvian by Sean Buckley and Olaf Delgado-Friedrichs, via CharMorph and
+Antonia Polygon. Upstream credits include SirMaxim (skin LUT), Upliner
+(original rig and CharMorph), Mindfront (eyebrow geometry) and J Hill
+(lacrimal and sclera textures).
+https://github.com/ibrews/VitruvianGodot/blob/8b643c3e72f39cb2f775ddeeac1612f70a9e1606/LICENSE
+https://github.com/ibrews/VitruvianGodot/blob/8b643c3e72f39cb2f775ddeeac1612f70a9e1606/NOTICE.md
+
+
+Poly Haven. Optional 1K color, OpenGL normal and ARM maps.
+tools/swatches.mjs renders each 144 x 144 preview locally on the CPU.
+The curved sample uses the diffuse, OpenGL normal and ARM maps together.
+Individual source map URLs and hashes are in materials/catalog.json
+alongside CREDITS.txt.
+https://polyhaven.com/license
+
+Rob Tuytel   https://polyhaven.com/a/concrete_floor_02
+Rob Tuytel   https://polyhaven.com/a/metal_plate
+Rob Tuytel   https://polyhaven.com/a/red_brick_03
+Dimitrios Savva, Rico Cilliers   https://polyhaven.com/a/concrete_floor_worn_001
+Rob Tuytel   https://polyhaven.com/a/blue_metal_plate
+Amal Kumar   https://polyhaven.com/a/rusty_metal_04
+Rob Tuytel   https://polyhaven.com/a/mossy_rock
+Rob Tuytel   https://polyhaven.com/a/bark_brown_01
+Amal Kumar   https://polyhaven.com/a/sparse_grass
+Charlotte Baglioni   https://polyhaven.com/a/sand_03
+Amal Kumar   https://polyhaven.com/a/stone_wall_04
+Rob Tuytel   https://polyhaven.com/a/asphalt_02
+Dimitrios Savva   https://polyhaven.com/a/wood_floor_worn
+Dimitrios Savva, Rico Cilliers   https://polyhaven.com/a/weathered_brown_planks
+Rob Tuytel   https://polyhaven.com/a/brown_leather
+colormass, Rico Cilliers   https://polyhaven.com/a/cotton_jersey
+colormass, Rico Cilliers   https://polyhaven.com/a/quatrefoil_jacquard_fabric
+Amal Kumar   https://polyhaven.com/a/rusty_painted_metal
+
+
+6. APACHE LICENSE 2.0
+The full Apache License 2.0 below applies to the following upstream code.
+
+
+Babylon.js fireProceduralTexture, modified in engine/atmosphere.js.
+The original 2D noise became an advected 3D field with depth integration.
+https://github.com/BabylonJS/Babylon.js/blob/2c3be5fdd7b47864b5ac148acca262d921c07065/packages/dev/proceduralTextures/src/fire/fireProceduralTexture.fragment.fx
+https://github.com/BabylonJS/Babylon.js/blob/2c3be5fdd7b47864b5ac148acca262d921c07065/license.md
+https://github.com/BabylonJS/Babylon.js/blob/2c3be5fdd7b47864b5ac148acca262d921c07065/NOTICE.md
+
+Babylon.js
+Copyright 2023 The Babylon.js team
+
+
+Google Resonance Audio Web SDK. Modified in engine/room.js.
+Three absorption bands, stereo taps, seeded finite decay and crossfades
+replace the original room processing path.
+https://github.com/resonance-audio/resonance-audio-web-sdk/blob/c69e41dae836aea5b41cf4e9e51efcd96e5d0bb6/src/utils.js
+https://github.com/resonance-audio/resonance-audio-web-sdk/blob/c69e41dae836aea5b41cf4e9e51efcd96e5d0bb6/src/room.js
+https://github.com/resonance-audio/resonance-audio-web-sdk/blob/c69e41dae836aea5b41cf4e9e51efcd96e5d0bb6/src/late-reflections.js
+https://github.com/resonance-audio/resonance-audio-web-sdk/blob/c69e41dae836aea5b41cf4e9e51efcd96e5d0bb6/LICENSE
+Copyright 2016 Google, Inc. (license appendix)
+
+/**
+ * @license
+ * Copyright 2017 Google Inc. All Rights Reserved.
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *     http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+
+sharp 0.34.5, optional Node.js image processing dependency.
+Copyright 2013 Lovell Fuller and others.
+https://github.com/lovell/sharp/blob/e0624568686516209c434de2d3c0ef6688f0811d/LICENSE
+Its platform packages have separate terms and are installed independently.
+
+
+References within Three.js shader chunks include Khronos glTF Sample Viewer
+for transmission and Google Filament for lighting and the AgX tone mapper.
+Filament ToneMapper.cpp credits the following copyright holder.
+Copyright (C) 2021 The Android Open Source Project
+https://github.com/KhronosGroup/glTF-Sample-Viewer/blob/ff8138a7fde653099082a85ec1fb2044e0e3fe52/LICENSE.md
+https://github.com/KhronosGroup/glTF-Sample-Renderer/blob/89790a0f2512c43cd632a699550c582bfc48a2ea/LICENSE.md
+https://github.com/google/filament/blob/fc6744ba7555b37371cc05924ef851fbc72456e3/filament/src/ToneMapper.cpp
+https://github.com/google/filament/blob/fc6744ba7555b37371cc05924ef851fbc72456e3/LICENSE
+
+
+https://www.apache.org/licenses/LICENSE-2.0.txt
+
+
+                                 Apache License
+                           Version 2.0, January 2004
+                        http://www.apache.org/licenses/
+
+   TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+   1. Definitions.
+
+      "License" shall mean the terms and conditions for use, reproduction,
+      and distribution as defined by Sections 1 through 9 of this document.
+
+      "Licensor" shall mean the copyright owner or entity authorized by
+      the copyright owner that is granting the License.
+
+      "Legal Entity" shall mean the union of the acting entity and all
+      other entities that control, are controlled by, or are under common
+      control with that entity. For the purposes of this definition,
+      "control" means (i) the power, direct or indirect, to cause the
+      direction or management of such entity, whether by contract or
+      otherwise, or (ii) ownership of fifty percent (50%) or more of the
+      outstanding shares, or (iii) beneficial ownership of such entity.
+
+      "You" (or "Your") shall mean an individual or Legal Entity
+      exercising permissions granted by this License.
+
+      "Source" form shall mean the preferred form for making modifications,
+      including but not limited to software source code, documentation
+      source, and configuration files.
+
+      "Object" form shall mean any form resulting from mechanical
+      transformation or translation of a Source form, including but
+      not limited to compiled object code, generated documentation,
+      and conversions to other media types.
+
+      "Work" shall mean the work of authorship, whether in Source or
+      Object form, made available under the License, as indicated by a
+      copyright notice that is included in or attached to the work
+      (an example is provided in the Appendix below).
+
+      "Derivative Works" shall mean any work, whether in Source or Object
+      form, that is based on (or derived from) the Work and for which the
+      editorial revisions, annotations, elaborations, or other modifications
+      represent, as a whole, an original work of authorship. For the purposes
+      of this License, Derivative Works shall not include works that remain
+      separable from, or merely link (or bind by name) to the interfaces of,
+      the Work and Derivative Works thereof.
+
+      "Contribution" shall mean any work of authorship, including
+      the original version of the Work and any modifications or additions
+      to that Work or Derivative Works thereof, that is intentionally
+      submitted to Licensor for inclusion in the Work by the copyright owner
+      or by an individual or Legal Entity authorized to submit on behalf of
+      the copyright owner. For the purposes of this definition, "submitted"
+      means any form of electronic, verbal, or written communication sent
+      to the Licensor or its representatives, including but not limited to
+      communication on electronic mailing lists, source code control systems,
+      and issue tracking systems that are managed by, or on behalf of, the
+      Licensor for the purpose of discussing and improving the Work, but
+      excluding communication that is conspicuously marked or otherwise
+      designated in writing by the copyright owner as "Not a Contribution."
+
+      "Contributor" shall mean Licensor and any individual or Legal Entity
+      on behalf of whom a Contribution has been received by Licensor and
+      subsequently incorporated within the Work.
+
+   2. Grant of Copyright License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      copyright license to reproduce, prepare Derivative Works of,
+      publicly display, publicly perform, sublicense, and distribute the
+      Work and such Derivative Works in Source or Object form.
+
+   3. Grant of Patent License. Subject to the terms and conditions of
+      this License, each Contributor hereby grants to You a perpetual,
+      worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+      (except as stated in this section) patent license to make, have made,
+      use, offer to sell, sell, import, and otherwise transfer the Work,
+      where such license applies only to those patent claims licensable
+      by such Contributor that are necessarily infringed by their
+      Contribution(s) alone or by combination of their Contribution(s)
+      with the Work to which such Contribution(s) was submitted. If You
+      institute patent litigation against any entity (including a
+      cross-claim or counterclaim in a lawsuit) alleging that the Work
+      or a Contribution incorporated within the Work constitutes direct
+      or contributory patent infringement, then any patent licenses
+      granted to You under this License for that Work shall terminate
+      as of the date such litigation is filed.
+
+   4. Redistribution. You may reproduce and distribute copies of the
+      Work or Derivative Works thereof in any medium, with or without
+      modifications, and in Source or Object form, provided that You
+      meet the following conditions:
+
+      (a) You must give any other recipients of the Work or
+          Derivative Works a copy of this License; and
+
+      (b) You must cause any modified files to carry prominent notices
+          stating that You changed the files; and
+
+      (c) You must retain, in the Source form of any Derivative Works
+          that You distribute, all copyright, patent, trademark, and
+          attribution notices from the Source form of the Work,
+          excluding those notices that do not pertain to any part of
+          the Derivative Works; and
+
+      (d) If the Work includes a "NOTICE" text file as part of its
+          distribution, then any Derivative Works that You distribute must
+          include a readable copy of the attribution notices contained
+          within such NOTICE file, excluding those notices that do not
+          pertain to any part of the Derivative Works, in at least one
+          of the following places: within a NOTICE text file distributed
+          as part of the Derivative Works; within the Source form or
+          documentation, if provided along with the Derivative Works; or,
+          within a display generated by the Derivative Works, if and
+          wherever such third-party notices normally appear. The contents
+          of the NOTICE file are for informational purposes only and
+          do not modify the License. You may add Your own attribution
+          notices within Derivative Works that You distribute, alongside
+          or as an addendum to the NOTICE text from the Work, provided
+          that such additional attribution notices cannot be construed
+          as modifying the License.
+
+      You may add Your own copyright statement to Your modifications and
+      may provide additional or different license terms and conditions
+      for use, reproduction, or distribution of Your modifications, or
+      for any such Derivative Works as a whole, provided Your use,
+      reproduction, and distribution of the Work otherwise complies with
+      the conditions stated in this License.
+
+   5. Submission of Contributions. Unless You explicitly state otherwise,
+      any Contribution intentionally submitted for inclusion in the Work
+      by You to the Licensor shall be under the terms and conditions of
+      this License, without any additional terms or conditions.
+      Notwithstanding the above, nothing herein shall supersede or modify
+      the terms of any separate license agreement you may have executed
+      with Licensor regarding such Contributions.
+
+   6. Trademarks. This License does not grant permission to use the trade
+      names, trademarks, service marks, or product names of the Licensor,
+      except as required for reasonable and customary use in describing the
+      origin of the Work and reproducing the content of the NOTICE file.
+
+   7. Disclaimer of Warranty. Unless required by applicable law or
+      agreed to in writing, Licensor provides the Work (and each
+      Contributor provides its Contributions) on an "AS IS" BASIS,
+      WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+      implied, including, without limitation, any warranties or conditions
+      of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+      PARTICULAR PURPOSE. You are solely responsible for determining the
+      appropriateness of using or redistributing the Work and assume any
+      risks associated with Your exercise of permissions under this License.
+
+   8. Limitation of Liability. In no event and under no legal theory,
+      whether in tort (including negligence), contract, or otherwise,
+      unless required by applicable law (such as deliberate and grossly
+      negligent acts) or agreed to in writing, shall any Contributor be
+      liable to You for damages, including any direct, indirect, special,
+      incidental, or consequential damages of any character arising as a
+      result of this License or out of the use or inability to use the
+      Work (including but not limited to damages for loss of goodwill,
+      work stoppage, computer failure or malfunction, or any and all
+      other commercial damages or losses), even if such Contributor
+      has been advised of the possibility of such damages.
+
+   9. Accepting Warranty or Additional Liability. While redistributing
+      the Work or Derivative Works thereof, You may choose to offer,
+      and charge a fee for, acceptance of support, warranty, indemnity,
+      or other liability obligations and/or rights consistent with this
+      License. However, in accepting such obligations, You may act only
+      on Your own behalf and on Your sole responsibility, not on behalf
+      of any other Contributor, and only if You agree to indemnify,
+      defend, and hold each Contributor harmless for any liability
+      incurred by, or claims asserted against, such Contributor by reason
+      of your accepting any such warranty or additional liability.
+
+   END OF TERMS AND CONDITIONS
+
+   APPENDIX: How to apply the Apache License to your work.
+
+      To apply the Apache License to your work, attach the following
+      boilerplate notice, with the fields enclosed by brackets "[]"
+      replaced with your own identifying information. (Don't include
+      the brackets!)  The text should be enclosed in the appropriate
+      comment syntax for the file format. We also recommend that a
+      file or class name and description of purpose be included on the
+      same "printed page" as the copyright notice for easier
+      identification within third-party archives.
+
+   Copyright [yyyy] [name of copyright owner]
+
+   Licensed under the Apache License, Version 2.0 (the "License");
+   you may not use this file except in compliance with the License.
+   You may obtain a copy of the License at
+
+       http://www.apache.org/licenses/LICENSE-2.0
+
+   Unless required by applicable law or agreed to in writing, software
+   distributed under the License is distributed on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+   See the License for the specific language governing permissions and
+   limitations under the License.
+
+
+Salt Engine | Auf hoher See
+
+Tugboat, Tevy, CC0 1.0, local optimized catalog edition.
+https://tevy.dev/models/tugboat
+https://creativecommons.org/publicdomain/zero/1.0/
+
+Funnel and Swell adapt the shape functions of natural-disasters
+https://github.com/Token-Gremlin/natural-disasters/tree/d2bae38301ff43bc1d43bfdfd9477a552ca5420b
+src/weather/Waterspout.js, src/ocean/OceanSampleGLSL.js
+MIT License
+
+Copyright (c) 2026 Davi (Token-Gremlin)
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+The radial wind profile in Vortex adapts BurgersRott.ts
+https://github.com/TheSamLePirate/tornado-simulator/blob/89fe82c7c9947c0c18f26de7b044d8aadcb06470/src/sim/BurgersRott.ts
+This is free and unencumbered software released into the public domain.
+
+Anyone is free to copy, modify, publish, use, compile, sell, or
+distribute this software, either in source code form or as a compiled
+binary, for any purpose, commercial or non-commercial, and by any
+means.
+
+In jurisdictions that recognize copyright laws, the author or authors
+of this software dedicate any copyright interest in the software to
+the public domain. We make this gesture for the benefit of the public
+at large and to the detriment of our heirs and successors. We intend
+this dedication to be an overt act of relinquishment in perpetuity of
+all present and future rights to this software under copyright law.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+IN NO EVENT SHALL THE AUTHORS BE LIABLE FOR ANY CLAIM, DAMAGES OR
+OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE,
+ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR
+OTHER DEALINGS IN THE SOFTWARE.
+
+For more information, please refer to <https://unlicense.org>
+
+
+Area emitter integration
+The edge integral approximation in engine/emitter-bounce.js follows the polygonal light technique of Heitz, Dupuy, Hill and Neubelt.
+https://github.com/selfshadow/ltc_code
+Copyright (c) 2017, Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+* If you use (or adapt) the source code in your own work, please include a 
+  reference to the paper:
+
+  Real-Time Polygonal-Light Shading with Linearly Transformed Cosines.
+  Eric Heitz, Jonathan Dupuy, Stephen Hill and David Neubelt.
+  ACM Transactions on Graphics (Proceedings of ACM SIGGRAPH 2016) 35(4), 2016.
+  Project page: https://eheitzresearch.wordpress.com/415-2/
+
+* Redistributions of source code must retain the above copyright notice, this
+  list of conditions and the following disclaimer.
+
+* Redistributions in binary form must reproduce the above copyright notice,
+  this list of conditions and the following disclaimer in the documentation
+  and/or other materials provided with the distribution.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+
+--------------------------------------------------------------------------------
+threejs-tree-gen (ProcThreeTree v2.14.0)
+https://github.com/SamG-Coder/ProcThreeTree
+SPDX-License-Identifier: MIT
+
+MIT License
+
+Copyright (c) 2026 SamG-Coder and contributors
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+
+
+--------------------------------------------------------------------------------
+Optional Realistic Human Actor Shelf (`salt-actors/`)
+Microsoft Rocketbox Avatar Library (all 115 mid-LOD avatars, 115 thumbnails, and 25+25 mocap clips, MIT) + ch-bas/rocketbox-threejs v0.1.3 (MIT)
+https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md
+https://github.com/ch-bas/rocketbox-threejs/blob/872bd9196a59122b18363f974ef7edc5628f170c/LICENSE
+SPDX-License-Identifier: MIT
+
+Tevy.dev Animated People (hiker, dog-walker, casual-walker)
+https://tevy.dev/models.json
+SPDX-License-Identifier: CC0-1.0
+
+Tevy.dev Animated Animals (red-fox, roe-deer, hooded-crow, mountain-hare, sea-turtle, bat)
+https://tevy.dev/models.json
+SPDX-License-Identifier: CC0-1.0
+
+Gobkit Free CC0 Library (Corgi, Eagle, BarnOwl)
+https://gobkit.com/api/models
+SPDX-License-Identifier: CC0-1.0
+
+
+--------------------------------------------------------------------------------
+Optional Power-Subpaths & DSP Algorithms (engine/extras/*, room-plate.js, nature.js)
+
+Dattorro Figure-8 Plate Reverb (engine/room-plate.js)
+Algorithm: Jon Dattorro, JAES 1997; reference: khoin/DattorroReverbNode
+SPDX-License-Identifier: CC0-1.0 / Public Domain
+
+three-bvh-csg 0.0.19 (engine/extras/csg.js)
+Copyright (c) Garrett Johnson - https://github.com/gkjohnson/three-bvh-csg
+SPDX-License-Identifier: MIT
+
+@dgreenheck/three-pinata 2.0.1 (engine/extras/fracture.js)
+Copyright (c) Dan Greenheck - https://github.com/dgreenheck/three-pinata
+SPDX-License-Identifier: MIT
+
+three-subdivide 1.1.5 (engine/extras/subdivide.js)
+Copyright (c) stevinz - https://github.com/stevinz/three-subdivide
+SPDX-License-Identifier: MIT
+
+@pixiv/three-vrm-springbone 3.6.1 (engine/extras/springbone.js)
+Copyright (c) pixiv Inc. - https://github.com/pixiv/three-vrm
+SPDX-License-Identifier: MIT
+
+navcat 0.4.1 & mathcat 0.0.14 (engine/extras/nav.js)
+Copyright (c) Isaac Mason - https://github.com/isaac-mason/navcat
+SPDX-License-Identifier: MIT
+
+yuka 0.7.8 (engine/extras/nav.js)
+Copyright (c) Mugen87 - https://github.com/Mugen87/yuka
+SPDX-License-Identifier: MIT
+
+inkjs 2.4.0 (engine/extras/story.js)
+Copyright (c) y-lohse / Inkle - https://github.com/y-lohse/inkjs
+SPDX-License-Identifier: MIT
+
+BioGenesis SDF / Marching Cubes / Surface Nets / Dual Contouring (engine/extras/caves.js)
+Copyright (c) 2026 Jose Eduardo Rojas Jimenez - https://github.com/jxoesneon/BioGenesis
+SPDX-License-Identifier: MIT
+
+poisson-disk-sampling 2.3.1 & moore 1.0.0 (engine/extras/wfc.js)
+Copyright (c) Kevin Chapelier - https://github.com/kchapelier/poisson-disk-sampling
+SPDX-License-Identifier: MIT
+
+ctkrug/erosion (engine/extras/wfc.js & engine/nature.js makeTerrain erode option)
+Copyright (c) 2026 Charlie Krug - https://github.com/ctkrug/erosion
+SPDX-License-Identifier: MIT
+
+troika-three-text 0.54.0, troika-three-utils, troika-worker-utils, webgl-sdf-generator, bidi-js (engine/extras/typography.js)
+Copyright (c) Jason Johnston / ProtectWise - https://github.com/protectwise/troika
+SPDX-License-Identifier: MIT
+
+Bundled Offline 3D Typography Fonts (engine/extras/fonts/*.woff)
+Inter (Rasmus Andersson), Instrument Serif (Rodrigo Fuenzalida / Instrument), JetBrains Mono (JetBrains s.r.o.)
+Distributed via @fontsource/* - SPDX-License-Identifier: OFL-1.1
+
+meshwalk 2.1.0 & camera-controls 3.1.2 (engine/extras/meshwalk.js)
+Copyright (c) yomotsu - https://github.com/yomotsu/meshwalk & https://github.com/yomotsu/camera-controls
+SPDX-License-Identifier: MIT
+
+
+--------------------------------------------------------------------------------
+Shader Algorithms & Third-Party Ideas/Attributions
+
+AMD FidelityFX Super Resolution 1.0 (EASU + RCAS, engine/lens.js)
+Copyright (c) 2021 Advanced Micro Devices, Inc. (reimplemented in GLSL ES 3.00, no source copied)
+SPDX-License-Identifier: MIT
+
+XeGTAO (Intel, MIT) and N8AO (CC0-1.0) - algorithmic ideas for Half-Res AO (engine/ao.js), no source copied.
+
+Mikkelsen Hex-Tiling, JCGT 2022 (engine/surface-detail.js)
+Sample code MIT; own GLSL ES 3.00 implementation.
+
+Google Filament (engine/material-hooks.js, engine/surface-detail.js, engine/ao.js)
+Sheen/cloth BRDF, geometric specular AA and screen-space contact shadow algorithms.
+SPDX-License-Identifier: Apache-2.0
+
+Khronos glTF Sample Viewer (engine/material-hooks.js)
+Thin-film iridescence structure.
+SPDX-License-Identifier: Apache-2.0
+
+Three.js IBLSheenBRDF (engine/material-hooks.js)
+Copyright 2010-2026 Three.js Authors
+SPDX-License-Identifier: MIT
+
+lowbias32 integer hash (Chris Wellons)
+SPDX-License-Identifier: Public Domain / Unlicense
+
+Evan Wallace RippleField solver (engine/water-plane.js wakes)
+SPDX-License-Identifier: MIT
+
+Additional published papers & math references (algorithms only): Belcour/Barla 2017, Tokuyoshi/Kaplanyan 2019, Barre-Brisebois/Bouchard 2011, van Dongen 2008, Schuler, PCG hash (Jarzynski/Olano 2020), Gerstner waves, LEAN mapping, Beer-Lambert, Toussaint 1983, Jylanki 2010, three-fenestra (MIT ideas), Deliot/Belcour glints, Lagarde wetness.
+
+
+--------------------------------------------------------------------------------
+Photoreal Scenario HDRI Environments (Salt 2.0, saltkit-webgl/photoreal)
+The seven scenario environments are separate media files (salt-media/hdri),
+not part of the npm archive. Each is a 2K HDR from Poly Haven under CC0 1.0.
+https://polyhaven.com/license
+SPDX-License-Identifier: CC0-1.0
+photoreal-day.hdr        Kloofendal 48d Partly Cloudy (Pure Sky), Greg Zaal, Jarod Guest
+                         https://polyhaven.com/a/kloofendal_48d_partly_cloudy_puresky
+photoreal-golden.hdr     Venice Sunset, Greg Zaal
+                         https://polyhaven.com/a/venice_sunset
+photoreal-overcast.hdr   Overcast Soil (Pure Sky), Jarod Guest, Sergej Majboroda
+                         https://polyhaven.com/a/overcast_soil_puresky
+photoreal-rain.hdr       Kloofendal Overcast (Pure Sky), Greg Zaal
+                         https://polyhaven.com/a/kloofendal_overcast_puresky
+photoreal-interior.hdr   Lebombo, Greg Zaal
+                         https://polyhaven.com/a/lebombo
+photoreal-night.hdr      Dikhololo Night, Greg Zaal
+                         https://polyhaven.com/a/dikhololo_night
+photoreal-studio.hdr     Studio Small 09, Sergej Majboroda
+                         https://polyhaven.com/a/studio_small_09
+
+
+--------------------------------------------------------------------------------
+Salt 2.0 Published Algorithms (own GLSL ES 3.00 code, no source copied)
+Hillaire 2020, A Scalable and Production Ready Sky and Atmosphere Rendering
+Technique (engine/sky-lut.js, engine/aerial.js).
+Lengyel 2005, oblique near-plane clipping (engine/planar.js).
+Jimenez 2014, interleaved gradient noise (engine/foliage-light.js dither).
+Kajiya-Kay 1989 hair lobes (engine/actor-shading.js).
+Rong and Tan 2006, jump flooding (impostor cutout distance fields).
+Hi-Z depth pyramids, octahedral normal encoding (Cigolle et al. 2014) and
+temporal anti-aliasing with neighbourhood clamping (Karis 2014) are
+implemented from the published descriptions.
+
+
+--------------------------------------------------------------------------------
+Bundled Example Media & Motion Credits (Salt 2.0.1)
+All media shipped inside the package carry permissive or public-domain terms:
+- examples/media/flight-land/kenai.bin: U.S. Geological Survey 3DEP elevation
+  (Public Domain; see examples/media/flight-land/origins.json for SHA-256 and URL).
+- examples/media/rally-land/canopy.webp, verge.webp and examples/media/formula/foliage.webp:
+  Orthographic plant impostors derived from Tevy models (CC0 1.0 Universal;
+  see origins.json and examples/media/formula/CREDITS.txt).
+- examples/media/formula/barlow.woff2, barlow-condensed.woff2: The Barlow Project
+  (SIL Open Font License 1.1; see examples/media/formula/OFL.txt).
+- dist/motions/*.motion (44 files): derived from Quaternius Universal Animation Library
+  via KinemIQ free-game-animations (CC0 1.0 Universal; see dist/motions/CREDITS.md).
+
+
+--------------------------------------------------------------------------------
+Salt 2.0.1 Added Modules & Scientific References (own code, no source copied)
+- engine/stellar.js: Empirical Gaia DR3 (BP-RP)_0 -> (Teff, BC_G) calibration
+  anchors from Pecaut & Mamajek (2013, ApJS 208, 9, modern mean dwarf stellar
+  color and effective temperature sequence); Stefan-Boltzmann scaling and
+  standard limb darkening. Own JS/GLSL ES 3.00 implementation.
+- engine/galaxy-warped.js: Derived from Salt 2.0 engine/galaxy.js; analytical
+  S-shaped outer Milky Way warp inspired by published ESA Gaia DPAC warp
+  literature (e.g. Skowron et al. 2019; Poggio et al. 2020). Own GLSL ES 3.00.
+- engine/black-hole.js: Analytic weak-field deflection and Schwarzschild
+  geodesic ray-marching approximation. Own GLSL ES 3.00 implementation.
+- engine/prewarm.js, engine/pinch.js, engine/screenshot.js,
+  engine/cubemap-sky.js, engine/viewport.js, engine/qc-audit.js:
+  Original Salt Engine code (Copyright 2026 Fabian Juenemann) using Three.js
+  peer APIs only.

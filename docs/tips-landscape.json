@@ -1,0 +1,74 @@
+[
+  {
+    "id": "weather-cloud-layer",
+    "title": "Continuous volumetric clouds, lighting and moving shadows",
+    "tags": [
+      "Wolkendecke",
+      "Wolken flimmern",
+      "Sonnenstrahlen",
+      "Wetter",
+      "clouds",
+      "god rays",
+      "daylight"
+    ],
+    "modules": [
+      "cloud-layer",
+      "lighting",
+      "travel-lens"
+    ],
+    "when": "A large moving view needs coherent sky, terrain and cloud shadow. WebGL 2 and Y up in metres.",
+    "do": "Own one cloud layer per daylight scene. Set the lens atmosphere to that layer and update it after positioning the camera. Use sky.filter on world surfaces and sky.subjectFilter on a small object.",
+    "code": "import {createCloudLayer} from 'saltkit-webgl/cloud-layer'\nimport {Lighting} from 'saltkit-webgl/lighting'\nimport {TravelLens} from 'saltkit-webgl/travel-lens'\nconst light=stage.own(new Lighting({haze:0}))\nconst sky=stage.own(createCloudLayer(stage.scene,light,{clouds:{base:530,cover:.48}}))\nstage.pass=stage.own(new TravelLens(stage.renderer,{atmosphere:sky,scale:.32,maxSpeed:96}))\nstage.use((s,dt)=>{sky.update(s.time,dt,s.camera);s.pass.exposure=sky.exposure})",
+    "tradeoff": "Default 22 integration steps, lean 14. Cover zero skips the volume. Atmospheric scale sets its own resolution. A close subject samples a single shadow footprint.",
+    "verify": "Look for brightness jumps near the cloud base and after cuts. Measure sky.bytes and lens.bytes separately. Read docs/cloud-layer.md."
+  },
+  {
+    "id": "weather-open-water",
+    "title": "A clear distant sea, lakes and stable coastal wave highlights",
+    "tags": [
+      "Meer",
+      "Wasseroberfläche",
+      "Küste flackert",
+      "Bergsee",
+      "Wellen",
+      "Schaum",
+      "Meeresspiegel",
+      "ocean",
+      "shoreline"
+    ],
+    "modules": [
+      "open-water",
+      "cloud-layer",
+      "relief-grid"
+    ],
+    "when": "An above-water panorama needs a sea or elevated lake, optionally with a coastline.",
+    "do": "Borrow one daylight field. Skip the depth input over open ocean. A terrain source returns absolute elevation in metres. Call update with elapsed seconds.",
+    "code": "import {createOpenWater} from 'saltkit-webgl/open-water'\nconst water=stage.own(createOpenWater(stage.scene,sky,{level:18,waves:.82}))\nstage.use(s=>water.update(s.time))",
+    "tradeoff": "One draw and an optional set of local ridge probes. Opaque from above. This is separate from under-surface refraction.",
+    "verify": "Orbit slowly over a real coastline. Compare the narrowest field of view, glints and horizon. Inspect water.bytes."
+  },
+  {
+    "id": "life-relief-grid",
+    "title": "Share a landscape between CPU heights, coast shading and indexed terrain",
+    "tags": [
+      "Höhenfeld",
+      "Berge",
+      "Gelände",
+      "Landschaft",
+      "Terrain",
+      "Küstenlinie",
+      "height field",
+      "LOD"
+    ],
+    "modules": [
+      "relief-grid",
+      "terrain-grid",
+      "open-water"
+    ],
+    "when": "Terrain, depth tint and collision queries must agree from metres to kilometres.",
+    "do": "Set spacing bands from centre to horizon. Build one array, then apply optional coast shaping and create the height sampler, relief texture and 16-bit meshes.",
+    "code": "import {reliefGrid,terrainReliefMap,shapeShoals} from 'saltkit-webgl/relief-grid'\nconst field=reliefGrid([[32,1],[32,8]])\nconst heights=Float32Array.from({length:field.stride**2},(_,i)=>10*Math.cos(field.axis[i%field.stride]*.03))\nconst model={...field,heights}\nshapeShoals(model)\nconst ground=field.sample(heights,-100)\nconst relief=terrainReliefMap(model)\nconst depth={header:field.header,uniforms:{lRelief:{value:relief}}}",
+    "tradeoff": "A fixed centre avoids tile changes. The height query interpolates a regular array. The coarser triangle mesh may depart from it. Retain the texture only for terrain or water shading.",
+    "verify": "Check field.stride against caps.maxTexture. Sample opposite edges, a shallow inlet and a cliff. Release relief after all borrowers finish. See docs/relief-grid.md."
+  }
+]

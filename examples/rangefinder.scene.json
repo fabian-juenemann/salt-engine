@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "kit": "world",
+  "name": "Messsucher · 35 mm",
+  "environment": {
+    "title": "Messsucher",
+    "hint": "22 Teile aus einem parametrischen Entwurf",
+    "sky": "#111a26",
+    "horizon": "#1e242c",
+    "fog": "#313942",
+    "density": 0.008,
+    "exposure": 1.04
+  },
+  "camera": {
+    "at": [
+      2.13,
+      1.96,
+      4.78
+    ],
+    "look": [
+      0,
+      0.8,
+      0.25
+    ],
+    "fov": 32
+  },
+  "objects": {
+    "cameraBody": {
+      "model": "sculta/rangefinder",
+      "at": [
+        0,
+        0.005,
+        0
+      ],
+      "scale": 8
+    },
+    "podium": {
+      "shape": "box",
+      "size": [
+        16,
+        0.2,
+        16
+      ],
+      "material": "#484747",
+      "at": [
+        0,
+        -0.1,
+        0
+      ]
+    },
+    "wall": {
+      "shape": "box",
+      "size": [
+        16,
+        13,
+        0.1
+      ],
+      "material": "#222a32",
+      "at": [
+        0,
+        1.6,
+        -4.75
+      ]
+    }
+  },
+  "lights": {
+    "softbox": {
+      "type": "directional",
+      "intensity": 3.2,
+      "at": [
+        -3,
+        4,
+        2
+      ],
+      "shadow": true,
+      "color": "#fff6e6"
+    },
+    "fill": {
+      "type": "hemisphere",
+      "intensity": 1.17,
+      "color": "#e6efff",
+      "ground": "#624634"
+    },
+    "rim": {
+      "type": "point",
+      "intensity": 20,
+      "at": [
+        2.7,
+        2.1,
+        -1.7
+      ],
+      "color": "#90c7fc"
+    },
+    "front": {
+      "type": "point",
+      "intensity": 4,
+      "at": [
+        1.2,
+        2.4,
+        2.7
+      ],
+      "color": "#ffc893"
+    }
+  }
+}

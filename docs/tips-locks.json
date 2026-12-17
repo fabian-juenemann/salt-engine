@@ -1,0 +1,26 @@
+[
+  {
+    "id": "locks-compact",
+    "title": "Pack cubic curls or short fur once with local self-shadowing",
+    "tags": [
+      "realistic hair",
+      "short fur",
+      "curl",
+      "brush",
+      "Haare",
+      "Haarbüschel",
+      "Locken",
+      "Fell",
+      "Pinsel"
+    ],
+    "modules": [
+      "locks",
+      "dermis"
+    ],
+    "when": "A close-up needs individual tufts. light is a PortraitLight and root, a, b, tip and normal are Vector3 values. The object is uniformly scaled in metres.",
+    "do": "Place three cubic offsets relative to the root, and a unit outward normal. Commit once before drawing. Use msaa false for a non-multisampled target.",
+    "code": "import {CubicLocks} from 'saltkit-webgl/locks'\nconst layer = new CubicLocks(light, {count:1, segments:12, msaa:false})\nlayer.append(root, a, b, tip, normal, {width:0.0005, wave:0.001, turn:7})\nlayer.commit()\nscene.add(layer)",
+    "tradeoff": "A committed guide uses 39 attribute bytes plus shared strip buffers. Each layer has a 256 KiB static density cube, 256 mm wide. Keep guide offsets within 124 mm per axis.",
+    "verify": "Check layer.packed and layer.geometry.instanceCount. Compare both silhouettes against a bright sky at near and far camera distances. Remove the mesh and call layer.dispose() when done."
+  }
+]

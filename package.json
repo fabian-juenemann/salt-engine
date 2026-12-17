@@ -1,0 +1,2257 @@
+{
+  "name": "saltkit-webgl",
+  "version": "2.0.1",
+  "license": "Apache-2.0",
+  "description": "Salt Engine: lightweight, tree-shakeable WebGL2 3D toolkit tuned for integrated GPUs, with headless verification and Code-Mode MCP for AI agents.",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "main": "./engine/index.js",
+  "module": "./engine/index.js",
+  "types": "./engine/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./engine/index.d.ts",
+      "import": "./engine/index.js",
+      "default": "./engine/index.js"
+    },
+    "./budget": null,
+    "./context": null,
+    "./fish": null,
+    "./shadowing": null,
+    "./acoustics": {
+      "types": "./engine/acoustics.d.ts",
+      "import": "./engine/acoustics.js",
+      "default": "./engine/acoustics.js"
+    },
+    "./actor-shading": {
+      "types": "./engine/actor-shading.d.ts",
+      "import": "./engine/actor-shading.js",
+      "default": "./engine/actor-shading.js"
+    },
+    "./aircraft-model": {
+      "types": "./engine/aircraft-model.d.ts",
+      "import": "./engine/aircraft-model.js",
+      "default": "./engine/aircraft-model.js"
+    },
+    "./aircraft": {
+      "types": "./engine/aircraft.d.ts",
+      "import": "./engine/aircraft.js",
+      "default": "./engine/aircraft.js"
+    },
+    "./animation-lod": {
+      "types": "./engine/animation-lod.d.ts",
+      "import": "./engine/animation-lod.js",
+      "default": "./engine/animation-lod.js"
+    },
+    "./ant-worker": {
+      "types": "./engine/ant-worker.d.ts",
+      "import": "./engine/ant-worker.js",
+      "default": "./engine/ant-worker.js"
+    },
+    "./ant": {
+      "types": "./engine/ant.d.ts",
+      "import": "./engine/ant.js",
+      "default": "./engine/ant.js"
+    },
+    "./aperture": {
+      "types": "./engine/aperture.d.ts",
+      "import": "./engine/aperture.js",
+      "default": "./engine/aperture.js"
+    },
+    "./asset-export": {
+      "types": "./engine/asset-export.d.ts",
+      "import": "./engine/asset-export.js",
+      "default": "./engine/asset-export.js"
+    },
+    "./asset-geometry": {
+      "types": "./engine/asset-geometry.d.ts",
+      "import": "./engine/asset-geometry.js",
+      "default": "./engine/asset-geometry.js"
+    },
+    "./asset-preview": {
+      "types": "./engine/asset-preview.d.ts",
+      "import": "./engine/asset-preview.js",
+      "default": "./engine/asset-preview.js"
+    },
+    "./asset-recipe-schema": {
+      "types": "./engine/asset-recipe-schema.d.ts",
+      "import": "./engine/asset-recipe-schema.js",
+      "default": "./engine/asset-recipe-schema.js"
+    },
+    "./asset-recipe": {
+      "types": "./engine/asset-recipe.d.ts",
+      "import": "./engine/asset-recipe.js",
+      "default": "./engine/asset-recipe.js"
+    },
+    "./asset-search": {
+      "types": "./engine/asset-search.d.ts",
+      "import": "./engine/asset-search.js",
+      "default": "./engine/asset-search.js"
+    },
+    "./assembler": {
+      "types": "./engine/assembler.d.ts",
+      "import": "./engine/assembler.js",
+      "default": "./engine/assembler.js"
+    },
+    "./atmosphere": {
+      "types": "./engine/atmosphere.d.ts",
+      "import": "./engine/atmosphere.js",
+      "default": "./engine/atmosphere.js"
+    },
+    "./audio-buffers": {
+      "types": "./engine/audio-buffers.d.ts",
+      "import": "./engine/audio-buffers.js",
+      "default": "./engine/audio-buffers.js"
+    },
+    "./audio-controls": {
+      "types": "./engine/audio-controls.d.ts",
+      "import": "./engine/audio-controls.js",
+      "default": "./engine/audio-controls.js"
+    },
+    "./audio-preparation": {
+      "types": "./engine/audio-preparation.d.ts",
+      "import": "./engine/audio-preparation.js",
+      "default": "./engine/audio-preparation.js"
+    },
+    "./audio-scope": {
+      "types": "./engine/audio-scope.d.ts",
+      "import": "./engine/audio-scope.js",
+      "default": "./engine/audio-scope.js"
+    },
+    "./audio": {
+      "types": "./engine/audio.d.ts",
+      "import": "./engine/audio.js",
+      "default": "./engine/audio.js"
+    },
+    "./aurora": {
+      "types": "./engine/aurora.d.ts",
+      "import": "./engine/aurora.js",
+      "default": "./engine/aurora.js"
+    },
+    "./author-asset": {
+      "types": "./engine/author-asset.d.mts",
+      "import": "./engine/author-asset.mjs",
+      "default": "./engine/author-asset.mjs"
+    },
+    "./batches": {
+      "types": "./engine/batches.d.ts",
+      "import": "./engine/batches.js",
+      "default": "./engine/batches.js"
+    },
+    "./birds": {
+      "types": "./engine/birds.d.ts",
+      "import": "./engine/birds.js",
+      "default": "./engine/birds.js"
+    },
+    "./blizzard": {
+      "types": "./engine/blizzard.d.ts",
+      "import": "./engine/blizzard.js",
+      "default": "./engine/blizzard.js"
+    },
+    "./bokeh-plate": {
+      "types": "./engine/bokeh-plate.d.ts",
+      "import": "./engine/bokeh-plate.js",
+      "default": "./engine/bokeh-plate.js"
+    },
+    "./bounce-light": {
+      "types": "./engine/bounce-light.d.ts",
+      "import": "./engine/bounce-light.js",
+      "default": "./engine/bounce-light.js"
+    },
+    "./bound-fibres": {
+      "types": "./engine/bound-fibres.d.ts",
+      "import": "./engine/bound-fibres.js",
+      "default": "./engine/bound-fibres.js"
+    },
+    "./bow-spray": {
+      "types": "./engine/bow-spray.d.ts",
+      "import": "./engine/bow-spray.js",
+      "default": "./engine/bow-spray.js"
+    },
+    "./box-visibility": {
+      "types": "./engine/box-visibility.d.ts",
+      "import": "./engine/box-visibility.js",
+      "default": "./engine/box-visibility.js"
+    },
+    "./breakaway": {
+      "types": "./engine/breakaway.d.ts",
+      "import": "./engine/breakaway.js",
+      "default": "./engine/breakaway.js"
+    },
+    "./browser-link": {
+      "types": "./engine/browser-link.d.ts",
+      "import": "./engine/browser-link.js",
+      "default": "./engine/browser-link.js"
+    },
+    "./browser-settled": {
+      "types": "./engine/browser-settled.d.ts",
+      "import": "./engine/browser-settled.js",
+      "default": "./engine/browser-settled.js"
+    },
+    "./bubbles": {
+      "types": "./engine/bubbles.d.ts",
+      "import": "./engine/bubbles.js",
+      "default": "./engine/bubbles.js"
+    },
+    "./buffer-track": {
+      "types": "./engine/buffer-track.d.ts",
+      "import": "./engine/buffer-track.js",
+      "default": "./engine/buffer-track.js"
+    },
+    "./cabin-cues": {
+      "types": "./engine/cabin-cues.d.ts",
+      "import": "./engine/cabin-cues.js",
+      "default": "./engine/cabin-cues.js"
+    },
+    "./cabin-light": {
+      "types": "./engine/cabin-light.d.ts",
+      "import": "./engine/cabin-light.js",
+      "default": "./engine/cabin-light.js"
+    },
+    "./canvas-backdrop": {
+      "types": "./engine/canvas-backdrop.d.ts",
+      "import": "./engine/canvas-backdrop.js",
+      "default": "./engine/canvas-backdrop.js"
+    },
+    "./canvas-layer": {
+      "types": "./engine/canvas-layer.d.ts",
+      "import": "./engine/canvas-layer.js",
+      "default": "./engine/canvas-layer.js"
+    },
+    "./canvas-studio": {
+      "types": "./engine/canvas-studio.d.ts",
+      "import": "./engine/canvas-studio.js",
+      "default": "./engine/canvas-studio.js"
+    },
+    "./camera-guide": {
+      "types": "./engine/camera-guide.d.ts",
+      "import": "./engine/camera-guide.js",
+      "default": "./engine/camera-guide.js"
+    },
+    "./grab": {
+      "types": "./engine/grab.d.ts",
+      "import": "./engine/grab.js",
+      "default": "./engine/grab.js"
+    },
+    "./type3d": {
+      "types": "./engine/type3d.d.ts",
+      "import": "./engine/type3d.js",
+      "default": "./engine/type3d.js"
+    },
+    "./env-light": {
+      "types": "./engine/env-light.d.ts",
+      "import": "./engine/env-light.js",
+      "default": "./engine/env-light.js"
+    },
+    "./world-warp": {
+      "types": "./engine/world-warp.d.ts",
+      "import": "./engine/world-warp.js",
+      "default": "./engine/world-warp.js"
+    },
+    "./world-mask": {
+      "types": "./engine/world-mask.d.ts",
+      "import": "./engine/world-mask.js",
+      "default": "./engine/world-mask.js"
+    },
+    "./reality-swap": {
+      "types": "./engine/reality-swap.d.ts",
+      "import": "./engine/reality-swap.js",
+      "default": "./engine/reality-swap.js"
+    },
+    "./looks": {
+      "types": "./engine/looks.d.ts",
+      "import": "./engine/looks.js",
+      "default": "./engine/looks.js"
+    },
+    "./surfaces": {
+      "types": "./engine/surfaces.d.ts",
+      "import": "./engine/surfaces.js",
+      "default": "./engine/surfaces.js"
+    },
+    "./camera-shake": {
+      "types": "./engine/camera-shake.d.ts",
+      "import": "./engine/camera-shake.js",
+      "default": "./engine/camera-shake.js"
+    },
+    "./capabilities": {
+      "types": "./engine/capabilities.d.ts",
+      "import": "./engine/capabilities.js",
+      "default": "./engine/capabilities.js"
+    },
+    "./capture-cache": {
+      "types": "./engine/capture-cache.d.ts",
+      "import": "./engine/capture-cache.js",
+      "default": "./engine/capture-cache.js"
+    },
+    "./caustics": {
+      "types": "./engine/caustics.d.ts",
+      "import": "./engine/caustics.js",
+      "default": "./engine/caustics.js"
+    },
+    "./ceramics": {
+      "types": "./engine/ceramics.d.ts",
+      "import": "./engine/ceramics.js",
+      "default": "./engine/ceramics.js"
+    },
+    "./clip": {
+      "types": "./engine/clip.d.ts",
+      "import": "./engine/clip.js",
+      "default": "./engine/clip.js"
+    },
+    "./cloth": {
+      "types": "./engine/cloth.d.ts",
+      "import": "./engine/cloth.js",
+      "default": "./engine/cloth.js"
+    },
+    "./cloud-layer": {
+      "types": "./engine/cloud-layer.d.ts",
+      "import": "./engine/cloud-layer.js",
+      "default": "./engine/cloud-layer.js"
+    },
+    "./clouds": {
+      "types": "./engine/clouds.d.ts",
+      "import": "./engine/clouds.js",
+      "default": "./engine/clouds.js"
+    },
+    "./contact-shadows": {
+      "types": "./engine/contact-shadows.d.ts",
+      "import": "./engine/contact-shadows.js",
+      "default": "./engine/contact-shadows.js"
+    },
+    "./cook": {
+      "types": "./engine/cook.d.mts",
+      "import": "./engine/cook.mjs",
+      "default": "./engine/cook.mjs"
+    },
+    "./cooker": {
+      "types": "./engine/cooker.d.ts",
+      "import": "./engine/cooker.js",
+      "default": "./engine/cooker.js"
+    },
+    "./cosmos": {
+      "types": "./engine/cosmos.d.ts",
+      "import": "./engine/cosmos.js",
+      "default": "./engine/cosmos.js"
+    },
+    "./crowd-motion": {
+      "types": "./engine/crowd-motion.d.ts",
+      "import": "./engine/crowd-motion.js",
+      "default": "./engine/crowd-motion.js"
+    },
+    "./crowd-pose": {
+      "types": "./engine/crowd-pose.d.ts",
+      "import": "./engine/crowd-pose.js",
+      "default": "./engine/crowd-pose.js"
+    },
+    "./crowd-stream": {
+      "types": "./engine/crowd-stream.d.ts",
+      "import": "./engine/crowd-stream.js",
+      "default": "./engine/crowd-stream.js"
+    },
+    "./deep-field": {
+      "types": "./engine/deep-field.d.ts",
+      "import": "./engine/deep-field.js",
+      "default": "./engine/deep-field.js"
+    },
+    "./dents": {
+      "types": "./engine/dents.d.ts",
+      "import": "./engine/dents.js",
+      "default": "./engine/dents.js"
+    },
+    "./dermis": {
+      "types": "./engine/dermis.d.ts",
+      "import": "./engine/dermis.js",
+      "default": "./engine/dermis.js"
+    },
+    "./detail": {
+      "types": "./engine/detail.d.ts",
+      "import": "./engine/detail.js",
+      "default": "./engine/detail.js"
+    },
+    "./device-budget": {
+      "types": "./engine/device-budget.d.ts",
+      "import": "./engine/device-budget.js",
+      "default": "./engine/device-budget.js"
+    },
+    "./device-transfer": {
+      "types": "./engine/device-transfer.d.ts",
+      "import": "./engine/device-transfer.js",
+      "default": "./engine/device-transfer.js"
+    },
+    "./director": {
+      "types": "./engine/director.d.ts",
+      "import": "./engine/director.js",
+      "default": "./engine/director.js"
+    },
+    "./dive-effects": {
+      "types": "./engine/dive-effects.d.ts",
+      "import": "./engine/dive-effects.js",
+      "default": "./engine/dive-effects.js"
+    },
+    "./drive-interior": {
+      "types": "./engine/drive-interior.d.ts",
+      "import": "./engine/drive-interior.js",
+      "default": "./engine/drive-interior.js"
+    },
+    "./driver-input": {
+      "types": "./engine/driver-input.d.ts",
+      "import": "./engine/driver-input.js",
+      "default": "./engine/driver-input.js"
+    },
+    "./droplets": {
+      "types": "./engine/droplets.d.ts",
+      "import": "./engine/droplets.js",
+      "default": "./engine/droplets.js"
+    },
+    "./emitter-bounce": {
+      "types": "./engine/emitter-bounce.d.ts",
+      "import": "./engine/emitter-bounce.js",
+      "default": "./engine/emitter-bounce.js"
+    },
+    "./experience-page": {
+      "types": "./engine/experience-page.d.ts",
+      "import": "./engine/experience-page.js",
+      "default": "./engine/experience-page.js"
+    },
+    "./experience-route": {
+      "types": "./engine/experience-route.d.ts",
+      "import": "./engine/experience-route.js",
+      "default": "./engine/experience-route.js"
+    },
+    "./experience-search": {
+      "types": "./engine/experience-search.d.ts",
+      "import": "./engine/experience-search.js",
+      "default": "./engine/experience-search.js"
+    },
+    "./exposure": {
+      "types": "./engine/exposure.d.ts",
+      "import": "./engine/exposure.js",
+      "default": "./engine/exposure.js"
+    },
+    "./facade": {
+      "types": "./engine/facade.d.ts",
+      "import": "./engine/facade.js",
+      "default": "./engine/facade.js"
+    },
+    "./face-batch": {
+      "types": "./engine/face-batch.d.ts",
+      "import": "./engine/face-batch.js",
+      "default": "./engine/face-batch.js"
+    },
+    "./face-motion": {
+      "types": "./engine/face-motion.d.ts",
+      "import": "./engine/face-motion.js",
+      "default": "./engine/face-motion.js"
+    },
+    "./fallback": {
+      "types": "./engine/fallback.d.ts",
+      "import": "./engine/fallback.js",
+      "default": "./engine/fallback.js"
+    },
+    "./fibres": {
+      "types": "./engine/fibres.d.ts",
+      "import": "./engine/fibres.js",
+      "default": "./engine/fibres.js"
+    },
+    "./fixtures": {
+      "types": "./engine/fixtures.d.ts",
+      "import": "./engine/fixtures.js",
+      "default": "./engine/fixtures.js"
+    },
+    "./flake-coat": {
+      "types": "./engine/flake-coat.d.ts",
+      "import": "./engine/flake-coat.js",
+      "default": "./engine/flake-coat.js"
+    },
+    "./flight-camera": {
+      "types": "./engine/flight-camera.d.ts",
+      "import": "./engine/flight-camera.js",
+      "default": "./engine/flight-camera.js"
+    },
+    "./flight-controls": {
+      "types": "./engine/flight-controls.d.ts",
+      "import": "./engine/flight-controls.js",
+      "default": "./engine/flight-controls.js"
+    },
+    "./flight-instruments": {
+      "types": "./engine/flight-instruments.d.ts",
+      "import": "./engine/flight-instruments.js",
+      "default": "./engine/flight-instruments.js"
+    },
+    "./flight-pilot": {
+      "types": "./engine/flight-pilot.d.ts",
+      "import": "./engine/flight-pilot.js",
+      "default": "./engine/flight-pilot.js"
+    },
+    "./flock": {
+      "types": "./engine/flock.d.ts",
+      "import": "./engine/flock.js",
+      "default": "./engine/flock.js"
+    },
+    "./foam-crown": {
+      "types": "./engine/foam-crown.d.ts",
+      "import": "./engine/foam-crown.js",
+      "default": "./engine/foam-crown.js"
+    },
+    "./focus-light": {
+      "types": "./engine/focus-light.d.ts",
+      "import": "./engine/focus-light.js",
+      "default": "./engine/focus-light.js"
+    },
+    "./foliage-light": {
+      "types": "./engine/foliage-light.d.ts",
+      "import": "./engine/foliage-light.js",
+      "default": "./engine/foliage-light.js"
+    },
+    "./frame-audit": {
+      "types": "./engine/frame-audit.d.ts",
+      "import": "./engine/frame-audit.js",
+      "default": "./engine/frame-audit.js"
+    },
+    "./fronts": {
+      "types": "./engine/fronts.d.ts",
+      "import": "./engine/fronts.js",
+      "default": "./engine/fronts.js"
+    },
+    "./funnel": {
+      "types": "./engine/funnel.d.ts",
+      "import": "./engine/funnel.js",
+      "default": "./engine/funnel.js"
+    },
+    "./gait": {
+      "types": "./engine/gait.d.ts",
+      "import": "./engine/gait.js",
+      "default": "./engine/gait.js"
+    },
+    "./galaxy": {
+      "types": "./engine/galaxy.d.ts",
+      "import": "./engine/galaxy.js",
+      "default": "./engine/galaxy.js"
+    },
+    "./game": {
+      "types": "./engine/game.d.ts",
+      "import": "./engine/game.js",
+      "default": "./engine/game.js"
+    },
+    "./geometry-batch": {
+      "types": "./engine/geometry-batch.d.ts",
+      "import": "./engine/geometry-batch.js",
+      "default": "./engine/geometry-batch.js"
+    },
+    "./ghost-lap": {
+      "types": "./engine/ghost-lap.d.ts",
+      "import": "./engine/ghost-lap.js",
+      "default": "./engine/ghost-lap.js"
+    },
+    "./giant": {
+      "types": "./engine/giant.d.ts",
+      "import": "./engine/giant.js",
+      "default": "./engine/giant.js"
+    },
+    "./glare": {
+      "types": "./engine/glare.d.ts",
+      "import": "./engine/glare.js",
+      "default": "./engine/glare.js"
+    },
+    "./glass": {
+      "types": "./engine/glass.d.ts",
+      "import": "./engine/glass.js",
+      "default": "./engine/glass.js"
+    },
+    "./globe": {
+      "types": "./engine/globe.d.ts",
+      "import": "./engine/globe.js",
+      "default": "./engine/globe.js"
+    },
+    "./gltf-coat": {
+      "types": "./engine/gltf-coat.d.ts",
+      "import": "./engine/gltf-coat.js",
+      "default": "./engine/gltf-coat.js"
+    },
+    "./gravity": {
+      "types": "./engine/gravity.d.ts",
+      "import": "./engine/gravity.js",
+      "default": "./engine/gravity.js"
+    },
+    "./hair-motion": {
+      "types": "./engine/hair-motion.d.ts",
+      "import": "./engine/hair-motion.js",
+      "default": "./engine/hair-motion.js"
+    },
+    "./halo-volume": {
+      "types": "./engine/halo-volume.d.ts",
+      "import": "./engine/halo-volume.js",
+      "default": "./engine/halo-volume.js"
+    },
+    "./haptics": {
+      "types": "./engine/haptics.d.ts",
+      "import": "./engine/haptics.js",
+      "default": "./engine/haptics.js"
+    },
+    "./hares": {
+      "types": "./engine/hares.d.ts",
+      "import": "./engine/hares.js",
+      "default": "./engine/hares.js"
+    },
+    "./hdr": {
+      "types": "./engine/hdr.d.ts",
+      "import": "./engine/hdr.js",
+      "default": "./engine/hdr.js"
+    },
+    "./hull-audio": {
+      "types": "./engine/hull-audio.d.ts",
+      "import": "./engine/hull-audio.js",
+      "default": "./engine/hull-audio.js"
+    },
+    "./hull-wake": {
+      "types": "./engine/hull-wake.d.ts",
+      "import": "./engine/hull-wake.js",
+      "default": "./engine/hull-wake.js"
+    },
+    "./ice-crack": {
+      "types": "./engine/ice-crack.d.ts",
+      "import": "./engine/ice-crack.js",
+      "default": "./engine/ice-crack.js"
+    },
+    "./ice-shade": {
+      "types": "./engine/ice-shade.d.ts",
+      "import": "./engine/ice-shade.js",
+      "default": "./engine/ice-shade.js"
+    },
+    "./ik": {
+      "types": "./engine/ik.d.ts",
+      "import": "./engine/ik.js",
+      "default": "./engine/ik.js"
+    },
+    "./image-bank": {
+      "types": "./engine/image-bank.d.ts",
+      "import": "./engine/image-bank.js",
+      "default": "./engine/image-bank.js"
+    },
+    "./image-policy": {
+      "types": "./engine/image-policy.d.ts",
+      "import": "./engine/image-policy.js",
+      "default": "./engine/image-policy.js"
+    },
+    "./impact-cues": {
+      "types": "./engine/impact-cues.d.ts",
+      "import": "./engine/impact-cues.js",
+      "default": "./engine/impact-cues.js"
+    },
+    "./impacts": {
+      "types": "./engine/impacts.d.ts",
+      "import": "./engine/impacts.js",
+      "default": "./engine/impacts.js"
+    },
+    "./index": {
+      "types": "./engine/index.d.ts",
+      "import": "./engine/index.js",
+      "default": "./engine/index.js"
+    },
+    "./input": {
+      "types": "./engine/input.d.ts",
+      "import": "./engine/input.js",
+      "default": "./engine/input.js"
+    },
+    "./instance-stream": {
+      "types": "./engine/instance-stream.d.ts",
+      "import": "./engine/instance-stream.js",
+      "default": "./engine/instance-stream.js"
+    },
+    "./instruments": {
+      "types": "./engine/instruments.d.ts",
+      "import": "./engine/instruments.js",
+      "default": "./engine/instruments.js"
+    },
+    "./interaction": {
+      "types": "./engine/interaction.d.ts",
+      "import": "./engine/interaction.js",
+      "default": "./engine/interaction.js"
+    },
+    "./interiors": {
+      "types": "./engine/interiors.d.ts",
+      "import": "./engine/interiors.js",
+      "default": "./engine/interiors.js"
+    },
+    "./key-channels": {
+      "types": "./engine/key-channels.d.ts",
+      "import": "./engine/key-channels.js",
+      "default": "./engine/key-channels.js"
+    },
+    "./kit-runtime": {
+      "types": "./engine/kit-runtime.d.ts",
+      "import": "./engine/kit-runtime.js",
+      "default": "./engine/kit-runtime.js"
+    },
+    "./knit": {
+      "types": "./engine/knit.d.ts",
+      "import": "./engine/knit.js",
+      "default": "./engine/knit.js"
+    },
+    "./knowledge": {
+      "types": "./engine/knowledge.d.ts",
+      "import": "./engine/knowledge.js",
+      "default": "./engine/knowledge.js"
+    },
+    "./ladder": {
+      "types": "./engine/ladder.d.ts",
+      "import": "./engine/ladder.js",
+      "default": "./engine/ladder.js"
+    },
+    "./lamp-batch": {
+      "types": "./engine/lamp-batch.d.ts",
+      "import": "./engine/lamp-batch.js",
+      "default": "./engine/lamp-batch.js"
+    },
+    "./lane-assist": {
+      "types": "./engine/lane-assist.d.ts",
+      "import": "./engine/lane-assist.js",
+      "default": "./engine/lane-assist.js"
+    },
+    "./lens-views": {
+      "types": "./engine/lens-views.d.ts",
+      "import": "./engine/lens-views.js",
+      "default": "./engine/lens-views.js"
+    },
+    "./lens": {
+      "types": "./engine/lens.d.ts",
+      "import": "./engine/lens.js",
+      "default": "./engine/lens.js"
+    },
+    "./lifetime": {
+      "types": "./engine/lifetime.d.ts",
+      "import": "./engine/lifetime.js",
+      "default": "./engine/lifetime.js"
+    },
+    "./light-control": {
+      "types": "./engine/light-control.d.ts",
+      "import": "./engine/light-control.js",
+      "default": "./engine/light-control.js"
+    },
+    "./light-cues": {
+      "types": "./engine/light-cues.d.ts",
+      "import": "./engine/light-cues.js",
+      "default": "./engine/light-cues.js"
+    },
+    "./light-direction": {
+      "types": "./engine/light-direction.d.ts",
+      "import": "./engine/light-direction.js",
+      "default": "./engine/light-direction.js"
+    },
+    "./light-director": {
+      "types": "./engine/light-director.d.ts",
+      "import": "./engine/light-director.js",
+      "default": "./engine/light-director.js"
+    },
+    "./light-frame": {
+      "types": "./engine/light-frame.d.ts",
+      "import": "./engine/light-frame.js",
+      "default": "./engine/light-frame.js"
+    },
+    "./light-review": {
+      "types": "./engine/light-review.d.ts",
+      "import": "./engine/light-review.js",
+      "default": "./engine/light-review.js"
+    },
+    "./light-rig": {
+      "types": "./engine/light-rig.d.ts",
+      "import": "./engine/light-rig.js",
+      "default": "./engine/light-rig.js"
+    },
+    "./light-scheduler": {
+      "types": "./engine/light-scheduler.d.ts",
+      "import": "./engine/light-scheduler.js",
+      "default": "./engine/light-scheduler.js"
+    },
+    "./light-studio": {
+      "types": "./engine/light-studio.d.ts",
+      "import": "./engine/light-studio.js",
+      "default": "./engine/light-studio.js"
+    },
+    "./lighting-budget": {
+      "types": "./engine/lighting-budget.d.ts",
+      "import": "./engine/lighting-budget.js",
+      "default": "./engine/lighting-budget.js"
+    },
+    "./lighting": {
+      "types": "./engine/lighting.d.ts",
+      "import": "./engine/lighting.js",
+      "default": "./engine/lighting.js"
+    },
+    "./lightmap-bake": {
+      "types": "./engine/lightmap-bake.d.ts",
+      "import": "./engine/lightmap-bake.js",
+      "default": "./engine/lightmap-bake.js"
+    },
+    "./lightmap": {
+      "types": "./engine/lightmap.d.ts",
+      "import": "./engine/lightmap.js",
+      "default": "./engine/lightmap.js"
+    },
+    "./live-meter": {
+      "types": "./engine/live-meter.d.ts",
+      "import": "./engine/live-meter.js",
+      "default": "./engine/live-meter.js"
+    },
+    "./local-lights": {
+      "types": "./engine/local-lights.d.ts",
+      "import": "./engine/local-lights.js",
+      "default": "./engine/local-lights.js"
+    },
+    "./locks": {
+      "types": "./engine/locks.d.ts",
+      "import": "./engine/locks.js",
+      "default": "./engine/locks.js"
+    },
+    "./maritime-sky": {
+      "types": "./engine/maritime-sky.d.ts",
+      "import": "./engine/maritime-sky.js",
+      "default": "./engine/maritime-sky.js"
+    },
+    "./material-library": {
+      "types": "./engine/material-library.d.ts",
+      "import": "./engine/material-library.js",
+      "default": "./engine/material-library.js"
+    },
+    "./material-preview": {
+      "types": "./engine/material-preview.d.ts",
+      "import": "./engine/material-preview.js",
+      "default": "./engine/material-preview.js"
+    },
+    "./material-set": {
+      "types": "./engine/material-set.d.ts",
+      "import": "./engine/material-set.js",
+      "default": "./engine/material-set.js"
+    },
+    "./math": {
+      "types": "./engine/math.d.ts",
+      "import": "./engine/math.js",
+      "default": "./engine/math.js"
+    },
+    "./mcp-stdio": {
+      "types": "./engine/mcp-stdio.d.mts",
+      "import": "./engine/mcp-stdio.mjs",
+      "default": "./engine/mcp-stdio.mjs"
+    },
+    "./mesh-lod": {
+      "types": "./engine/mesh-lod.d.ts",
+      "import": "./engine/mesh-lod.js",
+      "default": "./engine/mesh-lod.js"
+    },
+    "./meter-panel": {
+      "types": "./engine/meter-panel.d.ts",
+      "import": "./engine/meter-panel.js",
+      "default": "./engine/meter-panel.js"
+    },
+    "./meter-stage": {
+      "types": "./engine/meter-stage.d.ts",
+      "import": "./engine/meter-stage.js",
+      "default": "./engine/meter-stage.js"
+    },
+    "./mist": {
+      "types": "./engine/mist.d.ts",
+      "import": "./engine/mist.js",
+      "default": "./engine/mist.js"
+    },
+    "./model-catalog": {
+      "types": "./engine/model-catalog.d.ts",
+      "import": "./engine/model-catalog.js",
+      "default": "./engine/model-catalog.js"
+    },
+    "./model-edit": {
+      "types": "./engine/model-edit.d.ts",
+      "import": "./engine/model-edit.js",
+      "default": "./engine/model-edit.js"
+    },
+    "./model-prep": {
+      "types": "./engine/model-prep.d.ts",
+      "import": "./engine/model-prep.js",
+      "default": "./engine/model-prep.js"
+    },
+    "./model-stand": {
+      "types": "./engine/model-stand.d.ts",
+      "import": "./engine/model-stand.js",
+      "default": "./engine/model-stand.js"
+    },
+    "./models": {
+      "types": "./engine/models.d.ts",
+      "import": "./engine/models.js",
+      "default": "./engine/models.js"
+    },
+    "./morph": {
+      "types": "./engine/morph.d.ts",
+      "import": "./engine/morph.js",
+      "default": "./engine/morph.js"
+    },
+    "./motion-curve": {
+      "types": "./engine/motion-curve.d.ts",
+      "import": "./engine/motion-curve.js",
+      "default": "./engine/motion-curve.js"
+    },
+    "./motion-library": {
+      "types": "./engine/motion-library.d.ts",
+      "import": "./engine/motion-library.js",
+      "default": "./engine/motion-library.js"
+    },
+    "./moving-fleet": {
+      "types": "./engine/moving-fleet.d.ts",
+      "import": "./engine/moving-fleet.js",
+      "default": "./engine/moving-fleet.js"
+    },
+    "./navigation": {
+      "types": "./engine/navigation.d.ts",
+      "import": "./engine/navigation.js",
+      "default": "./engine/navigation.js"
+    },
+    "./night-light": {
+      "types": "./engine/night-light.d.ts",
+      "import": "./engine/night-light.js",
+      "default": "./engine/night-light.js"
+    },
+    "./open-water": {
+      "types": "./engine/open-water.d.ts",
+      "import": "./engine/open-water.js",
+      "default": "./engine/open-water.js"
+    },
+    "./origin": {
+      "types": "./engine/origin.d.ts",
+      "import": "./engine/origin.js",
+      "default": "./engine/origin.js"
+    },
+    "./packed-parts": {
+      "types": "./engine/packed-parts.d.ts",
+      "import": "./engine/packed-parts.js",
+      "default": "./engine/packed-parts.js"
+    },
+    "./packed-shell": {
+      "types": "./engine/packed-shell.d.ts",
+      "import": "./engine/packed-shell.js",
+      "default": "./engine/packed-shell.js"
+    },
+    "./packed-surface": {
+      "types": "./engine/packed-surface.d.ts",
+      "import": "./engine/packed-surface.js",
+      "default": "./engine/packed-surface.js"
+    },
+    "./particles": {
+      "types": "./engine/particles.d.ts",
+      "import": "./engine/particles.js",
+      "default": "./engine/particles.js"
+    },
+    "./performance-advice": {
+      "types": "./engine/performance-advice.d.ts",
+      "import": "./engine/performance-advice.js",
+      "default": "./engine/performance-advice.js"
+    },
+    "./photo": {
+      "types": "./engine/photo.d.ts",
+      "import": "./engine/photo.js",
+      "default": "./engine/photo.js"
+    },
+    "./photographic": {
+      "types": "./engine/photographic.d.ts",
+      "import": "./engine/photographic.js",
+      "default": "./engine/photographic.js"
+    },
+    "./photometry": {
+      "types": "./engine/photometry.d.ts",
+      "import": "./engine/photometry.js",
+      "default": "./engine/photometry.js"
+    },
+    "./photosphere": {
+      "types": "./engine/photosphere.d.ts",
+      "import": "./engine/photosphere.js",
+      "default": "./engine/photosphere.js"
+    },
+    "./physics": {
+      "types": "./engine/physics.d.ts",
+      "import": "./engine/physics.js",
+      "default": "./engine/physics.js"
+    },
+    "./planar": {
+      "types": "./engine/planar.d.ts",
+      "import": "./engine/planar.js",
+      "default": "./engine/planar.js"
+    },
+    "./plume-effects": {
+      "types": "./engine/plume-effects.d.ts",
+      "import": "./engine/plume-effects.js",
+      "default": "./engine/plume-effects.js"
+    },
+    "./pollinators": {
+      "types": "./engine/pollinators.d.ts",
+      "import": "./engine/pollinators.js",
+      "default": "./engine/pollinators.js"
+    },
+    "./population": {
+      "types": "./engine/population.d.ts",
+      "import": "./engine/population.js",
+      "default": "./engine/population.js"
+    },
+    "./populate": {
+      "types": "./engine/populate.d.ts",
+      "import": "./engine/populate.js",
+      "default": "./engine/populate.js"
+    },
+    "./foley": {
+      "types": "./engine/foley.d.ts",
+      "import": "./engine/foley.js",
+      "default": "./engine/foley.js"
+    },
+    "./reactor": {
+      "types": "./engine/reactor.d.ts",
+      "import": "./engine/reactor.js",
+      "default": "./engine/reactor.js"
+    },
+    "./ground-canvas": {
+      "types": "./engine/ground-canvas.d.ts",
+      "import": "./engine/ground-canvas.js",
+      "default": "./engine/ground-canvas.js"
+    },
+    "./sculpt": {
+      "types": "./engine/sculpt.d.ts",
+      "import": "./engine/sculpt.js",
+      "default": "./engine/sculpt.js"
+    },
+    "./staging": {
+      "types": "./engine/staging.d.ts",
+      "import": "./engine/staging.js",
+      "default": "./engine/staging.js"
+    },
+    "./portal": {
+      "types": "./engine/portal.d.ts",
+      "import": "./engine/portal.js",
+      "default": "./engine/portal.js"
+    },
+    "./preflight": {
+      "types": "./engine/preflight.d.ts",
+      "import": "./engine/preflight.js",
+      "default": "./engine/preflight.js"
+    },
+    "./prime-shadows": {
+      "types": "./engine/prime-shadows.d.ts",
+      "import": "./engine/prime-shadows.js",
+      "default": "./engine/prime-shadows.js"
+    },
+    "./probes": {
+      "types": "./engine/probes.d.ts",
+      "import": "./engine/probes.js",
+      "default": "./engine/probes.js"
+    },
+    "./project-capture": {
+      "types": "./engine/project-capture.d.mts",
+      "import": "./engine/project-capture.mjs",
+      "default": "./engine/project-capture.mjs"
+    },
+    "./project-sounds": {
+      "types": "./engine/project-sounds.d.mts",
+      "import": "./engine/project-sounds.mjs",
+      "default": "./engine/project-sounds.mjs"
+    },
+    "./propagation": {
+      "types": "./engine/propagation.d.ts",
+      "import": "./engine/propagation.js",
+      "default": "./engine/propagation.js"
+    },
+    "./ragdoll": {
+      "types": "./engine/ragdoll.d.ts",
+      "import": "./engine/ragdoll.js",
+      "default": "./engine/ragdoll.js"
+    },
+    "./rain-chain": {
+      "types": "./engine/rain-chain.d.ts",
+      "import": "./engine/rain-chain.js",
+      "default": "./engine/rain-chain.js"
+    },
+    "./rain-film": {
+      "types": "./engine/rain-film.d.ts",
+      "import": "./engine/rain-film.js",
+      "default": "./engine/rain-film.js"
+    },
+    "./people": {
+      "types": "./engine/people.d.ts",
+      "import": "./engine/people.js",
+      "default": "./engine/people.js"
+    },
+    "./rain": {
+      "types": "./engine/rain.d.ts",
+      "import": "./engine/rain.js",
+      "default": "./engine/rain.js"
+    },
+    "./ray-candidates": {
+      "types": "./engine/ray-candidates.d.ts",
+      "import": "./engine/ray-candidates.js",
+      "default": "./engine/ray-candidates.js"
+    },
+    "./ray-mask-bake": {
+      "types": "./engine/ray-mask-bake.d.ts",
+      "import": "./engine/ray-mask-bake.js",
+      "default": "./engine/ray-mask-bake.js"
+    },
+    "./ray-mask-codec": {
+      "types": "./engine/ray-mask-codec.d.ts",
+      "import": "./engine/ray-mask-codec.js",
+      "default": "./engine/ray-mask-codec.js"
+    },
+    "./ray-mask": {
+      "types": "./engine/ray-mask.d.ts",
+      "import": "./engine/ray-mask.js",
+      "default": "./engine/ray-mask.js"
+    },
+    "./ray-reflections": {
+      "types": "./engine/ray-reflections.d.ts",
+      "import": "./engine/ray-reflections.js",
+      "default": "./engine/ray-reflections.js"
+    },
+    "./ray-shadows": {
+      "types": "./engine/ray-shadows.d.ts",
+      "import": "./engine/ray-shadows.js",
+      "default": "./engine/ray-shadows.js"
+    },
+    "./rear-view": {
+      "types": "./engine/rear-view.d.ts",
+      "import": "./engine/rear-view.js",
+      "default": "./engine/rear-view.js"
+    },
+    "./recipe-preview": {
+      "types": "./engine/recipe-preview.d.ts",
+      "import": "./engine/recipe-preview.js",
+      "default": "./engine/recipe-preview.js"
+    },
+    "./reflection-clock": {
+      "types": "./engine/reflection-clock.d.ts",
+      "import": "./engine/reflection-clock.js",
+      "default": "./engine/reflection-clock.js"
+    },
+    "./reflections": {
+      "types": "./engine/reflections.d.ts",
+      "import": "./engine/reflections.js",
+      "default": "./engine/reflections.js"
+    },
+    "./refract": {
+      "types": "./engine/refract.d.ts",
+      "import": "./engine/refract.js",
+      "default": "./engine/refract.js"
+    },
+    "./relief-grid": {
+      "types": "./engine/relief-grid.d.ts",
+      "import": "./engine/relief-grid.js",
+      "default": "./engine/relief-grid.js"
+    },
+    "./relief": {
+      "types": "./engine/relief.d.ts",
+      "import": "./engine/relief.js",
+      "default": "./engine/relief.js"
+    },
+    "./render-meter": {
+      "types": "./engine/render-meter.d.ts",
+      "import": "./engine/render-meter.js",
+      "default": "./engine/render-meter.js"
+    },
+    "./render-size": {
+      "types": "./engine/render-size.d.ts",
+      "import": "./engine/render-size.js",
+      "default": "./engine/render-size.js"
+    },
+    "./presence": {
+      "types": "./engine/presence.d.ts",
+      "import": "./engine/presence.js",
+      "default": "./engine/presence.js"
+    },
+    "./create": {
+      "types": "./engine/create.d.ts",
+      "import": "./engine/create.js",
+      "default": "./engine/create.js"
+    },
+    "./light-sculpt": {
+      "types": "./engine/light-sculpt.d.ts",
+      "import": "./engine/light-sculpt.js",
+      "default": "./engine/light-sculpt.js"
+    },
+    "./nature": {
+      "types": "./engine/nature.d.ts",
+      "import": "./engine/nature.js",
+      "default": "./engine/nature.js"
+    },
+    "./replay": {
+      "types": "./engine/replay.d.ts",
+      "import": "./engine/replay.js",
+      "default": "./engine/replay.js"
+    },
+    "./resources": {
+      "types": "./engine/resources.d.ts",
+      "import": "./engine/resources.js",
+      "default": "./engine/resources.js"
+    },
+    "./retarget": {
+      "types": "./engine/retarget.d.ts",
+      "import": "./engine/retarget.js",
+      "default": "./engine/retarget.js"
+    },
+    "./rhythm": {
+      "types": "./engine/rhythm.d.ts",
+      "import": "./engine/rhythm.js",
+      "default": "./engine/rhythm.js"
+    },
+    "./rig-tools": {
+      "types": "./engine/rig-tools.d.ts",
+      "import": "./engine/rig-tools.js",
+      "default": "./engine/rig-tools.js"
+    },
+    "./ripple-mirror": {
+      "types": "./engine/ripple-mirror.d.ts",
+      "import": "./engine/ripple-mirror.js",
+      "default": "./engine/ripple-mirror.js"
+    },
+    "./ripples": {
+      "types": "./engine/ripples.d.ts",
+      "import": "./engine/ripples.js",
+      "default": "./engine/ripples.js"
+    },
+    "./road-loop": {
+      "types": "./engine/road-loop.d.ts",
+      "import": "./engine/road-loop.js",
+      "default": "./engine/road-loop.js"
+    },
+    "./road-surface": {
+      "types": "./engine/road-surface.d.ts",
+      "import": "./engine/road-surface.js",
+      "default": "./engine/road-surface.js"
+    },
+    "./room-plan": {
+      "types": "./engine/room-plan.d.ts",
+      "import": "./engine/room-plan.js",
+      "default": "./engine/room-plan.js"
+    },
+    "./room": {
+      "types": "./engine/room.d.ts",
+      "import": "./engine/room.js",
+      "default": "./engine/room.js"
+    },
+    "./rotor-sound": {
+      "types": "./engine/rotor-sound.d.ts",
+      "import": "./engine/rotor-sound.js",
+      "default": "./engine/rotor-sound.js"
+    },
+    "./runoff-film": {
+      "types": "./engine/runoff-film.d.ts",
+      "import": "./engine/runoff-film.js",
+      "default": "./engine/runoff-film.js"
+    },
+    "./runoff-layer": {
+      "types": "./engine/runoff-layer.d.ts",
+      "import": "./engine/runoff-layer.js",
+      "default": "./engine/runoff-layer.js"
+    },
+    "./runoff-wakes": {
+      "types": "./engine/runoff-wakes.d.ts",
+      "import": "./engine/runoff-wakes.js",
+      "default": "./engine/runoff-wakes.js"
+    },
+    "./runoff": {
+      "types": "./engine/runoff.d.ts",
+      "import": "./engine/runoff.js",
+      "default": "./engine/runoff.js"
+    },
+    "./runtime": {
+      "types": "./engine/runtime.d.ts",
+      "import": "./engine/runtime.js",
+      "default": "./engine/runtime.js"
+    },
+    "./scale-track": {
+      "types": "./engine/scale-track.d.ts",
+      "import": "./engine/scale-track.js",
+      "default": "./engine/scale-track.js"
+    },
+    "./scan-geometry": {
+      "types": "./engine/scan-geometry.d.ts",
+      "import": "./engine/scan-geometry.js",
+      "default": "./engine/scan-geometry.js"
+    },
+    "./scene-audio": {
+      "types": "./engine/scene-audio.d.ts",
+      "import": "./engine/scene-audio.js",
+      "default": "./engine/scene-audio.js"
+    },
+    "./scene-backdrop": {
+      "types": "./engine/scene-backdrop.d.ts",
+      "import": "./engine/scene-backdrop.js",
+      "default": "./engine/scene-backdrop.js"
+    },
+    "./scene-graph": {
+      "types": "./engine/scene-graph.d.ts",
+      "import": "./engine/scene-graph.js",
+      "default": "./engine/scene-graph.js"
+    },
+    "./scene-store": {
+      "types": "./engine/scene-store.d.mts",
+      "import": "./engine/scene-store.mjs",
+      "default": "./engine/scene-store.mjs"
+    },
+    "./scene-stream": {
+      "types": "./engine/scene-stream.d.ts",
+      "import": "./engine/scene-stream.js",
+      "default": "./engine/scene-stream.js"
+    },
+    "./school-effects": {
+      "types": "./engine/school-effects.d.ts",
+      "import": "./engine/school-effects.js",
+      "default": "./engine/school-effects.js"
+    },
+    "./score-editor": {
+      "types": "./engine/score-editor.d.ts",
+      "import": "./engine/score-editor.js",
+      "default": "./engine/score-editor.js"
+    },
+    "./score-session": {
+      "types": "./engine/score-session.d.ts",
+      "import": "./engine/score-session.js",
+      "default": "./engine/score-session.js"
+    },
+    "./score": {
+      "types": "./engine/score.d.ts",
+      "import": "./engine/score.js",
+      "default": "./engine/score.js"
+    },
+    "./sea-front": {
+      "types": "./engine/sea-front.d.ts",
+      "import": "./engine/sea-front.js",
+      "default": "./engine/sea-front.js"
+    },
+    "./sea-motion": {
+      "types": "./engine/sea-motion.d.ts",
+      "import": "./engine/sea-motion.js",
+      "default": "./engine/sea-motion.js"
+    },
+    "./sea-route": {
+      "types": "./engine/sea-route.d.ts",
+      "import": "./engine/sea-route.js",
+      "default": "./engine/sea-route.js"
+    },
+    "./sea-trail": {
+      "types": "./engine/sea-trail.d.ts",
+      "import": "./engine/sea-trail.js",
+      "default": "./engine/sea-trail.js"
+    },
+    "./sector-culling": {
+      "types": "./engine/sector-culling.d.ts",
+      "import": "./engine/sector-culling.js",
+      "default": "./engine/sector-culling.js"
+    },
+    "./shadow-toe": {
+      "types": "./engine/shadow-toe.d.ts",
+      "import": "./engine/shadow-toe.js",
+      "default": "./engine/shadow-toe.js"
+    },
+    "./sheltered-rain": {
+      "types": "./engine/sheltered-rain.d.ts",
+      "import": "./engine/sheltered-rain.js",
+      "default": "./engine/sheltered-rain.js"
+    },
+    "./qc-audit": {
+      "types": "./engine/qc-audit.d.ts",
+      "import": "./engine/qc-audit.js",
+      "default": "./engine/qc-audit.js"
+    },
+    "./viewport": {
+      "types": "./engine/viewport.d.ts",
+      "import": "./engine/viewport.js",
+      "default": "./engine/viewport.js"
+    },
+    "./silhouette": {
+      "types": "./engine/silhouette.d.ts",
+      "import": "./engine/silhouette.js",
+      "default": "./engine/silhouette.js"
+    },
+    "./skin-detail": {
+      "types": "./engine/skin-detail.d.ts",
+      "import": "./engine/skin-detail.js",
+      "default": "./engine/skin-detail.js"
+    },
+    "./skin-pins": {
+      "types": "./engine/skin-pins.d.ts",
+      "import": "./engine/skin-pins.js",
+      "default": "./engine/skin-pins.js"
+    },
+    "./skin": {
+      "types": "./engine/skin.d.ts",
+      "import": "./engine/skin.js",
+      "default": "./engine/skin.js"
+    },
+    "./sky-bolt": {
+      "types": "./engine/sky-bolt.d.ts",
+      "import": "./engine/sky-bolt.js",
+      "default": "./engine/sky-bolt.js"
+    },
+    "./sky-shade": {
+      "types": "./engine/sky-shade.d.ts",
+      "import": "./engine/sky-shade.js",
+      "default": "./engine/sky-shade.js"
+    },
+    "./snow-bed": {
+      "types": "./engine/snow-bed.d.ts",
+      "import": "./engine/snow-bed.js",
+      "default": "./engine/snow-bed.js"
+    },
+    "./snow-brush": {
+      "types": "./engine/snow-brush.d.ts",
+      "import": "./engine/snow-brush.js",
+      "default": "./engine/snow-brush.js"
+    },
+    "./snow-clock": {
+      "types": "./engine/snow-clock.d.ts",
+      "import": "./engine/snow-clock.js",
+      "default": "./engine/snow-clock.js"
+    },
+    "./snow-cover": {
+      "types": "./engine/snow-cover.d.ts",
+      "import": "./engine/snow-cover.js",
+      "default": "./engine/snow-cover.js"
+    },
+    "./snow-drift": {
+      "types": "./engine/snow-drift.d.ts",
+      "import": "./engine/snow-drift.js",
+      "default": "./engine/snow-drift.js"
+    },
+    "./snow-road": {
+      "types": "./engine/snow-road.d.ts",
+      "import": "./engine/snow-road.js",
+      "default": "./engine/snow-road.js"
+    },
+    "./snow-shade": {
+      "types": "./engine/snow-shade.d.ts",
+      "import": "./engine/snow-shade.js",
+      "default": "./engine/snow-shade.js"
+    },
+    "./snow-walk": {
+      "types": "./engine/snow-walk.d.ts",
+      "import": "./engine/snow-walk.js",
+      "default": "./engine/snow-walk.js"
+    },
+    "./soft-glow": {
+      "types": "./engine/soft-glow.d.ts",
+      "import": "./engine/soft-glow.js",
+      "default": "./engine/soft-glow.js"
+    },
+    "./sound-library": {
+      "types": "./engine/sound-library.d.ts",
+      "import": "./engine/sound-library.js",
+      "default": "./engine/sound-library.js"
+    },
+    "./sound-search": {
+      "types": "./engine/sound-search.d.ts",
+      "import": "./engine/sound-search.js",
+      "default": "./engine/sound-search.js"
+    },
+    "./soundscape": {
+      "types": "./engine/soundscape.d.ts",
+      "import": "./engine/soundscape.js",
+      "default": "./engine/soundscape.js"
+    },
+    "./source-focus": {
+      "types": "./engine/source-focus.d.ts",
+      "import": "./engine/source-focus.js",
+      "default": "./engine/source-focus.js"
+    },
+    "./space-audio": {
+      "types": "./engine/space-audio.d.ts",
+      "import": "./engine/space-audio.js",
+      "default": "./engine/space-audio.js"
+    },
+    "./spatial-instrument": {
+      "types": "./engine/spatial-instrument.d.ts",
+      "import": "./engine/spatial-instrument.js",
+      "default": "./engine/spatial-instrument.js"
+    },
+    "./spindrift": {
+      "types": "./engine/spindrift.d.ts",
+      "import": "./engine/spindrift.js",
+      "default": "./engine/spindrift.js"
+    },
+    "./sprite-grove": {
+      "types": "./engine/sprite-grove.d.ts",
+      "import": "./engine/sprite-grove.js",
+      "default": "./engine/sprite-grove.js"
+    },
+    "./static-surface": {
+      "types": "./engine/static-surface.d.ts",
+      "import": "./engine/static-surface.js",
+      "default": "./engine/static-surface.js"
+    },
+    "./stellar": {
+      "types": "./engine/stellar.d.ts",
+      "import": "./engine/stellar.js",
+      "default": "./engine/stellar.js"
+    },
+    "./storm-audio": {
+      "types": "./engine/storm-audio.d.ts",
+      "import": "./engine/storm-audio.js",
+      "default": "./engine/storm-audio.js"
+    },
+    "./storm-front": {
+      "types": "./engine/storm-front.d.ts",
+      "import": "./engine/storm-front.js",
+      "default": "./engine/storm-front.js"
+    },
+    "./storm-light": {
+      "types": "./engine/storm-light.d.ts",
+      "import": "./engine/storm-light.js",
+      "default": "./engine/storm-light.js"
+    },
+    "./storm-sea": {
+      "types": "./engine/storm-sea.d.ts",
+      "import": "./engine/storm-sea.js",
+      "default": "./engine/storm-sea.js"
+    },
+    "./storm-sky": {
+      "types": "./engine/storm-sky.d.ts",
+      "import": "./engine/storm-sky.js",
+      "default": "./engine/storm-sky.js"
+    },
+    "./storm-wind": {
+      "types": "./engine/storm-wind.d.ts",
+      "import": "./engine/storm-wind.js",
+      "default": "./engine/storm-wind.js"
+    },
+    "./street-shadows": {
+      "types": "./engine/street-shadows.d.ts",
+      "import": "./engine/street-shadows.js",
+      "default": "./engine/street-shadows.js"
+    },
+    "./street-trees": {
+      "types": "./engine/street-trees.d.ts",
+      "import": "./engine/street-trees.js",
+      "default": "./engine/street-trees.js"
+    },
+    "./string-voice": {
+      "types": "./engine/string-voice.d.ts",
+      "import": "./engine/string-voice.js",
+      "default": "./engine/string-voice.js"
+    },
+    "./strip-geometry": {
+      "types": "./engine/strip-geometry.d.ts",
+      "import": "./engine/strip-geometry.js",
+      "default": "./engine/strip-geometry.js"
+    },
+    "./strip-ground": {
+      "types": "./engine/strip-ground.d.ts",
+      "import": "./engine/strip-ground.js",
+      "default": "./engine/strip-ground.js"
+    },
+    "./strip-mask": {
+      "types": "./engine/strip-mask.d.ts",
+      "import": "./engine/strip-mask.js",
+      "default": "./engine/strip-mask.js"
+    },
+    "./stroke": {
+      "types": "./engine/stroke.d.ts",
+      "import": "./engine/stroke.js",
+      "default": "./engine/stroke.js"
+    },
+    "./structure": {
+      "types": "./engine/structure.d.ts",
+      "import": "./engine/structure.js",
+      "default": "./engine/structure.js"
+    },
+    "./studio-light": {
+      "types": "./engine/studio-light.d.ts",
+      "import": "./engine/studio-light.js",
+      "default": "./engine/studio-light.js"
+    },
+    "./submerged-surface": {
+      "types": "./engine/submerged-surface.d.ts",
+      "import": "./engine/submerged-surface.js",
+      "default": "./engine/submerged-surface.js"
+    },
+    "./sun": {
+      "types": "./engine/sun.d.ts",
+      "import": "./engine/sun.js",
+      "default": "./engine/sun.js"
+    },
+    "./supercell": {
+      "types": "./engine/supercell.d.ts",
+      "import": "./engine/supercell.js",
+      "default": "./engine/supercell.js"
+    },
+    "./surface-contacts": {
+      "types": "./engine/surface-contacts.d.ts",
+      "import": "./engine/surface-contacts.js",
+      "default": "./engine/surface-contacts.js"
+    },
+    "./surface-recipe": {
+      "types": "./engine/surface-recipe.d.ts",
+      "import": "./engine/surface-recipe.js",
+      "default": "./engine/surface-recipe.js"
+    },
+    "./suspension": {
+      "types": "./engine/suspension.d.ts",
+      "import": "./engine/suspension.js",
+      "default": "./engine/suspension.js"
+    },
+    "./swell": {
+      "types": "./engine/swell.d.ts",
+      "import": "./engine/swell.js",
+      "default": "./engine/swell.js"
+    },
+    "./swim-motion": {
+      "types": "./engine/swim-motion.d.ts",
+      "import": "./engine/swim-motion.js",
+      "default": "./engine/swim-motion.js"
+    },
+    "./swim-school": {
+      "types": "./engine/swim-school.d.ts",
+      "import": "./engine/swim-school.js",
+      "default": "./engine/swim-school.js"
+    },
+    "./swim": {
+      "types": "./engine/swim.d.ts",
+      "import": "./engine/swim.js",
+      "default": "./engine/swim.js"
+    },
+    "./synthesis": {
+      "types": "./engine/synthesis.d.ts",
+      "import": "./engine/synthesis.js",
+      "default": "./engine/synthesis.js"
+    },
+    "./tempest": {
+      "types": "./engine/tempest.d.ts",
+      "import": "./engine/tempest.js",
+      "default": "./engine/tempest.js"
+    },
+    "./temporal": {
+      "types": "./engine/temporal.d.ts",
+      "import": "./engine/temporal.js",
+      "default": "./engine/temporal.js"
+    },
+    "./terrain-grid": {
+      "types": "./engine/terrain-grid.d.ts",
+      "import": "./engine/terrain-grid.js",
+      "default": "./engine/terrain-grid.js"
+    },
+    "./terrain-scars": {
+      "types": "./engine/terrain-scars.d.ts",
+      "import": "./engine/terrain-scars.js",
+      "default": "./engine/terrain-scars.js"
+    },
+    "./texture-pack": {
+      "types": "./engine/texture-pack.d.ts",
+      "import": "./engine/texture-pack.js",
+      "default": "./engine/texture-pack.js"
+    },
+    "./three": {
+      "types": "./engine/three.d.ts",
+      "import": "./engine/three.js",
+      "default": "./engine/three.js"
+    },
+    "./time": {
+      "types": "./engine/time.d.ts",
+      "import": "./engine/time.js",
+      "default": "./engine/time.js"
+    },
+    "./traffic-comfort": {
+      "types": "./engine/traffic-comfort.d.ts",
+      "import": "./engine/traffic-comfort.js",
+      "default": "./engine/traffic-comfort.js"
+    },
+    "./traffic-replay": {
+      "types": "./engine/traffic-replay.d.ts",
+      "import": "./engine/traffic-replay.js",
+      "default": "./engine/traffic-replay.js"
+    },
+    "./traffic-sound": {
+      "types": "./engine/traffic-sound.d.ts",
+      "import": "./engine/traffic-sound.js",
+      "default": "./engine/traffic-sound.js"
+    },
+    "./traffic": {
+      "types": "./engine/traffic.d.ts",
+      "import": "./engine/traffic.js",
+      "default": "./engine/traffic.js"
+    },
+    "./trails": {
+      "types": "./engine/trails.d.ts",
+      "import": "./engine/trails.js",
+      "default": "./engine/trails.js"
+    },
+    "./travel-camera": {
+      "types": "./engine/travel-camera.d.ts",
+      "import": "./engine/travel-camera.js",
+      "default": "./engine/travel-camera.js"
+    },
+    "./travel-lens": {
+      "types": "./engine/travel-lens.d.ts",
+      "import": "./engine/travel-lens.js",
+      "default": "./engine/travel-lens.js"
+    },
+    "./turbulence": {
+      "types": "./engine/turbulence.d.ts",
+      "import": "./engine/turbulence.js",
+      "default": "./engine/turbulence.js"
+    },
+    "./underwater": {
+      "types": "./engine/underwater.d.ts",
+      "import": "./engine/underwater.js",
+      "default": "./engine/underwater.js"
+    },
+    "./upload-queue": {
+      "types": "./engine/upload-queue.d.ts",
+      "import": "./engine/upload-queue.js",
+      "default": "./engine/upload-queue.js"
+    },
+    "./vapor-noise": {
+      "types": "./engine/vapor-noise.d.ts",
+      "import": "./engine/vapor-noise.js",
+      "default": "./engine/vapor-noise.js"
+    },
+    "./vegetation-shadows": {
+      "types": "./engine/vegetation-shadows.d.ts",
+      "import": "./engine/vegetation-shadows.js",
+      "default": "./engine/vegetation-shadows.js"
+    },
+    "./vegetation": {
+      "types": "./engine/vegetation.d.ts",
+      "import": "./engine/vegetation.js",
+      "default": "./engine/vegetation.js"
+    },
+    "./vehicle-camera": {
+      "types": "./engine/vehicle-camera.d.ts",
+      "import": "./engine/vehicle-camera.js",
+      "default": "./engine/vehicle-camera.js"
+    },
+    "./vehicle-coat": {
+      "types": "./engine/vehicle-coat.d.ts",
+      "import": "./engine/vehicle-coat.js",
+      "default": "./engine/vehicle-coat.js"
+    },
+    "./vehicle-contacts": {
+      "types": "./engine/vehicle-contacts.d.ts",
+      "import": "./engine/vehicle-contacts.js",
+      "default": "./engine/vehicle-contacts.js"
+    },
+    "./vehicle-ground": {
+      "types": "./engine/vehicle-ground.d.ts",
+      "import": "./engine/vehicle-ground.js",
+      "default": "./engine/vehicle-ground.js"
+    },
+    "./vehicle-lights": {
+      "types": "./engine/vehicle-lights.d.ts",
+      "import": "./engine/vehicle-lights.js",
+      "default": "./engine/vehicle-lights.js"
+    },
+    "./vehicle-rig": {
+      "types": "./engine/vehicle-rig.d.ts",
+      "import": "./engine/vehicle-rig.js",
+      "default": "./engine/vehicle-rig.js"
+    },
+    "./vehicle-sound": {
+      "types": "./engine/vehicle-sound.d.ts",
+      "import": "./engine/vehicle-sound.js",
+      "default": "./engine/vehicle-sound.js"
+    },
+    "./vehicle": {
+      "types": "./engine/vehicle.d.ts",
+      "import": "./engine/vehicle.js",
+      "default": "./engine/vehicle.js"
+    },
+    "./velocity": {
+      "types": "./engine/velocity.d.ts",
+      "import": "./engine/velocity.js",
+      "default": "./engine/velocity.js"
+    },
+    "./vessel": {
+      "types": "./engine/vessel.d.ts",
+      "import": "./engine/vessel.js",
+      "default": "./engine/vessel.js"
+    },
+    "./views": {
+      "types": "./engine/views.d.ts",
+      "import": "./engine/views.js",
+      "default": "./engine/views.js"
+    },
+    "./visibility": {
+      "types": "./engine/visibility.d.ts",
+      "import": "./engine/visibility.js",
+      "default": "./engine/visibility.js"
+    },
+    "./vortex-audio": {
+      "types": "./engine/vortex-audio.d.ts",
+      "import": "./engine/vortex-audio.js",
+      "default": "./engine/vortex-audio.js"
+    },
+    "./vortex-debris": {
+      "types": "./engine/vortex-debris.d.ts",
+      "import": "./engine/vortex-debris.js",
+      "default": "./engine/vortex-debris.js"
+    },
+    "./vortex": {
+      "types": "./engine/vortex.d.ts",
+      "import": "./engine/vortex.js",
+      "default": "./engine/vortex.js"
+    },
+    "./wake-pool": {
+      "types": "./engine/wake-pool.d.ts",
+      "import": "./engine/wake-pool.js",
+      "default": "./engine/wake-pool.js"
+    },
+    "./walk": {
+      "types": "./engine/walk.d.ts",
+      "import": "./engine/walk.js",
+      "default": "./engine/walk.js"
+    },
+    "./water-window": {
+      "types": "./engine/water-window.d.ts",
+      "import": "./engine/water-window.js",
+      "default": "./engine/water-window.js"
+    },
+    "./water": {
+      "types": "./engine/water.d.ts",
+      "import": "./engine/water.js",
+      "default": "./engine/water.js"
+    },
+    "./waterline": {
+      "types": "./engine/waterline.d.ts",
+      "import": "./engine/waterline.js",
+      "default": "./engine/waterline.js"
+    },
+    "./weather": {
+      "types": "./engine/weather.d.ts",
+      "import": "./engine/weather.js",
+      "default": "./engine/weather.js"
+    },
+    "./wet": {
+      "types": "./engine/wet.d.ts",
+      "import": "./engine/wet.js",
+      "default": "./engine/wet.js"
+    },
+    "./window-depth": {
+      "types": "./engine/window-depth.d.ts",
+      "import": "./engine/window-depth.js",
+      "default": "./engine/window-depth.js"
+    },
+    "./windscreen": {
+      "types": "./engine/windscreen.d.ts",
+      "import": "./engine/windscreen.js",
+      "default": "./engine/windscreen.js"
+    },
+    "./worker-stage": {
+      "types": "./engine/worker-stage.d.ts",
+      "import": "./engine/worker-stage.js",
+      "default": "./engine/worker-stage.js"
+    },
+    "./package.json": "./package.json",
+    "./manifest.json": "./manifest.json",
+    "./ai-reference.json": "./dist/ai-reference.json",
+    "./dist/ai-reference.json": "./dist/ai-reference.json",
+    "./motions/*": "./dist/motions/*",
+    "./dist/motions/*": "./dist/motions/*",
+    "./examples/*": "./examples/*",
+    "./docs/*": "./docs/*",
+    "./API.md": "./API.md",
+    "./NOTICE.txt": "./NOTICE.txt",
+    "./LLMS.md": "./LLMS.md",
+    "./llms.txt": "./llms.txt",
+    "./tools/salt-client.mjs": "./tools/salt-client.mjs",
+    "./flora": {
+      "types": "./engine/flora/index.d.ts",
+      "import": "./engine/flora/index.js",
+      "default": "./engine/flora/index.js"
+    },
+    "./material-hooks": {
+      "types": "./engine/material-hooks.d.ts",
+      "import": "./engine/material-hooks.js",
+      "default": "./engine/material-hooks.js"
+    },
+    "./mirrors": {
+      "types": "./engine/mirrors.d.ts",
+      "import": "./engine/mirrors.js",
+      "default": "./engine/mirrors.js"
+    },
+    "./mood": {
+      "types": "./engine/mood.d.ts",
+      "import": "./engine/mood.js",
+      "default": "./engine/mood.js"
+    },
+    "./palette": {
+      "types": "./engine/palette.d.ts",
+      "import": "./engine/palette.js",
+      "default": "./engine/palette.js"
+    },
+    "./render-modes": {
+      "types": "./engine/render-modes.d.ts",
+      "import": "./engine/render-modes.js",
+      "default": "./engine/render-modes.js"
+    },
+    "./scene-assets": {
+      "types": "./engine/scene-assets.d.ts",
+      "import": "./engine/scene-assets.js",
+      "default": "./engine/scene-assets.js"
+    },
+    "./shadow-rig": {
+      "types": "./engine/shadow-rig.d.ts",
+      "import": "./engine/shadow-rig.js",
+      "default": "./engine/shadow-rig.js"
+    },
+    "./water-plane": {
+      "types": "./engine/water-plane.d.ts",
+      "import": "./engine/water-plane.js",
+      "default": "./engine/water-plane.js"
+    },
+    "./world-clock": {
+      "types": "./engine/world-clock.d.ts",
+      "import": "./engine/world-clock.js",
+      "default": "./engine/world-clock.js"
+    },
+    "./spring": {
+      "types": "./engine/spring.d.ts",
+      "import": "./engine/spring.js",
+      "default": "./engine/spring.js"
+    },
+    "./room-plate": {
+      "types": "./engine/room-plate.d.ts",
+      "import": "./engine/room-plate.js",
+      "default": "./engine/room-plate.js"
+    },
+    "./csg": {
+      "types": "./engine/extras/csg.d.ts",
+      "import": "./engine/extras/csg.js",
+      "default": "./engine/extras/csg.js"
+    },
+    "./fracture": {
+      "types": "./engine/extras/fracture.d.ts",
+      "import": "./engine/extras/fracture.js",
+      "default": "./engine/extras/fracture.js"
+    },
+    "./subdivide": {
+      "types": "./engine/extras/subdivide.d.ts",
+      "import": "./engine/extras/subdivide.js",
+      "default": "./engine/extras/subdivide.js"
+    },
+    "./springbone": {
+      "types": "./engine/extras/springbone.d.ts",
+      "import": "./engine/extras/springbone.js",
+      "default": "./engine/extras/springbone.js"
+    },
+    "./nav": {
+      "types": "./engine/extras/nav.d.ts",
+      "import": "./engine/extras/nav.js",
+      "default": "./engine/extras/nav.js"
+    },
+    "./story": {
+      "types": "./engine/extras/story.d.ts",
+      "import": "./engine/extras/story.js",
+      "default": "./engine/extras/story.js"
+    },
+    "./story-script": {
+      "types": "./engine/story-script.d.ts",
+      "import": "./engine/story-script.js",
+      "default": "./engine/story-script.js"
+    },
+    "./caves": {
+      "types": "./engine/extras/caves.d.ts",
+      "import": "./engine/extras/caves.js",
+      "default": "./engine/extras/caves.js"
+    },
+    "./wfc": {
+      "types": "./engine/extras/wfc.d.ts",
+      "import": "./engine/extras/wfc.js",
+      "default": "./engine/extras/wfc.js"
+    },
+    "./typography": {
+      "types": "./engine/extras/typography.d.ts",
+      "import": "./engine/extras/typography.js",
+      "default": "./engine/extras/typography.js"
+    },
+    "./meshwalk": {
+      "types": "./engine/extras/meshwalk.d.ts",
+      "import": "./engine/extras/meshwalk.js",
+      "default": "./engine/extras/meshwalk.js"
+    },
+    "./tools": {
+      "types": "./engine/tools.d.ts",
+      "import": "./engine/tools.mjs",
+      "default": "./engine/tools.mjs"
+    },
+    "./cinema-score": {
+      "types": "./engine/cinema-score.d.ts",
+      "import": "./engine/cinema-score.js",
+      "default": "./engine/cinema-score.js"
+    },
+    "./play-helpers": {
+      "types": "./engine/play-helpers.d.ts",
+      "import": "./engine/play-helpers.js",
+      "default": "./engine/play-helpers.js"
+    },
+    "./person-face": {
+      "types": "./engine/person-face.d.ts",
+      "import": "./engine/person-face.js",
+      "default": "./engine/person-face.js"
+    },
+    "./person-hands": {
+      "types": "./engine/person-hands.d.ts",
+      "import": "./engine/person-hands.js",
+      "default": "./engine/person-hands.js"
+    },
+    "./person-lod": {
+      "types": "./engine/person-lod.d.ts",
+      "import": "./engine/person-lod.js",
+      "default": "./engine/person-lod.js"
+    },
+    "./crowd-agents": {
+      "types": "./engine/crowd-agents.d.ts",
+      "import": "./engine/crowd-agents.js",
+      "default": "./engine/crowd-agents.js"
+    },
+    "./actor-rig": {
+      "types": "./engine/actor-rig.d.ts",
+      "import": "./engine/actor-rig.js",
+      "default": "./engine/actor-rig.js"
+    },
+    "./actor-crowd": {
+      "types": "./engine/actor-crowd.d.ts",
+      "import": "./engine/actor-crowd.js",
+      "default": "./engine/actor-crowd.js"
+    },
+    "./ao": {
+      "types": "./engine/ao.d.ts",
+      "import": "./engine/ao.js",
+      "default": "./engine/ao.js"
+    },
+    "./surface-detail": {
+      "types": "./engine/surface-detail.d.ts",
+      "import": "./engine/surface-detail.js",
+      "default": "./engine/surface-detail.js"
+    },
+    "./light-materials": {
+      "types": "./engine/light-materials.d.ts",
+      "import": "./engine/light-materials.js",
+      "default": "./engine/light-materials.js"
+    },
+    "./slope-map": {
+      "types": "./engine/slope-map.d.ts",
+      "import": "./engine/slope-map.js",
+      "default": "./engine/slope-map.js"
+    },
+    "./rig-inspect": {
+      "types": "./engine/rig-inspect.d.ts",
+      "import": "./engine/rig-inspect.js",
+      "default": "./engine/rig-inspect.js"
+    },
+    "./interior-window": {
+      "types": "./engine/interior-window.d.ts",
+      "import": "./engine/interior-window.js",
+      "default": "./engine/interior-window.js"
+    },
+    "./tracks": {
+      "types": "./engine/tracks.d.ts",
+      "import": "./engine/tracks.js",
+      "default": "./engine/tracks.js"
+    },
+    "./field-bake": {
+      "types": "./engine/field-bake.d.ts",
+      "import": "./engine/field-bake.js",
+      "default": "./engine/field-bake.js"
+    },
+    "./chart-plan": {
+      "types": "./engine/chart-plan.d.ts",
+      "import": "./engine/chart-plan.js",
+      "default": "./engine/chart-plan.js"
+    },
+    "./depth-pyramid": {
+      "types": "./engine/depth-pyramid.d.ts",
+      "import": "./engine/depth-pyramid.js",
+      "default": "./engine/depth-pyramid.js"
+    },
+    "./pacing30": {
+      "types": "./engine/pacing30.d.ts",
+      "import": "./engine/pacing30.js",
+      "default": "./engine/pacing30.js"
+    },
+    "./photoreal30": {
+      "types": "./engine/photoreal30.d.ts",
+      "import": "./engine/photoreal30.js",
+      "default": "./engine/photoreal30.js"
+    },
+    "./prepass": {
+      "types": "./engine/prepass.d.ts",
+      "import": "./engine/prepass.js",
+      "default": "./engine/prepass.js"
+    },
+    "./view-rect": {
+      "types": "./engine/view-rect.d.ts",
+      "import": "./engine/view-rect.js",
+      "default": "./engine/view-rect.js"
+    },
+    "./semantic-loaders": {
+      "types": "./engine/semantic-loaders.d.ts",
+      "import": "./engine/semantic-loaders.js",
+      "default": "./engine/semantic-loaders.js"
+    },
+    "./sun-shadows": {
+      "types": "./engine/sun-shadows.d.ts",
+      "import": "./engine/sun-shadows.js",
+      "default": "./engine/sun-shadows.js"
+    },
+    "./vis-buffer": {
+      "types": "./engine/vis-buffer.d.ts",
+      "import": "./engine/vis-buffer.js",
+      "default": "./engine/vis-buffer.js"
+    },
+    "./indirect": {
+      "types": "./engine/indirect.d.ts",
+      "import": "./engine/indirect.js",
+      "default": "./engine/indirect.js"
+    },
+    "./sky-lut": {
+      "types": "./engine/sky-lut.d.ts",
+      "import": "./engine/sky-lut.js",
+      "default": "./engine/sky-lut.js"
+    },
+    "./aerial": {
+      "types": "./engine/aerial.d.ts",
+      "import": "./engine/aerial.js",
+      "default": "./engine/aerial.js"
+    },
+    "./capture-scope": {
+      "types": "./engine/capture-scope.d.ts",
+      "import": "./engine/capture-scope.js",
+      "default": "./engine/capture-scope.js"
+    },
+    "./photoreal": {
+      "types": "./engine/photoreal.d.ts",
+      "import": "./engine/photoreal.js",
+      "default": "./engine/photoreal.js"
+    },
+    "./photoreal-audit": {
+      "types": "./engine/photoreal-audit.d.ts",
+      "import": "./engine/photoreal-audit.js",
+      "default": "./engine/photoreal-audit.js"
+    },
+    "./photoreal-m2": {
+      "types": "./engine/photoreal-m2.d.ts",
+      "import": "./engine/photoreal-m2.js",
+      "default": "./engine/photoreal-m2.js"
+    },
+    "./photoreal-material": {
+      "types": "./engine/photoreal-material.d.ts",
+      "import": "./engine/photoreal-material.js",
+      "default": "./engine/photoreal-material.js"
+    },
+    "./probe-atlas": {
+      "types": "./engine/probe-atlas.d.ts",
+      "import": "./engine/probe-atlas.js",
+      "default": "./engine/probe-atlas.js"
+    },
+    "./ssr": {
+      "types": "./engine/ssr.d.ts",
+      "import": "./engine/ssr.js",
+      "default": "./engine/ssr.js"
+    },
+    "./taau": {
+      "types": "./engine/taau.d.ts",
+      "import": "./engine/taau.js",
+      "default": "./engine/taau.js"
+    },
+    "./prewarm": {
+      "types": "./engine/prewarm.d.ts",
+      "import": "./engine/prewarm.js",
+      "default": "./engine/prewarm.js"
+    },
+    "./pinch": {
+      "types": "./engine/pinch.d.ts",
+      "import": "./engine/pinch.js",
+      "default": "./engine/pinch.js"
+    },
+    "./screenshot": {
+      "types": "./engine/screenshot.d.ts",
+      "import": "./engine/screenshot.js",
+      "default": "./engine/screenshot.js"
+    },
+    "./cubemap-sky": {
+      "types": "./engine/cubemap-sky.d.ts",
+      "import": "./engine/cubemap-sky.js",
+      "default": "./engine/cubemap-sky.js"
+    },
+    "./galaxy-warped": {
+      "types": "./engine/galaxy-warped.d.ts",
+      "import": "./engine/galaxy-warped.js",
+      "default": "./engine/galaxy-warped.js"
+    },
+    "./black-hole": {
+      "types": "./engine/black-hole.d.ts",
+      "import": "./engine/black-hole.js",
+      "default": "./engine/black-hole.js"
+    }
+  },
+  "sideEffects": false,
+  "bin": {
+    "salt": "engine/ai.mjs",
+    "saltkit-cook": "engine/cook.mjs"
+  },
+  "files": [
+    "engine",
+    "docs",
+    "examples",
+    "dist/motions",
+    "dist/ai-reference.json",
+    "manifest.json",
+    "README.md",
+    "API.md",
+    "NOTICE.txt",
+    "tools/salt-client.mjs",
+    "LLMS.md",
+    "llms.txt",
+    "LICENSE"
+  ],
+  "peerDependencies": {
+    "cannon-es": "^0.20.0",
+    "sharp": "^0.34.5",
+    "three": ">=0.187.0 <0.188.0",
+    "three-mesh-bvh": "^0.10.1",
+    "esbuild": "^0.28.2",
+    "playwright-core": ">=1.48.0 <2",
+    "@types/three": "~0.187.0"
+  },
+  "peerDependenciesMeta": {
+    "cannon-es": {
+      "optional": true
+    },
+    "sharp": {
+      "optional": true
+    },
+    "three-mesh-bvh": {
+      "optional": true
+    },
+    "esbuild": {
+      "optional": true
+    },
+    "playwright-core": {
+      "optional": true
+    },
+    "@types/three": {
+      "optional": true
+    }
+  },
+  "author": "Fabian Juenemann",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/fabian-juenemann/salt-engine.git"
+  },
+  "homepage": "https://github.com/fabian-juenemann/salt-engine#readme",
+  "bugs": {
+    "url": "https://github.com/fabian-juenemann/salt-engine/issues"
+  },
+  "keywords": [
+    "webgl2",
+    "threejs",
+    "3d-engine",
+    "integrated-gpu",
+    "ai-agents",
+    "mcp",
+    "code-mode",
+    "headless",
+    "lightweight",
+    "procedural"
+  ]
+}

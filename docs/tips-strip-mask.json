@@ -1,0 +1,13 @@
+[
+  {
+    "id": "performance-strip-mask",
+    "title": "Keep tyre marks or shadows in a narrow single-channel strip",
+    "tags": ["tyre marks", "tire tracks", "partial texture uploads", "Reifenspuren", "Streckenschatten", "Texturgröße", "R8", "StripMask"],
+    "modules": ["strip-mask"],
+    "when": "Thin marks follow a long surface. A world-sized texture spends most of its pixels outside the useful area.",
+    "do": "Paint red in local coordinates and sample the matching UVs. Enable partial copies for changing marks. Flush once before drawing and invalidate after context restoration.",
+    "code": "import {StripMask} from 'saltkit-webgl/strip-mask'\nconst marks = new StripMask({width:128, height:4096, maxTexture:renderer.capabilities.maxTextureSize, spanX:20, spanY:1800, partial:true})\nmarks.dab(9.4, 310, 0.8)\nconst texture = marks.texture\nfunction beforeDraw() { return marks.flush(renderer) }",
+    "tradeoff": "A full 128 by 4096 R8 field costs 512 KiB per copy. Four rectangles bound copy calls. Distant marks can upload unchanged pixels.",
+    "verify": "After the first draw, check the byte count on movement and at rest. Test a 2048 limit, the loop seam and a context restore. Dispose the mask when its last user leaves."
+  }
+]

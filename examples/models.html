@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Schaukasten · Salt Engine</title>
+  <link rel="stylesheet" href="./models.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Salt Engine, zurück zum Techniklabor">
+      <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span>
+    </a>
+    <a class="back" href="../" aria-label="Zurück zum Techniklabor"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Techniklabor</span></a>
+    <nav><a href="./" aria-current="page">3D-Modelle</a><a href="../library/">Materialien</a></nav>
+  </header>
+  <main>
+    <section id="stage" aria-label="Modell im Lichtstudio">
+      <div id="room">
+        <img id="still" alt="" hidden>
+        <canvas id="model" tabindex="0" aria-label="Modell drehen und zoomen" aria-describedby="gesture"></canvas>
+      </div>
+      <div class="top">
+        <div><p class="eyebrow" id="category">3D-Modell</p><h1 id="title"></h1></div>
+        <div class="row">
+          <button id="prev" title="Vorheriges Modell" aria-label="Vorheriges Modell"><svg viewBox="0 0 24 24"><path d="m15 6-6 6 6 6"/></svg></button>
+          <button id="next" title="Nächstes Modell" aria-label="Nächstes Modell"><svg viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg></button>
+          <button id="evidence" disabled aria-haspopup="dialog" aria-controls="provenance" title="Herkunft, Lizenz und Download" aria-label="Herkunft, Lizenz und Download"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.4"/></svg></button>
+          <button id="focus" aria-pressed="false" title="Große Ansicht" aria-label="Große Ansicht"><svg viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></svg></button>
+        </div>
+      </div>
+      <div class="controls">
+        <p id="status" role="status">Die Bibliothek öffnet …</p>
+        <span id="gesture">Ziehen zum Drehen · Scrollen zum Zoomen</span>
+        <div class="toolbar">
+          <button id="spin" aria-pressed="false" title="Drehteller" aria-label="Drehteller"><svg viewBox="0 0 24 24"><path d="M4 15.6C2.7 14.8 2 13.9 2 13c0-2.8 4.5-5 10-5s10 2.2 10 5-4.5 5-10 5H8m3-3-3 3 3 3M12 3v9"/></svg><span>Drehen</span></button>
+          <button id="play" hidden aria-pressed="true" title="Animation" aria-label="Animation"><svg viewBox="0 0 24 24"><path d="M6 4v16l13-8z"/></svg></button>
+          <label for="light" title="Lichtrichtung"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg><input id="light" type="range" min="-180" max="180" value="0" aria-label="Lichtrichtung"></label>
+          <button id="reset" title="Zurücksetzen" aria-label="Ansicht zurücksetzen"><svg viewBox="0 0 24 24"><path d="M3 4v7h7M3.3 10a9 9 0 1 1 1 7"/></svg></button>
+        </div>
+      </div>
+      <div class="base">
+        <div>
+          <div class="sources">
+            <a id="origin" target="_blank" rel="noopener noreferrer"></a>
+            <a id="terms" target="_blank" rel="noopener noreferrer"></a>
+          </div>
+          <p id="stats"></p>
+        </div>
+        <button id="copy" title="Modell-ID für KI oder Code kopieren"><svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M4 16V4a1 1 0 0 1 1-1h10"/></svg><span>ID kopieren</span></button>
+        <a id="file" download title="GLB herunterladen"><svg viewBox="0 0 24 24"><path d="M12 2v13m-5-5 5 5 5-5M4 16v5h16v-5"/></svg>GLB</a>
+      </div>
+    </section>
+    <aside aria-label="Alle Modelle">
+      <div class="tools">
+        <h2>Schaukasten <span id="count" aria-live="polite"></span></h2>
+        <label class="search"><svg viewBox="0 0 24 24"><circle cx="10" cy="10" r="6.8"/><path d="m15 15 6 6"/></svg><input type="search" autocomplete="off" placeholder="Modell suchen" id="find" aria-label="Modell suchen"></label>
+        <div class="filters">
+          <select id="group" aria-label="Kategorie"><option value="">Alle Kategorien</option></select>
+          <select id="style" aria-label="Einsatz"><option value="">Alle Modelle</option><option value="A">Detailauswahl</option><option value="B">Umgebung</option></select>
+          <select id="sort" aria-label="Sortieren und filtern"><option value="">Auswahl</option><option value="title">A bis Z</option><option value="bytes">Kleinste zuerst</option><option value="triangles">Wenig Dreiecke</option><option value="clips">Animiert</option><option value="scans">Fischscans</option></select>
+        </div>
+      </div>
+      <div id="scroller">
+        <div id="list"></div>
+        <div id="empty" hidden><p>Keine passenden Modelle gefunden.</p><button id="clear">Filter löschen</button></div>
+        <div id="end"></div>
+      </div>
+    </aside>
+  </main>
+  <dialog id="provenance" aria-labelledby="work">
+    <form method="dialog">
+      <p class="eyebrow">Herkunft und Lizenz</p>
+      <button autofocus aria-label="Schließen" title="Schließen"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+    </form>
+    <h2 id="work"></h2>
+    <p id="species" hidden></p>
+    <p id="maker"></p>
+    <a id="original" target="_blank" rel="noopener noreferrer"></a>
+    <a id="work-license" target="_blank" rel="noopener noreferrer"></a>
+    <p id="changes"></p>
+    <a id="archive" target="_blank" rel="noopener noreferrer" hidden>Archivnachweis ↗</a>
+    <div id="dataset" hidden>
+      <a id="collection" target="_blank" rel="noopener noreferrer"></a>
+      <a id="data-license" target="_blank" rel="noopener noreferrer"></a>
+    </div>
+    <div class="exports">
+      <a id="model-download" download>GLB herunterladen</a>
+      <a id="note-download" download>Nachweis als Text</a>
+    </div>
+    <a class="all-credits" href="../assets/CREDITS.txt" target="_blank" rel="noopener noreferrer">Nachweise aller Modelle ↗</a>
+  </dialog>
+  <script type="module" src="./models.js"></script>
+</body>
+</html>

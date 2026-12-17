@@ -1,0 +1,50 @@
+[
+  {
+    "id": "mirrors-share-rear-camera",
+    "title": "Share one rear camera across three mirrors",
+    "tags": [
+      "rear view",
+      "side mirror",
+      "cockpit",
+      "reverse",
+      "Rückspiegel",
+      "Außenspiegel",
+      "Auto",
+      "rückwärts",
+      "Framerate"
+    ],
+    "modules": [
+      "rear-view",
+      "runtime"
+    ],
+    "when": "A WebGL Stage named stage follows a car facing local +Z. Three mounting groups named left, center and right have their local +Z axes aimed at the driver.",
+    "do": "Attach one rear camera just behind the car. Place a cropped panel at each mount. Register one capture before the main draw.",
+    "code": "import {RearView} from 'saltkit-webgl/rear-view'\nconst feed = stage.own(new RearView({hz: 20, exclude: [car]}))\ncar.add(feed.camera)\nfeed.camera.position.set(0, 1.2, -2.2)\nfor (const [crop, parent] of Object.entries({left, center, right})) feed.add({parent, crop, size: crop === 'center' ? [0.26, 0.077] : [0.16, 0.081]})\nstage.use(frame => feed.capture(frame))",
+    "tradeoff": "The three crops share one optical origin. Use separate feeds for independent parallax. Attach the rear camera to the body so the view stays stable as the driver turns.",
+    "verify": "With all three in view, feed.visible is 3 and feed.count advances at most once per stage frame. Hide all three mounts and confirm that feed.count stops and the main frame continues."
+  },
+  {
+    "id": "mirrors-security-screen",
+    "title": "Keep a small security monitor within budget",
+    "tags": [
+      "security camera",
+      "CCTV",
+      "monitor",
+      "display",
+      "warmup",
+      "Überwachung",
+      "Bildschirm",
+      "Grafikspeicher",
+      "einklappen"
+    ],
+    "modules": [
+      "rear-view",
+      "runtime"
+    ],
+    "when": "The WebGL Stage named stage has a visible screen mount named lid. A 16:9 camera named cameraB sees another scene called roomB.",
+    "do": "Start with a slow 16:9 feed, compile and draw to its actual target during loading, then capture from a stage task. Turn the panel off when its lid shuts.",
+    "code": "import {RearView} from 'saltkit-webgl/rear-view'\nconst feed = stage.own(new RearView({camera: cameraB, scene: roomB, width: 256, height: 144, maxBytes: 294912, hz: 8}))\nconst monitor = feed.add({parent: lid, size: [0.32, 0.18]})\nawait feed.warmup(stage)\nstage.use(frame => feed.capture(frame))\nfunction setClosed(closed) { monitor.enable(!closed) }",
+    "tradeoff": "The byte limit covers pixel attachments. Geometry, shaders and driver overhead are separate. A wall in front of the monitor needs an explicit visibility decision.",
+    "verify": "Confirm feed.report().bytes is at most 294912. Close the lid, advance time and check that feed.count stays fixed. Reopening must produce a fresh image on the next visible draw."
+  }
+]

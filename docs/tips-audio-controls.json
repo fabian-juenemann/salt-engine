@@ -1,0 +1,44 @@
+[
+  {
+    "id": "audio-controls-target",
+    "title": "Stop issuing identical audio commands every frame",
+    "tags": [
+      "AudioParam",
+      "updates",
+      "CPU",
+      "Pegel",
+      "Bildrate",
+      "Audio optimieren",
+      "Lautstärke"
+    ],
+    "modules": [
+      "audio-controls"
+    ],
+    "when": "A scene updates a GainNode named rain at rendering speed. An AudioContext named context drives it.",
+    "do": "Track the last scheduled destination per parameter. Carry fractional time and apply a tolerance in gain units. Force a tick when shelter changes.",
+    "code": "import {AudioCadence, audioTargets} from 'saltkit-webgl/audio-controls'\nconst tick = new AudioCadence(1/24, {immediate:true, maxDelta:.3})\nconst target = audioTargets(context)\nfunction update(dt, level, crossing) {\n  if (tick.advance(dt, crossing) >= 0) target(rain.gain, level, .05, .002)\n}",
+    "tradeoff": "One writer per parameter. Changes from another scheduler would bypass the cache. Use seconds for dt and a smaller tolerance for delicate accents.",
+    "verify": "Count true results from target during a steady rain loop. Expect one write until the destination changes, including a final command for zero."
+  },
+  {
+    "id": "audio-controls-queue",
+    "title": "Schedule mechanical beats independently of rendering",
+    "tags": [
+      "clock",
+      "jitter",
+      "tick",
+      "Takt",
+      "Uhr",
+      "Audiozeit",
+      "Vorlauf"
+    ],
+    "modules": [
+      "audio-controls"
+    ],
+    "when": "A low frame rate makes a mechanical pulse uneven. The AudioContext named context is already unlocked.",
+    "do": "Generate the next attacks on the native audio clock. Return the gap between attacks from each callback.",
+    "code": "import {AudioQueue, tonePulse} from 'saltkit-webgl/audio-controls'\nconst motor = new AudioQueue(context, when => {\n  tonePulse(context.destination, 180, when, .08, .045)\n  return .25\n}).start()",
+    "tradeoff": "Already scheduled attacks outlive stop. Use a short lookahead or route to a gain for immediate muting. Dispose the queue at scene exit.",
+    "verify": "Compare attack timestamps during uneven render times. The expected spacing is .25 seconds while tasks remain within the lookahead."
+  }
+]

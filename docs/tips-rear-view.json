@@ -1,0 +1,26 @@
+[
+  {
+    "id": "rear-view-batched-aperture",
+    "title": "Feed displays in one mesh without extra display draws",
+    "tags": [
+      "Rückspiegel",
+      "Cockpit",
+      "Zusammengefasste Instrumente",
+      "batched displays",
+      "mirror crops",
+      "rear view",
+      "Rückspiegel Cockpit",
+      "Spiegelansicht",
+      "Rückfahrkamera",
+      "dashboard mirror"
+    ],
+    "modules": [
+      "rear-view"
+    ],
+    "when": "An existing consoleRoot mesh contains several instrument faces. Receiver data provides local center, normal, up, width, height and setters for setViewport and setTexture.",
+    "do": "Register one aperture per face using bindPanel. Each receives only crop or texture changes, including null to clear a hidden feed.",
+    "code": "import {RearView} from 'saltkit-webgl/rear-view'\nconst feed = new RearView({exclude:[consoleRoot], hz:12})\nconst monitor = feed.bindPanel(consoleRoot, receiver, {crop:'left', flipX:false})\nfunction beforeDraw(frame) { feed.capture(frame) }",
+    "tradeoff": "Apertures share one camera. Exclude the receiver geometry from capture. The aperture copies dimensions at registration. Dispose the feed on teardown.",
+    "verify": "Advance frames within the refresh interval and check that unchanged receivers get no setter calls. Hide a face and verify it receives null even without a new camera draw."
+  }
+]

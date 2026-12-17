@@ -1,0 +1,75 @@
+[
+  {
+    "id": "light-facade-cells",
+    "title": "Keep distant windows legible in a small atlas",
+    "tags": [
+      "building",
+      "masonry",
+      "windows",
+      "brick",
+      "distant skyline",
+      "Fassade",
+      "Mauerwerk",
+      "Fenster",
+      "Stadt",
+      "Entfernung",
+      "Fugen"
+    ],
+    "modules": [
+      "facade",
+      "face-batch",
+      "lighting"
+    ],
+    "when": "A distant building needs a readable facade and a soft horizon. A Stage and Lighting are ready.",
+    "do": "Use windowRows for a simple wall. For authored windows use facadeAtlas and facadeBatch, then finish a mesh per district. Adjust dusk by uniform.",
+    "code": "import {windowRows, skyFade} from 'saltkit-webgl/facade'\nconst dusk = {value:.3}\nconst farWall = lighting.surface(skyFade(windowRows(\n  {color:0xab7561}, {size:[3,3.4],dusk}), 95, 140))\nbuilding.material = farWall",
+    "tradeoff": "Distant window masks have no room parallax. Faded walls keep depth. Match the sky and end the fade inside the camera range.",
+    "verify": "Turn through a district boundary. Only offscreen batches should disappear. Compare lean and full mortar at grazing angles."
+  },
+  {
+    "id": "light-brick-lines",
+    "title": "Shade rough running brick on a static wall",
+    "tags": [
+      "rough brick",
+      "mortar joint",
+      "Mauerziegel",
+      "Backsteine",
+      "Ziegelfugen",
+      "brickwork",
+      "shimmer"
+    ],
+    "modules": [
+      "facade",
+      "lighting"
+    ],
+    "when": "The axis-aligned wall uses world metres. Thin joints sparkle and disappear during movement.",
+    "do": "Use brickFinish to integrate separate head and bed joints across the screen footprint. Give size in metres and both joint widths as fractions of pitch.",
+    "code": "import {brickFinish} from 'saltkit-webgl/facade'\nwall.material = lighting.surface(brickFinish(\n  {color:0x9c5037}, {size:[.25,.08], joint:[.04,.12]}))",
+    "tradeoff": "World-space projection suits stationary walls. Relief shading does not change the outline.",
+    "verify": "Walk away from the wall at a shallow angle. Fine relief should fade while the average mortar colour remains."
+  },
+  {
+    "id": "device-static-bounds",
+    "title": "Tighten repeated architecture for every camera",
+    "tags": [
+      "frustum",
+      "Sichtfeld",
+      "Instanzen",
+      "Verdeckung",
+      "draw calls",
+      "culling",
+      "Sichtbarkeit",
+      "bounding sphere",
+      "Balken"
+    ],
+    "modules": [
+      "facade",
+      "batches"
+    ],
+    "when": "A large batch of thin rigid beams reaches many views even when almost all geometry is outside them.",
+    "do": "Split dense batches into districts first. Compare the normal instance sphere to one enclosing its transformed boxes during construction.",
+    "code": "import {staticBatch} from 'saltkit-webgl/batches'\nimport {fitStaticBounds} from 'saltkit-webgl/facade'\nconst build = staticBatch(root,{cell:x=>Math.floor(x/36),threshold:240})\nfor(const x of positions) build.stamp(box,finish,x,2,0,1,1,52,0xc3b082)\nfor(const mesh of build.finish()) fitStaticBounds(mesh,{fresh:true})",
+    "tradeoff": "One setup scan per batch. Only for rigid geometry without shader displacement or shear. Recompute after changing transforms.",
+    "verify": "Compare counts over a camera path and its reflections. The transformed corners must stay covered by the new bound."
+  }
+]

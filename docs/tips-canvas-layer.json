@@ -1,0 +1,24 @@
+[
+  {
+    "id": "canvas-layer-paint",
+    "title": "Cache the stationary part of a 2D scene",
+    "tags": [
+      "canvas",
+      "background",
+      "cache",
+      "2D",
+      "Hintergrund",
+      "Zeichenaufwand",
+      "Speicher",
+      "Standbild"
+    ],
+    "modules": [
+      "canvas-layer"
+    ],
+    "when": "A Canvas 2D minimap, view or HUD redraws expensive scenery behind a moving marker.",
+    "do": "Paint the scenery once per revision in backing pixels. Bypass the cache during pans and invalidate on image load or theme changes.",
+    "code": "import {CanvasLayer} from 'saltkit-webgl/canvas-layer'\nconst base = new CanvasLayer(paintMap, {bytes:8*1024**2})\nfunction frame(ctx, revision, moving) {\n  base.draw(ctx, revision, !moving)\n  drawMarker(ctx)\n}",
+    "tradeoff": "One RGBA bitmap and a full-size copy on each cached frame. Exceeding the byte cap paints directly. A zero cap disables caching.",
+    "verify": "Count paintMap calls at rest, change revision, then verify base.invalidate(true).bytes is zero. Call base.dispose() on exit."
+  }
+]

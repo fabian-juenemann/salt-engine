@@ -1,0 +1,42 @@
+[
+  {
+    "id": "crowd-motion-adjacent",
+    "title": "Keep two walking companions abreast in a bend",
+    "tags": [
+      "walking lanes",
+      "Kurve",
+      "zwei Personen",
+      "Schrittphase",
+      "paired walk",
+      "replay seek"
+    ],
+    "modules": [
+      "crowd-motion"
+    ],
+    "when": "Two walkers with different lane radii drift apart. The route has two straights parallel to X and two half circles.",
+    "do": "Give both an identical guide radius, period, turn window and stride. Use the per-lane radius for the physical position.",
+    "code": "import {walkLane,advanceLane} from 'saltkit-webgl/crowd-motion'\nconst lanes = [.8,1.4].map(r=>walkLane({r,guide:1.1,span:4,period:76}))\nfunction sample(t) {\n  for (const lane of lanes) advanceLane(lane,t)\n}",
+    "tradeoff": "The returned height is adjusted to close an integer number of strides. Use lane.height when scaling the figure. This route has no collision solver.",
+    "verify": "Compare station and phase at several bend times, then seek backward and forward one full period. Each actor should recover the same position and phase."
+  },
+  {
+    "id": "crowd-motion-encounters",
+    "title": "Limit passing glances to nearby opposite walkers",
+    "tags": [
+      "lane sweep",
+      "Blickkontakt",
+      "viele Fußgänger",
+      "Blickrichtung",
+      "crowd CPU",
+      "passing walkers"
+    ],
+    "modules": [
+      "crowd-motion"
+    ],
+    "when": "Rows from walkLane already have distinct offsets and current positions. All-pairs encounter checks dominate a long narrow promenade.",
+    "do": "Update one LaneSweep after advancing all rows. Use passingGlance for each row and multiply its result by an art-directed angle.",
+    "code": "import {LaneSweep,passingGlance} from 'saltkit-webgl/crowd-motion'\nconst sweep = new LaneSweep()\nfunction glances(rows) {\n  sweep.update(rows)\n  for (const v of rows) v.look = .22*passingGlance(v,sweep)\n}",
+    "tradeoff": "Sorting has a fixed cost. Small groups keep their original order. Dense groups sharing X have little benefit.",
+    "verify": "Compare each glance to passingGlance(v,rows) during a turn and after a random seek. Count candidates and measure CPU time with 500 walkers."
+  }
+]

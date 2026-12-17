@@ -1,0 +1,25 @@
+[
+  {
+    "id": "meter-panel-overlay",
+    "title": "Add an opt-in F2 performance drawer",
+    "tags": [
+      "F2",
+      "performance overlay",
+      "frame time",
+      "FPS",
+      "Leistungsanzeige",
+      "Messwerte",
+      "Bildzeit"
+    ],
+    "modules": [
+      "meter-panel",
+      "meter-stage",
+      "runtime"
+    ],
+    "when": "A running application can construct a preview on an existing canvas and needs a local performance readout.",
+    "do": "Mount after the document body is ready. Bind the panel as the meter and dispose both view and panel at teardown.",
+    "code": "import {Stage} from 'saltkit-webgl/runtime'\nimport {meterStage} from 'saltkit-webgl/meter-stage'\nimport {mountMeter} from 'saltkit-webgl/meter-panel'\nconst panel = mountMeter()\nconst Preview = meterStage(Stage, {meter:panel})\nconst view = new Preview({canvas}).start()",
+    "tradeoff": "The drawer includes German UI and refreshes at 2 Hz when open. Network telemetry and session storage are off by default. Choose hotkeys:false if the project owns F2.",
+    "verify": "Press F2 twice. Check panel.active returns to false, panel.connected stays false, and panel.dispose() removes the keyboard listener and host element."
+  }
+]

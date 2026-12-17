@@ -1,0 +1,29 @@
+[
+  {
+    "id": "sound-cabin-cues",
+    "title": "Match indicator clicks and wiper sounds to the glass",
+    "tags": [
+      "Scheibenwischer",
+      "Blinker",
+      "Cockpit",
+      "Geräusche",
+      "Relais",
+      "Wischgeräusch",
+      "cabin",
+      "wiper",
+      "indicator",
+      "sound",
+      "car"
+    ],
+    "modules": [
+      "cabin-cues",
+      "windscreen",
+      "audio"
+    ],
+    "when": "A cabin has a running Mixer and a windscreen. Cues should match changes of direction without sound downloads.",
+    "do": "Update the glass first. Feed the same indicator direction and simulation time to both outputs. Stop the group on leaving the cab.",
+    "code": "import {createCabinCues, indicatorPulse} from 'saltkit-webgl/cabin-cues'\nconst cues = createCabinCues({group:'bus-cab'})\nfunction frame(time,side) {\n  lamp.value = indicatorPulse(side,time)\n  cues.update(mixer,pane,side,time)\n}",
+    "tradeoff": "Two mono buffers need 27,168 bytes only after both events fire. The mixer owns them. Fast-forward can skip edges.",
+    "verify": "Mute the mixer and check the counts stop. In rain, compare cues.report().wipes to observed changes in stroke direction."
+  }
+]

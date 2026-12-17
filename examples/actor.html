@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Figurenlabor</title>
+<style>
+:root{--ink:#20221f;--muted:#595a55;--line:#cbc9c0;--paper:#fbfaf6;--red:#c93223;--mono:Consolas,ui-monospace,monospace;color:var(--ink);background:var(--paper);font:16px/1.35 "Segoe UI",Arial,sans-serif}
+*{box-sizing:border-box}
+body{margin:0 auto;width:min(100%,1600px);min-height:100svh;display:grid;grid-template-rows:auto 1fr auto;padding:0 clamp(20px,4vw,70px)}
+header,footer,.row,.inline,button,a,.check{display:flex;align-items:center}
+header,footer,.row{justify-content:space-between}
+header{padding:22px 0 20px}
+h1,h2,p{margin:0}
+h1{font-size:clamp(23px,2.1vw,36px);line-height:1.2;font-weight:650;letter-spacing:-.05em}
+h2{font-size:21px;line-height:1.25;font-weight:650;letter-spacing:-.035em}
+.inline{gap:16px}
+a,button{font:inherit;color:inherit;text-decoration:none;justify-content:center;gap:8px;cursor:pointer}
+a{font-size:14px;font-weight:600}
+a:hover,.text:hover{color:var(--red)}
+.back{height:27px;padding-right:19px;border-right:1px solid var(--line)}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;flex:none}
+button{border:0;background:none;font-size:14px;font-weight:600;padding:0}
+button:focus-visible,input:focus-visible,canvas:focus-visible,a:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+button:disabled,fieldset:disabled{opacity:.55}
+.meta,output,.time{font:14px/1.4 var(--mono);font-variant-numeric:tabular-nums;color:var(--muted)}
+.meta{font-size:13px;letter-spacing:.04em}
+.meta b{font-weight:600;color:var(--ink)}
+#variant{padding-left:16px;border-left:1px solid var(--line);font-size:13px;font-weight:600}
+#variant svg{width:15px}
+main{display:grid;grid-template-columns:minmax(0,1fr) clamp(325px,28vw,408px);gap:clamp(25px,4.2vw,72px);align-items:center;border-block:1px solid var(--line)}
+.viewer{align-self:stretch;position:relative;overflow:hidden;isolation:isolate;min-height:545px;background:radial-gradient(ellipse at 37% 33%,#f7f5ed 5%,#e6e3db 58%,#cfccc4)}
+canvas{display:block;width:100%;height:100%;position:absolute;inset:0;touch-action:pan-y;cursor:grab}
+canvas:active{cursor:grabbing}
+canvas:focus-visible{outline-offset:-3px}
+#bones{display:none;pointer-events:none;position:absolute;inset:0;width:100%;height:100%;stroke:var(--red);stroke-width:2}
+#bones circle{fill:var(--paper);stroke-width:2.4}
+#status{position:absolute;inset:0;display:grid;place-content:center;text-align:center;padding:24px;color:var(--muted);background:#eceae2}
+#status[hidden]{display:none}
+.overlay{position:absolute;top:18px;height:39px;padding:0 12px;border:1px solid #25252035;border-radius:4px;background:#fbfaf6f2;font-size:13px}
+.overlay:hover{border-color:var(--ink)}
+.overlay[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#rig{right:18px;top:auto;bottom:18px}
+#center{right:18px;width:39px}
+#expand{right:110px;width:39px}
+#drawer{display:none;left:18px;top:auto;bottom:18px}
+#sound{right:64px;width:39px}
+#sound[aria-pressed=true] .mute,#sound[aria-pressed=false] .waves{display:none}
+#validate{left:18px;background:var(--red);color:white;border-color:#59180b45}
+#validate[aria-pressed=true]{background:var(--ink)}
+.hint[hidden]{display:none}
+.hint{position:absolute;bottom:18px;left:18px;pointer-events:none;display:flex;align-items:center;gap:7px;background:#fbfaf6ec;border-radius:3px;padding:6px 9px;font-size:13px;font-weight:500}
+fieldset{padding:0;margin:0;min-width:0;border:0}
+section{padding:clamp(12px,2.1vh,28px) 0}
+section+section{border-top:1px solid var(--line)}
+.row{gap:14px}
+.segment{display:flex;gap:4px;background:#eae8e0;padding:4px;border-radius:6px;margin-top:16px}
+.segment button{flex:1;min-height:38px;padding:0 8px;border-radius:4px}
+#motions{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+#motions button{padding-inline:3px;gap:5px}
+#motions svg{width:16px;height:16px}
+.segment button:hover{background:#ffffffa8}
+.segment button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.transport{margin-top:16px}
+#play{background:var(--red);color:white;width:40px;height:40px;border-radius:50%;flex:none}
+#play:hover{background:#a7261b}
+#play svg{stroke:none;fill:currentColor}
+#play[data-playing=true] .start,#play[data-playing=false] .pause{display:none}
+input{cursor:pointer;accent-color:var(--red)}
+input[type=range]{margin:0;width:100%;min-width:0;height:26px;appearance:none;background:linear-gradient(to right,var(--fill,var(--ink)) 0 var(--p,0%),#d3d1c9 var(--p,0%) 100%) center/100% 3px no-repeat}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;border-radius:50%;background:var(--fill,var(--ink))}
+input[type=range]::-moz-range-thumb{width:15px;height:15px;border-radius:50%;border:0;background:var(--fill,var(--ink))}
+input[type=range]:hover{--fill:var(--red)}
+#time{--fill:var(--red)}
+.time{font-size:13px;white-space:nowrap}
+#auto{padding:4px 0;font-size:13px;text-decoration:underline;text-underline-offset:3px}
+#auto[aria-pressed=true]{text-decoration:none;color:var(--muted)}
+#auto[aria-pressed=true]::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red)}
+.morph{display:grid;grid-template-columns:104px 1fr 44px;align-items:center;gap:13px;margin-top:8px;font-size:14px}
+output{text-align:right;font-size:13px}
+.check{margin-top:13px;gap:10px;font-size:14px;font-weight:500;cursor:pointer}
+.check input{margin:0;width:17px;height:17px}
+footer{padding:17px 0 20px;gap:10px;flex-wrap:wrap}
+footer a,footer .meta{font-size:12px;color:var(--muted);letter-spacing:0}
+footer a svg{width:13px;height:13px}
+footer .inline{gap:12px}
+footer .inline>a+a{padding-left:12px;border-left:1px solid var(--line)}
+#slip{grid-column:1/-1;background:var(--paper)}
+#slip[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#slip:hover{box-shadow:inset 0 0 0 1px var(--ink)}
+#slip small,#rate{font:12px/1.2 var(--mono)}
+#slip small{opacity:.82;padding:2px 6px;border:1px solid currentColor;border-radius:3px;margin-left:5px}
+#slip svg{margin-right:4px}
+#rate{min-width:96px;height:32px;padding:0 10px;border:1px solid var(--line);border-radius:4px}
+#rate:hover{border-color:var(--ink)}
+#rate[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+#phase{display:flex;align-items:center;gap:8px;position:absolute;top:18px;left:18px;
+  max-width:calc(100% - 180px);min-height:39px;padding:6px 12px;border:1px solid #fff4;
+  border-radius:4px;color:#fff;background:#14212be8;font-size:13px;font-weight:600;pointer-events:none}
+#phase::before{content:"";width:6px;height:6px;flex:none;border-radius:50%;background:#ffbb70}
+#phase[data-active=true]::before{background:#ff563b}
+#motions [data-next]{box-shadow:inset 0 0 0 2px var(--red)}
+@media(min-width:1000px){#motions [data-next]::before{content:"→";color:var(--red)}}
+[hidden]{display:none!important}
+@media(min-width:801px) and (max-height:795px){
+header{padding:12px 0}section{padding:10px 0}.viewer{min-height:470px}footer{padding:12px 0}
+.segment,.transport,.check{margin-top:10px}.morph{margin-top:5px}
+}
+@media(max-width:800px){
+body{padding:0 18px}
+header{padding:16px 0}
+main{grid-template-columns:1fr;gap:0}
+.viewer{height:clamp(300px,46svh,570px);min-height:0;margin-inline:-18px}
+h2{font-size:19px}
+section{padding:19px 0}
+.segment,.transport{margin-top:12px}
+.overlay{top:12px;font-size:12px}
+#phase{top:12px;left:12px;max-width:calc(100% - 160px);font-size:12px;padding:4px 8px;overflow-wrap:anywhere}
+#expand{right:102px}#drawer{left:12px;bottom:12px}#sound{right:57px}#validate{left:12px}#rig{right:12px;bottom:12px}#center{right:12px}
+.hint{bottom:12px;left:12px;font-size:12px}
+.morph{grid-template-columns:104px 1fr 40px}
+footer{padding-block:14px}
+}
+@media(max-width:800px) and (min-height:640px){
+html{scroll-padding-top:clamp(300px,46svh,570px)}
+.viewer{position:sticky;z-index:2;top:0;align-self:start}
+}
+@media(max-width:500px){
+header .meta{display:none}#variant{padding:0;border:0;font-size:12px}
+.inline{gap:11px}.back{padding-right:11px}
+header a{gap:4px;font-size:13px}
+h1{font-size:22px}
+.segment button{font-size:13px}
+}
+@media(max-width:370px){#phase{font-size:11px;padding:4px 6px}#phase::before{display:none}#motions svg{display:none}#variant svg{display:none}#variant{font-size:11px}h1{font-size:20px}.morph{gap:6px}.row{gap:9px}.segment button{padding:0 4px}}
+.cinema body{display:block;width:100%;height:100%;padding:0;overflow:hidden}
+.cinema header,.cinema footer,.cinema .hint,.cinema:not(.panel) fieldset{display:none}
+.cinema main{display:block;border:none}
+.cinema .viewer{position:fixed;inset:0;margin:0;min-height:0;height:100%}
+.cinema #drawer{display:flex}
+.cinema fieldset{position:fixed;left:12px;bottom:66px;max-height:calc(100dvh - 134px);padding:0 16px;width:min(380px,100% - 24px);z-index:3;overflow-y:auto;overscroll-behavior:contain;border-radius:4px;background:var(--paper);box-shadow:0 6px 24px #13171a44}
+.cinema section{padding-block:12px}
+.cinema canvas{touch-action:none}
+</style>
+</head>
+<body>
+<header>
+  <div class="inline">
+    <a class="back" href="../"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Labor</a>
+    <h1>Figurenlabor</h1>
+  </div>
+  <div class="inline">
+    <p class="meta"><b>GLB</b> · <span id="size">2,16 MB</span></p>
+    <a id="variant" href="?leicht=1"><span>Leichte Figur</span>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 8h17l-4-4m5 12H4l4 4"/></svg>
+    </a>
+  </div>
+</header>
+<main>
+  <div class="viewer">
+    <canvas tabindex="0" aria-label="3D-Figur. Zum Drehen ziehen oder Pfeiltasten drücken. Leertaste für Pause, F für Vollbild."></canvas>
+    <svg id="bones" aria-hidden="true"></svg>
+    <button id="rig" class="overlay" aria-pressed="false" disabled>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="6" cy="18" r="2.5"/><circle cx="12" cy="6" r="2.5"/><circle cx="19" cy="15" r="2.5"/><path d="M7 16 11 8m2.5 0 4 5"/></svg>Gelenke
+    </button>
+    <button id="center" class="overlay" aria-label="Ansicht zurücksetzen" title="Ansicht zurücksetzen" disabled>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 11a9 9 0 1 1 3 8M3 5v6h6"/></svg>
+    </button>
+    <button id="expand" class="overlay" aria-label="Vollbild" title="Vollbild (F)" aria-keyshortcuts="F" aria-pressed="false" disabled>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 10V4h6m4 0h6v6m0 4v6h-6m-4 0H4v-6"/></svg>
+    </button>
+    <button id="drawer" class="overlay" aria-controls="panel" aria-expanded="false">Bedienung</button>
+    <button id="sound" class="overlay" aria-label="Ton einschalten" title="Ton einschalten" aria-pressed="false" disabled>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="mute" d="m16 10 5 5m0-5-5 5"/><path class="waves" d="M16 8q4 4 0 8m2-11q7 7 0 14"/></svg>
+    </button>
+    <button id="validate" class="overlay" aria-pressed="false" hidden>Karte lochen</button>
+    <p class="hint"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 16c-4-.7-6-2-6-4s4-4 10-4 10 2 10 4-2 3.3-6 4m-2-3-3 3 3 3"/></svg>Ziehen zum Drehen</p>
+    <p id="phase" role="status" hidden></p>
+    <p id="status" role="status">Figur wird geladen …</p>
+  </div>
+  <fieldset id="panel" disabled aria-label="Figur steuern">
+    <section>
+      <div class="row"><h2>Bewegung</h2><button id="rate" type="button" aria-pressed="false" title="Tempo wechseln">Tempo 1×</button></div>
+      <div id="motions" class="segment" role="group" aria-label="Animation wählen">
+        <button data-clip="Idle" aria-pressed="true">Ruhe</button>
+        <button data-clip="Wave" aria-pressed="false">Grüßen</button>
+        <button data-clip="Talk" title="Sprechbewegung ohne Ton" aria-pressed="false">Sprechen</button>
+        <button data-clip="Think" aria-pressed="false">Überlegen</button>
+        <button data-clip="Shrug" title="Mit den Schultern zucken" aria-pressed="false">Achselzucken</button>
+        <button data-clip="Walk" aria-pressed="false">Gehen</button>
+        <button data-clip="Run" aria-pressed="false">Laufen</button>
+        <button data-clip="Jump" aria-pressed="false">Springen</button>
+        <button data-clip="Ticket" title="Karte vorzeigen und per Tipp oder Eingabetaste lochen" aria-pressed="false"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M2 5h20v5a2 2 0 0 0 0 4v5H2v-5a2 2 0 0 0 0-4zm14 1v2m0 3v2m0 3v2"/></svg>Fahrkarte</button>
+        <button data-clip="Fall" id="slip" aria-pressed="false" aria-keyshortcuts="R" title="Auf nassem Stein ausrutschen und wieder aufstehen (R)">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="7" cy="5" r="2"/><path d="m3 13 3-4 5 1 4-3m-7 3 4 5 4-2 4 4m-8-2-2 4H5m7 2h10"/></svg>
+          <span>Ausrutschen</span><small>Ragdoll</small>
+        </button>
+      </div>
+      <div class="row transport">
+        <button id="play" data-playing="true" aria-label="Pausieren">
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path class="pause" d="M5 4h5v16H5zm9 0h5v16h-5z"/><path class="start" d="M6 3l15 9-15 9z"/></svg>
+        </button>
+        <input type="range" min="0" max="11.67" step=".001" value="0" id="time" aria-label="Zeitpunkt in Sekunden">
+        <span class="time">0,00 / 11,67 s</span>
+      </div>
+    </section>
+    <section>
+      <div class="row"><h2>Gesicht</h2><button class="text" id="auto" aria-pressed="true">Automatik</button></div>
+      <label class="morph">Lächeln<input type="range" min="0" max="100" value="0" data-morph="Smile"><output>0 %</output></label>
+      <label class="morph">Augen zu<input type="range" min="0" max="100" value="0" data-morph="Blink"><output>0 %</output></label>
+      <label class="morph">Brauen heben<input type="range" min="0" max="100" value="0" data-morph="BrowRaise"><output>0 %</output></label>
+      <label class="morph">Mund öffnen<input type="range" min="0" max="100" value="0" data-morph="JawOpen"><output>0 %</output></label>
+      <label class="check"><input type="checkbox" id="skin" checked><span>Weiches Hautlicht</span></label>
+      <label class="check"><input type="checkbox" id="hair" checked><span>Haare, Brauen und Bart</span></label>
+    </section>
+    <section>
+      <h2>Kamera</h2>
+      <div class="segment" role="group" aria-label="Bildausschnitt wählen">
+        <button id="portrait" aria-pressed="true">Porträt</button>
+        <button id="medium" aria-pressed="false">Oberkörper</button>
+        <button id="whole" aria-pressed="false">Ganzkörper</button>
+      </div>
+      <label class="check"><input type="checkbox" id="follow" checked>Blick folgt der Kamera</label>
+    </section>
+  </fieldset>
+</main>
+<footer>
+  <p class="meta" id="metrics">80 Gelenke · 14 Gesichtsformen · 17.559 Körperdreiecke</p>
+  <div class="inline">
+  <a id="credits" href="https://github.com/microsoft/Microsoft-Rocketbox" target="_blank" rel="noopener noreferrer"><span>Microsoft Rocketbox · MIT</span>
+    <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></svg>
+  </a>
+  <a href="../NOTICE.txt" target="_blank" rel="noopener noreferrer">Lizenzen</a>
+  </div>
+</footer>
+<script type="module" src="./actor.js"></script>
+</body>
+</html>

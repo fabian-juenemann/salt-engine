@@ -1,0 +1,43 @@
+[
+  {
+    "id": "vehicle-camera-chase",
+    "title": "Follow the rendered vehicle over uneven ground",
+    "tags": [
+      "chase",
+      "camera",
+      "damping",
+      "Verfolger",
+      "Kamera",
+      "Höhenprofil"
+    ],
+    "modules": [
+      "vehicle-camera",
+      "vehicle"
+    ],
+    "when": "A chase view jitters with simulation ticks, sticks below a crest or slides through the world after a reset.",
+    "do": "Feed VehicleCamera the interpolated Vehicle pose and the same ground used by the wheels. Set nextCut when teleporting. Use the boolean return to reset temporal passes.",
+    "code": "import { PerspectiveCamera } from 'three'\nimport { Vehicle } from 'saltkit-webgl/vehicle'\nimport { VehicleCamera } from 'saltkit-webgl/vehicle-camera'\nconst car = new Vehicle(), pose = {}\nconst rig = new VehicleCamera(new PerspectiveCamera(), { ground: car.ground, cg: car.cg })\nexport function follow(dt) { return rig.update(car.sample(pose), dt) }",
+    "tradeoff": "Call after advancing the vehicle. Ground pulls the eye and target up or down. An arbitrary building between the camera and vehicle needs its own visibility test.",
+    "verify": "Compare a crest, a stopped car and a teleport at multiple frame rates. Ensure a cut snaps in one frame and a steady view does not regenerate the projection."
+  },
+  {
+    "id": "vehicle-camera-mounts",
+    "title": "Switch views without a second camera",
+    "tags": [
+      "cockpit",
+      "bumper",
+      "camera cut",
+      "Innenraum",
+      "Motorhaube",
+      "Kamerawechsel"
+    ],
+    "modules": [
+      "vehicle-camera"
+    ],
+    "when": "A vehicle has a cockpit anchor and an exterior model. Camera switches should avoid animating through the roof.",
+    "do": "Supply world-up model nodes, then switch mode or call cycle. The rig reads current world transforms. Use setCockpit to hide the exterior head or body when needed.",
+    "code": "import { VehicleCamera } from 'saltkit-webgl/vehicle-camera'\nexport function driver(camera, root, cockpit, helmet) {\n  const model = { root, cockpit, setCockpit(inside) { helmet.visible = !inside } }\n  return new VehicleCamera(camera, { model, view: 'cockpit', reducedMotion: true })\n}",
+    "tradeoff": "The anchor uses camera local -Z as gaze. The nose uses vehicle local +Z. Apply the vehicle pose to the model before updating the camera.",
+    "verify": "Cycle twice with a rotated parent. Confirm the helmet returns, the near plane clears the dash, and each actual mode change reports one cut."
+  }
+]

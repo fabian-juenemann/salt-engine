@@ -1,0 +1,22 @@
+[
+  {
+    "id": "performance-merge-templates",
+    "title": "Merge mixed templates without blurring hard normals",
+    "tags": [
+      "statische Geometrie",
+      "Harte Kanten",
+      "Geländer",
+      "draw calls",
+      "template welding",
+      "GeometryTransfer"
+    ],
+    "modules": [
+      "geometry-batch"
+    ],
+    "when": "Many rigid parts share a material but differ in shape. A handrail uses several box and cylinder templates.",
+    "do": "Append unit-height Y templates to GeometryBatch. Use a material with vertexColors. Keep independent batches for moving or widely separated sections.",
+    "code": "import {GeometryBatch} from 'saltkit-webgl/geometry-batch'\nconst rail = new GeometryBatch({uv:'xz'})\nrail.add(unitBox,0x985938,1,1,0,0.2,2,0.2)\nrail.link(unitPipe,0xebd697,[1,2,0],[4,2,0],0.07)\nconst geometry = rail.geometry()",
+    "tradeoff": "Merging duplicates transformed vertices. Instancing can use less storage for identical parts. Apply indexTemplate only before recreating UVs on nonindexed data.",
+    "verify": "Compare draw calls, sharp edge normals, texture scale and culling from both ends of a long railing. Dispose the generated geometry."
+  }
+]

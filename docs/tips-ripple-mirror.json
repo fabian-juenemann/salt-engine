@@ -1,0 +1,24 @@
+[
+  {
+    "id": "mirrors-static-pool",
+    "title": "Reuse a clipped water reflection while a gallery stands still",
+    "tags": [
+      "planar water",
+      "reflection cost",
+      "oblique clip",
+      "Wasserspiegelung",
+      "Spiegelung flackert",
+      "Reflexion sparen"
+    ],
+    "modules": [
+      "ripple-mirror",
+      "capture-cache",
+      "planar"
+    ],
+    "when": "A pool reflects a static room but the surface ripples should keep moving.",
+    "do": "Pass false for animated. Invalidate once after an object edit or graphics restore. Camera motion bypasses the static cache.",
+    "code": "import {RippleMirror} from 'saltkit-webgl/ripple-mirror'\n\nconst pond = stage.own(new RippleMirror({extent: 12, edge: 320}))\nstage.scene.add(pond.mesh)\nstage.use(({renderer, scene, camera, time}) => {\n  pond.update(renderer, scene, camera, time, false)\n})",
+    "tradeoff": "Moving objects need dynamic captures. A changed camera can require a second scene render every frame.",
+    "verify": "Watch pond.clock.epoch while standing still, editing and orbiting. Place a marker below the water and verify it is absent from the reflection."
+  }
+]

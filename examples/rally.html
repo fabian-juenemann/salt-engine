@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#141811">
+  <title>Küstenwald · Salt</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./rally.css">
+</head>
+<body>
+  <canvas id="view" aria-label="Rallyefahrt. Mit W Gas geben, mit A und D lenken und mit S bremsen." tabindex="0"></canvas>
+  <div id="shade"></div>
+  <div id="touch"></div>
+  <header>
+    <a class="circle" href="../#szenen" aria-label="Zum Labor" title="Szenen"><svg viewBox="0 0 24 24"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></a>
+    <section class="brand"><div class="over">Wertungsprüfung 01</div><h1 id="name">Küstenwald</h1></section>
+    <nav>
+      <button id="auto" title="Geführte Fahrt · G" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M5 19l3-14m11 14L16 5M12 5v3m0 4v2m0 3v2"/></svg><span>Geführt</span></button>
+      <button id="camera" title="Kamera · C"><svg viewBox="0 0 24 24"><path d="M3 7h5l2-3h4l2 3h5v12H3Z"/><circle cx="12" cy="12.5" r="3.5"/></svg><span>Verfolger</span></button>
+      <button id="weather" title="Wetter wechseln · B"><svg viewBox="0 0 24 24"><path d="M7 16a4 4 0 010-8 5 5 0 019.8 1 3.5 3.5 0 01.2 7H7zm1 3-1 2m6-2-1 2m6-2-1 2"/></svg><span>Trocken</span></button>
+      <button id="audio" aria-pressed="false" title="Klang · M"><svg viewBox="0 0 24 24"><path d="M4 10h4l5-4v12l-5-4H4ZM16 9q3 3 0 6m3-9q5 6 0 12"/></svg><span>Ton aus</span></button>
+      <button id="again" class="circle" title="Zurück auf die Strecke · R" aria-label="Fahrzeug bergen"><svg viewBox="0 0 24 24"><path d="M5 6v6h6M5 12a7 7 0 117 7"/></svg></button>
+      <button id="pause" class="circle" title="Pause · P" aria-label="Pause"><svg viewBox="0 0 24 24"><path id="pauseIcon" d="M9 6v12m6-12v12"/></svg></button>
+    </nav>
+  </header>
+  <div id="nav" class="race">
+    <svg id="map" viewBox="0 0 84 190" aria-label="Streckenkarte">
+      <path id="routeEdge"/><path id="route"/><path id="driven"/>
+      <circle id="locator" cx="42" cy="180" r="4.3"/>
+    </svg>
+    <div><small id="gate">Tor 01 / 18</small><strong id="left">1,97 km</strong></div>
+  </div>
+  <div id="road" class="race"><div class="over" id="surface">Schotter</div><b id="timer">0:00.00</b></div>
+  <div id="notice" role="status" hidden></div>
+  <div id="dash" class="race">
+    <div id="gear">1</div><b id="speed">0</b><div class="over">km/h</div>
+    <div class="limit"><i id="rpm"></i></div>
+  </div>
+  <div id="guide">
+    <p id="subtitle">Schotter / Erde / Asphalt</p>
+    <div><kbd>W</kbd> Gas <kbd>S</kbd> Bremse <kbd>A</kbd><kbd>D</kbd> Lenken <kbd>Q</kbd> Rückwärts <kbd>Leertaste</kbd> Handbremse</div>
+    <small>Losfahren oder die geführte Fahrt wählen</small>
+  </div>
+  <aside id="finish" hidden>
+    <p class="over">Im Ziel</p><h2 id="result"></h2>
+    <button id="restart">Noch eine Fahrt</button>
+  </aside>
+  <div id="loading" role="status"><div><p class="over">Salt · Rallye</p><strong id="status">Die Strecke wird aufgebaut</strong><progress></progress></div></div>
+  <script type="module" src="./rally.js"></script>
+</body></html>

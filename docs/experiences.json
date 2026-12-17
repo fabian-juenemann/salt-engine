@@ -1,0 +1,258 @@
+[
+  {
+    "id": "shoal",
+    "title": "Fish School",
+    "entry": "shoal",
+    "summary": "Ring, ribbon, vortex and flee impulse with bioluminescent plankton, wake trails, three lighting phases, slow motion, audio, four cameras, low-power mode and 2D fallback.",
+    "modules": ["school-effects", "submerged-surface", "swim-school", "flock", "underwater"],
+    "tags": ["fish", "school", "schooling", "scatter", "touch", "hand", "predator", "splash", "reactive", "bioluminescence", "shadows", "underwater"],
+    "example": "swim-photo-school"
+  },
+  {
+    "id": "cosmos",
+    "title": "Homeward",
+    "entry": "cosmos",
+    "summary": "Chapter jumps, playback speed, timeline, free look and continuous zoom from the Milky Way past the Sun, Berlin and gateway down to an ant, with synchronized score.",
+    "modules": ["travel-camera", "scale-track", "ant", "ant-worker", "globe", "static-surface", "scene-stream", "prime-shadows", "device-transfer"],
+    "tags": ["galaxy", "zoom", "ant", "gate", "cinematic", "journey", "story", "narrative", "space", "universe", "solar", "system", "macro", "planet"],
+    "example": "space-log-approach"
+  },
+  {
+    "id": "foley",
+    "title": "Listening Room",
+    "entry": "foley",
+    "summary": "Concert with room switching, gong, A/B listening comparison, distance, elevation and rotation, plus a separate track editor with search, loops, pan, levels, preview, undo, JSON and WAV.",
+    "modules": ["space-audio", "score-editor", "audio-scope", "score", "sound-library"],
+    "tags": ["concert", "music", "reverb", "compare", "rooms", "impulse", "waveforms", "drums", "orchestra", "editor", "spatial", "audio"],
+    "example": "space-audio-room"
+  },
+  {
+    "id": "world",
+    "title": "Clock of Tides",
+    "entry": "world",
+    "summary": "Custom hierarchies, GLB clips, surfaces, sky, water, lighting, free camera, time tracks, interactive tap targets, end actions and moving spatial audio.",
+    "modules": ["scene-graph", "key-channels", "asset-recipe", "scene-audio", "ripple-mirror", "scene-backdrop", "kit-runtime", "score"],
+    "tags": ["compose", "world", "author", "click", "objects", "tap", "interaction", "trigger", "sounds", "script", "story", "game", "create"],
+    "kit": true,
+    "example": "kits-runtime"
+  },
+  {
+    "id": "flight",
+    "title": "North Flight",
+    "entry": "flight",
+    "summary": "Takeoff, flight route, approach, landing, trim, flaps, assist, autopilot handoff, three cameras, wind, clouds, lighting, paint finish and aircraft audio.",
+    "modules": ["aircraft", "flight-pilot", "aircraft-model", "flight-instruments", "flight-camera", "flight-controls", "cloud-layer", "open-water", "relief-grid", "travel-lens", "vehicle-sound", "kit-runtime", "cabin-light", "photographic", "exposure"],
+    "tags": ["aircraft", "cockpit", "flying", "plane", "landing", "simulator", "controls", "assist", "pilot", "automatic", "clouds", "shore", "banking", "turbulence", "instruments", "hdr", "contrast"],
+    "kit": true,
+    "example": "aircraft-landing"
+  },
+  {
+    "id": "rally",
+    "title": "Rally · Coastal Forest",
+    "entry": "rally",
+    "summary": "Guided or manual driving, gate splits, recovery, surface transitions, weather, braking, drivetrain, ruts, breakaway fences, dents, mirrors, four cameras and contact audio.",
+    "modules": ["vehicle", "breakaway", "strip-mask", "strip-geometry", "strip-ground", "wake-pool", "terrain-scars", "rear-view", "vehicle-contacts", "drive-interior", "cabin-light"],
+    "tags": ["offroad", "rally", "driving", "wheel", "gravel", "dust", "collisions", "tire", "marks", "crash", "destructible", "splinters", "braking", "breakaway", "mirror"],
+    "kit": true,
+    "example": "vehicle-contacts-break"
+  },
+  {
+    "id": "formula",
+    "title": "Formula · Costa Lume",
+    "entry": "formula",
+    "summary": "Guided lap or time trial, sectors, valid best lap and ghost, racing line, steering assist, three cameras, track profile, paint finish, harbor and engine audio.",
+    "modules": ["ghost-lap", "road-loop", "moving-fleet", "strip-geometry", "sprite-grove", "road-surface", "driver-input", "vehicle", "vehicle-sound", "cabin-light"],
+    "tags": ["single-seater", "racing", "lap", "telemetry", "time-trial", "rival", "ghost", "record", "overtaking", "racing-line", "circuit"],
+    "kit": true,
+    "example": "road-contact"
+  },
+  {
+    "id": "pool",
+    "title": "Tidal Bath",
+    "entry": "pool",
+    "summary": "Walking, swimming, diving, ladders, guided ride with handoff, waves, bubbles, underwater lamp, night light, submerged audio, HDR and photo mode.",
+    "modules": ["submerged-surface", "swim", "dive-effects", "waterline", "photo", "ladder", "water", "underwater"],
+    "tags": ["dive", "diving", "swimming", "underwater", "caustics", "refraction", "breathe", "water", "volumetric", "bath", "pool"],
+    "example": "weather-swim-crossing"
+  },
+  {
+    "id": "actor",
+    "title": "Figure Lab",
+    "entry": "actor",
+    "summary": "Two rigs, walk, sprint, jump, gestures, ragdoll fall and stand-up, ticket punch, facial expressions, gaze, clothing, skin, hair, joints, playback speed, timeline and audio.",
+    "modules": ["rig-tools", "gait", "ragdoll", "morph", "models", "bound-fibres"],
+    "tags": ["human", "walk", "jog", "run", "gait", "fall", "recover", "rise", "ragdoll", "animation", "character", "skeleton", "slip", "motion", "capture"],
+    "example": "ragdoll-rise"
+  },
+  {
+    "id": "craft",
+    "title": "Design Bench",
+    "entry": "craft",
+    "summary": "Select parts, explode assembly, paint and engrave, edit object/part/surface JSON with undo/redo, export GLB and tune a procedural radio.",
+    "modules": ["recipe-preview", "asset-recipe", "surface-recipe", "asset-export"],
+    "tags": ["design", "object", "create", "props", "glb", "export", "custom", "asset", "parametric", "material", "editing", "radio"],
+    "example": "assets-roundtrip"
+  },
+  {
+    "id": "quay",
+    "title": "Quay 17",
+    "entry": "quay",
+    "summary": "Walk, run, jump, pick a car, enter, ride along, accelerate and change lanes with traffic lights, rain, evening lighting, mirrors, wipers, traffic audio and saved progress.",
+    "modules": ["traffic-comfort", "walk", "windscreen", "vehicle-coat", "crowd-pose", "crowd-motion", "street-trees", "sheltered-rain", "game", "interiors", "gait", "traffic", "drive-interior", "cabin-light"],
+    "tags": ["city", "traffic", "cars", "pedestrians", "npc", "wet", "road", "park", "windshield", "wipers", "drive", "cockpit", "rain", "street"],
+    "example": "game-smooth-braking"
+  },
+  {
+    "id": "portal",
+    "title": "Wind Shift",
+    "entry": "portal",
+    "summary": "Walk or follow guided navigation between two separate rooms, pick up and place a sphere, spin a wind wheel, with live portal rendering and spatial audio across the doorway.",
+    "modules": ["portal", "aperture", "sector-culling", "geometry-batch", "model-prep", "lamp-batch", "interaction", "navigation", "soundscape"],
+    "tags": ["rooms", "carry", "doors", "doorway", "reflections", "transition", "portal", "window", "view", "hand", "object", "courtyard", "spatial-audio"],
+    "example": "space-portal-crossing"
+  },
+  {
+    "id": "studio",
+    "title": "Light Studio",
+    "entry": "lab",
+    "summary": "Solar arc, soft shadows, area lighting, global illumination, reflections, prism, rain, wetness, underwater view, orbit, water impulse and musical orrery.",
+    "modules": ["studio-light", "capture-cache", "probes", "lighting", "reflections", "glass", "wet", "sun", "weather"],
+    "tags": ["sun", "time-of-day", "dynamic", "lights", "sky", "illumination", "soft-shadows", "prism", "reflections", "mirror", "sundial", "light-probes", "mood"],
+    "example": "light-probe-track"
+  },
+  {
+    "id": "wall",
+    "title": "Fracture Test",
+    "entry": "lab",
+    "summary": "Release or overload supports, toggle lunar gravity, slow motion, scrub forward and backward, resume live physics, rebuild wall, with impact audio and haptics.",
+    "modules": ["structure", "impact-cues", "replay", "gravity", "impacts", "physics"],
+    "tags": ["demolition", "wall", "collapse", "destruction", "breakable", "fracture", "shatter", "debris", "rubble", "reverse", "slow-motion", "physics"],
+    "example": "game-overload"
+  },
+  {
+    "id": "nature",
+    "title": "Shore Meadow",
+    "entry": "nature",
+    "summary": "Follow a bird or fireflies, attract pollinators, startle hares, wet leaves, leave foot and tire tracks, water plants, smooth soil, cycle weather, animal audio and quality tiers.",
+    "modules": ["pollinators", "birds", "hares", "vegetation-shadows", "source-focus", "trails", "weather", "vegetation"],
+    "tags": ["ecosystem", "bee", "rabbit", "hare", "wildlife", "butterflies", "wind", "grass", "garden", "flowers", "trails", "animal", "birds", "pollen", "nature"],
+    "example": "life-living-flowers"
+  },
+  {
+    "id": "fx",
+    "title": "Firebird",
+    "entry": "fx",
+    "summary": "Steer a glowing firebird, freeze effects while orbiting freely, slow motion, fire, smoke, dust, volumetric fog, scattering, light shafts, sparks, stained glass, focus rack, motion blur and audio.",
+    "modules": ["plume-effects", "particles", "atmosphere", "lens", "local-lights"],
+    "tags": ["smoke", "sparks", "fire", "firebird", "dust", "particles", "effects", "vfx", "glowing", "trails", "haze", "fog", "light-rays", "godrays", "explosion"],
+    "example": "light-shafts"
+  },
+  {
+    "id": "portrait",
+    "title": "Portrait",
+    "entry": "portrait",
+    "summary": "Facial expressions, direct gaze tracking, two hairstyles, wind gusts, passing train reflection, lighting presets, skin shading, close-up and orbit with station audio.",
+    "modules": ["locks", "hair-motion", "skin-pins", "face-motion", "skin-detail", "bokeh-plate", "dermis", "morph", "fibres", "sculpt"],
+    "tags": ["hair", "eyes", "iris", "wind", "gaze", "look-at-camera", "expression", "skin", "realistic", "portrait", "follow", "face", "strands"],
+    "example": "life-local-expression"
+  },
+  {
+    "id": "winter",
+    "title": "North Slope",
+    "entry": "winter",
+    "summary": "Deformable snow cover over ice with footprints, wind and snowdrifts; switch between snowfall, blizzard and thundersnow with lightning and thunder (?calm=1 for reduced flashes).",
+    "modules": ["storm-front", "tempest", "storm-sky", "storm-wind", "blizzard", "sky-bolt", "snow-cover", "snow-bed", "snow-walk", "snow-brush", "snow-drift", "ice-shade", "spindrift", "storm-audio", "ice-crack", "model-stand", "snow-clock", "storm-light", "halo-volume"],
+    "tags": ["deep-snow", "winter", "blizzard", "thunder", "lightning", "snowdrift", "snowstorm", "tracks", "footprints", "ice", "frost", "weather"],
+    "example": "weather-deep-tracks"
+  },
+  {
+    "id": "gale",
+    "title": "Ahead of the Front",
+    "entry": "gale",
+    "summary": "Open-sea waterspout with steerable wind axis, thunderstorm, tugboat, sea spray and triggerable rogue wave, three camera angles and spatial storm audio.",
+    "modules": ["sea-front", "storm-sea", "sea-motion", "sea-trail", "bow-spray", "vortex", "funnel", "supercell", "vortex-debris", "foam-crown", "swell", "vortex-audio", "storm-sky", "storm-front", "storm-audio", "storm-light", "sky-bolt", "rain"],
+    "tags": ["waterspout", "tornado", "vortex", "boat", "rough-sea", "ocean", "ship", "waves", "hull-wake", "spray", "supercell", "storm"],
+    "example": "sea-rotate-surge"
+  },
+  {
+    "id": "runoff",
+    "title": "Rain House",
+    "entry": "runoff",
+    "summary": "Rain band, cloudburst, drying cycle, pour 28 liters, release leaf droplets, open and close a weir with four camera views, flow rate, water balance and rain audio.",
+    "modules": ["runoff-film", "surface-contacts", "rain-chain", "runoff-layer", "runoff", "runoff-wakes", "fronts"],
+    "tags": ["rain", "drops", "puddles", "flow", "erosion", "runoff", "ground", "drainage", "roof", "leaves", "gutter", "simulation", "hydrology"],
+    "example": "weather-gutter"
+  },
+  {
+    "id": "cine",
+    "title": "Hoverpoint",
+    "entry": "cine",
+    "summary": "Branching interactive short film with Director camera tracks, captions, choice gates, time-lapse or bullet-time slow motion, free-camera handoff, split-screen dual view, tap-to-focus, seek and local clip recording.",
+    "modules": ["director", "key-channels", "lens-views", "time", "clip", "impact-cues", "views"],
+    "tags": ["branching", "cinematic", "story", "narrative", "captions", "subtitles", "gates", "director", "short-film", "cutscene", "split-screen", "depth-of-field", "bokeh", "rack-focus", "time-lapse", "bullet-time", "seek"],
+    "example": "life-branching-dialogue"
+  },
+  {
+    "id": "library",
+    "title": "Material Studio",
+    "entry": "library",
+    "summary": "Filter PBR materials, adjust resolution and tiling, inspect relief and ARM channels, wipe-compare maps, sweep raking light, trigger sound/haptics and trim cache.",
+    "modules": ["material-library", "material-preview", "material-set", "asset-search", "haptics"],
+    "tags": ["materials", "pbr", "texture", "streaming", "stable-slot", "swap", "preview", "channels", "arm", "cache"],
+    "example": "assets-stable-slot"
+  },
+  {
+    "id": "scan",
+    "title": "3D Scan",
+    "entry": "scan",
+    "summary": "Four camera views, zoom, directional light steering, shadow and rim controls, light sweep, relief shading, point-to-point scan line and texture freeze with audio.",
+    "modules": ["scan-geometry", "photometry", "relief", "skin"],
+    "tags": ["photogrammetry", "scan", "lighting", "photoreal", "bust", "sculpture", "raking-light"],
+    "example": "assets-scan-light"
+  },
+  {
+    "id": "plate",
+    "title": "Engraved Lens",
+    "entry": "lab",
+    "summary": "Engraved camera lens comparing two micro-detail texture pipelines, tap-to-inspect macro spot, aperture blades, focus ring, rotation and mechanical click audio.",
+    "modules": ["detail", "packed-surface"],
+    "tags": ["4k", "textures", "engraving", "brushed-metal", "material", "lens", "focus", "markings", "sdf", "decal", "text", "stencil", "low-memory"],
+    "example": "assets-micrograin"
+  },
+  {
+    "id": "models",
+    "title": "Model Showcase",
+    "entry": "models",
+    "summary": "Search local GLBs, filter by use case, sort by size and triangle count, inspect licenses and IDs, turntable preview, lighting, animation clips, swim motion and snapshot.",
+    "modules": ["asset-preview", "model-catalog", "asset-search", "model-prep", "swim-motion"],
+    "tags": ["gallery", "3d", "models", "sort", "animations", "preview", "library", "carousel", "catalog", "glb", "ktx2", "meshopt"],
+    "example": "life-swimmer-pose"
+  },
+  {
+    "id": "sound",
+    "title": "Sound Weave",
+    "entry": "sound",
+    "summary": "Pluck physical strings, shape timbre, record eight notes, adjust tempo, move microphone, headphone room acoustics, acoustic baffle, open hall and live audio scope.",
+    "modules": ["string-voice", "spatial-instrument", "audio-scope", "room", "rhythm", "cloth", "score-editor"],
+    "tags": ["interactive", "music", "pluck", "strings", "melody", "loop", "notes", "instrument", "harp", "spatial", "audio", "rhythm", "sequencer"],
+    "example": "sound-strings"
+  },
+  {
+    "id": "fallback",
+    "title": "Rotor Test Bench",
+    "entry": "fallback",
+    "summary": "Explode, rotate and zoom a CPU-rendered 3D rotor without WebGL; control RPM, airflow, raking light, audio, haptics, low-power tier and idle rendering.",
+    "modules": ["canvas-studio", "fallback", "input", "canvas-backdrop", "haptics"],
+    "tags": ["cpu", "software", "rendering", "webgl-fallback", "canvas", "rotor", "machine", "exploded-view"],
+    "example": "device-studio-cache"
+  },
+  {
+    "id": "orbit",
+    "title": "Space Probe",
+    "entry": "orbit",
+    "summary": "Six scale stops from full planet down to a bolt, camera fly-through, free orbit, atmosphere, clouds, night lights and orbital motion.",
+    "modules": ["scale-track", "origin", "travel-camera", "globe", "static-surface", "cosmos"],
+    "tags": ["planet", "screw", "deep-zoom", "spacecraft", "satellite", "scales", "macro", "camera", "orbit", "floating-origin"],
+    "example": "space-floating-origin"
+  }
+]

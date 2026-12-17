@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "kit": "rally",
+  "name": "Küstenwald",
+  "world": {
+    "seed": 5978,
+    "width": 8.6,
+    "trees": 3400,
+    "wetness": 0.12,
+    "sea": "#1b6675",
+    "grass": "#7e934b",
+    "markers": "#f6d67a",
+    "materials": {
+      "asphalt": "clean_asphalt",
+      "gravel": "rocky_trail",
+      "dirt": "rocky_trail_02",
+      "grass": "leafy_grass",
+      "rock": "mossy_rock",
+      "bark": "pine_bark"
+    },
+    "path": [
+      [
+        0,
+        10,
+        14,
+        "gravel"
+      ],
+      [
+        0,
+        108,
+        16,
+        "gravel"
+      ],
+      [
+        33,
+        207,
+        23,
+        "dirt"
+      ],
+      [
+        40,
+        313,
+        27,
+        "dirt"
+      ],
+      [
+        -9,
+        423,
+        25,
+        "gravel"
+      ],
+      [
+        -56,
+        542,
+        19,
+        "asphalt"
+      ],
+      [
+        -26,
+        645,
+        17,
+        "asphalt"
+      ],
+      [
+        27,
+        760,
+        19,
+        "asphalt"
+      ],
+      [
+        29,
+        873,
+        28,
+        "gravel"
+      ],
+      [
+        -31,
+        983,
+        35,
+        "gravel"
+      ],
+      [
+        -52,
+        1089,
+        34,
+        "dirt"
+      ],
+      [
+        -7,
+        1192,
+        27,
+        "dirt"
+      ],
+      [
+        43,
+        1315,
+        20,
+        "gravel"
+      ],
+      [
+        10,
+        1427,
+        15,
+        "gravel"
+      ],
+      [
+        -38,
+        1542,
+        13,
+        "asphalt"
+      ],
+      [
+        -25,
+        1655,
+        16,
+        "gravel"
+      ],
+      [
+        18,
+        1780,
+        23,
+        "gravel"
+      ],
+      [
+        18,
+        1880,
+        26,
+        "gravel"
+      ]
+    ]
+  },
+  "environment": {
+    "hour": 16.55,
+    "rain": 0,
+    "wind": 0.46,
+    "cloud": 0.39,
+    "sky": "#5484af"
+  },
+  "vehicle": {
+    "paint": "#ac412b",
+    "drive": "awd",
+    "torque": 336,
+    "mass": 1560,
+    "grip": 1.04,
+    "abs": true,
+    "traction": true
+  },
+  "controls": {
+    "camera": "chase",
+    "assist": false
+  },
+  "sounds": {
+    "fence": "sound/wood-crack-04",
+    "metal": "sound/metal-sheet-01",
+    "signal": "sound/switch-toggle-02"
+  },
+  "barriers": [
+    {
+      "z": 66,
+      "side": -1,
+      "gap": 2.16
+    },
+    {
+      "z": 192,
+      "side": 1,
+      "gap": 1.84
+    },
+    {
+      "z": 405,
+      "side": -1,
+      "gap": 2.36
+    },
+    {
+      "z": 792,
+      "side": 1,
+      "gap": 1.94
+    },
+    {
+      "z": 1220,
+      "side": -1,
+      "gap": 2.3
+    },
+    {
+      "z": 1752,
+      "side": 1,
+      "gap": 2.3
+    }
+  ]
+}

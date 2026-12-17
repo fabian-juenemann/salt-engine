@@ -1,0 +1,23 @@
+[
+  {
+    "id": "terrain-grid-grounding",
+    "title": "Keep roots on a coarsened hillside",
+    "tags": [
+      "floating plants",
+      "nonuniform terrain",
+      "LOD",
+      "schwebende Bäume",
+      "Geländeraster",
+      "Bodenhöhe",
+      "Schatten"
+    ],
+    "modules": [
+      "terrain-grid"
+    ],
+    "when": "Distant terrain needs fewer triangles while objects still need exact ground contact.",
+    "do": "Give the middle band more segments. Query the actual two triangles via terrainSample. Use gridBilerp only for scalar textures. Add a shade attribute when baking contact shade.",
+    "code": "import {terrainAxis,terrainGrid,terrainSample} from 'saltkit-webgl/terrain-grid'\nconst axis = terrainAxis([-28,-3,3,28],[9,36,9])\nconst mesh = terrainGrid(axis,axis,(x,z) => .1*x-.03*z)\nconst ground = terrainSample(axis,axis,mesh,{shade:'rootLight'})\nground.shade(1,ground(1,0),0,.8)",
+    "tradeoff": "Keep axes ordered. Read rootLight in the material. Baking costs one byte per vertex. Dispose the geometry with its owner.",
+    "verify": "Check a saddle diagonal and both outer band seams against triangle heights. Use terrainSpan only with bounds covering every vertex deformation."
+  }
+]

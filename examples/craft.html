@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Salt Engine · Entwurf</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./craft.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Zurück zum Labor"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span></a>
+    <nav aria-label="Ansicht">
+      <button data-view="studio" aria-pressed="true" title="Studio (1)">Studio</button>
+      <button data-view="detail" aria-pressed="false" title="Nahaufnahme des Bauteils (2)">Detail</button>
+      <button data-view="parts" aria-pressed="false" title="Bauteile auseinanderziehen (3)">Aufbau</button>
+    </nav>
+    <button id="json" aria-expanded="false" aria-controls="editor" title="Rezept bearbeiten und JSON speichern">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3H7v6q0 3-4 3 4 0 4 3v6h2m6-18h2v6q0 3 4 3-4 0-4 3v6h-2"/></svg>Rezept
+    </button>
+    <button id="export" title="Montiertes Modell als GLB speichern">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg>GLB
+    </button>
+  </header>
+  <main>
+    <section id="studio" aria-label="Modell im Fotostudio">
+      <canvas id="view" tabindex="0" aria-label="Bauteil anklicken. Ziehen oder Pfeiltasten zum Drehen, Mausrad oder zwei Finger zum Zoomen. 1 Studio, 2 Detail, 3 Aufbau."></canvas>
+      <div id="caption">
+        <small>Entwurf</small>
+        <h1 id="title">Nachtwelle 7</h1>
+        <div id="count"></div>
+      </div>
+      <div id="pin" hidden></div>
+      <div id="station" class="float">
+        <button id="listen" aria-pressed="false" title="Radio ein- oder ausschalten" aria-label="Radio ein- oder ausschalten">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="off" d="m16 10 5 5m0-5-5 5"/><path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+        </button>
+        <label id="fm"><span id="tuned">98,6 MHz</span>
+          <input id="tune" type="range" min="88" max="108" step=".1" value="98.6" aria-label="Sender in MHz" title="88,8 · 94,5 · 98,6 · 106,3 MHz">
+        </label>
+      </div>
+      <div id="orbit" class="float">
+        <button id="pan" aria-pressed="false" aria-label="Kamerafahrt" title="Kamerafahrt">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10Q1 11 2 14t9 3m-3-3 3 3-3 3m12-10q4 2 1 5-1 1-6 2M8 5h8v8H8z"/></svg>
+        </button>
+        <button id="out" aria-label="Verkleinern" title="Verkleinern">−</button>
+        <button id="in" aria-label="Vergrößern" title="Vergrößern">+</button>
+      </div>
+      <div id="state" role="status">Die Werkstatt lädt …</div>
+    </section>
+    <aside id="editor" aria-label="JSON-Rezept" hidden>
+      <div class="row"><label for="scope">Rezept</label>
+        <select id="scope" aria-label="Bereich bearbeiten">
+          <option value="all">Ganzes Modell</option>
+          <option value="part">Ein Bauteil</option>
+          <option value="surface">Oberfläche</option>
+        </select>
+        <button id="load" aria-label="JSON-Datei in den gewählten Bereich laden" title="JSON in den gewählten Bereich laden">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M4 16v4h16v-4"/></svg>
+        </button>
+        <input id="file" type="file" accept=".json,application/json" hidden>
+        <button id="close" aria-label="Editor schließen" title="Schließen">×</button>
+      </div>
+      <p id="where"></p>
+      <textarea id="code" wrap="off" spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Rezept als JSON" aria-describedby="hint"></textarea>
+      <p id="hint" role="status"></p>
+      <div class="row edit">
+        <button id="save" title="Ganzes Modell als JSON speichern">JSON speichern</button>
+        <button id="cancel" disabled>Verwerfen</button>
+        <button id="apply" disabled>Übernehmen</button>
+      </div>
+    </aside>
+  </main>
+  <footer>
+    <label id="selection"><small>Bauteil wählen</small><select id="part" aria-label="Bauteil"></select></label>
+    <div id="finishes" role="group" aria-label="Material für das gewählte Bauteil"></div>
+    <label id="pigment"><input id="color" type="color" value="#a2522f"><span>Farbe</span></label>
+    <button id="decal" aria-pressed="false" title="Goldenen Stern einlegen oder entfernen" aria-label="Intarsie einlegen oder entfernen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 2 3 7 7 3-7 3-3 7-3-7-7-3 7-3Z"/></svg>Intarsie
+    </button>
+    <div id="history">
+      <button id="undo" aria-label="Rückgängig" title="Rückgängig (Strg+Z)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 3 11l6 6m-5-6h10q6 0 6 7"/></svg></button>
+      <button id="redo" aria-label="Wiederholen" title="Wiederholen (Strg+Y)" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5 6 6-6 6m5-6H10q-6 0-6 7"/></svg></button>
+      <button id="reset" title="Nachtwelle 7 neu laden">Original</button>
+    </div>
+  </footer>
+  <script type="module" src="./craft.js"></script>
+</body>
+</html>

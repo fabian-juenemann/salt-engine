@@ -1,0 +1,43 @@
+[
+  {
+    "id": "crowd-pose-loop",
+    "title": "Bake a shared loop without one skeleton per dancer",
+    "tags": [
+      "vertex animation texture",
+      "VAT",
+      "Viele animierte Figuren",
+      "Tanzgruppe",
+      "same movement",
+      "Geometriespeicher"
+    ],
+    "modules": [
+      "crowd-pose"
+    ],
+    "when": "Many toys perform one loop. toy is an indexed SkinnedMesh. pose(t) sets its skeleton at normalized phase t. Finish the private bake before disposing the source.",
+    "do": "Bake one complete cycle into createPoseAtlas. Use poseMesh and poseAtlasGLSL with per-instance phase offsets. Leave the seam copy to finish().",
+    "code": "import {skinPart,createPoseAtlas} from 'saltkit-webgl/crowd-pose'\nconst atlas = createPoseAtlas([skinPart(toy)],16,{maxBytes:4194304})\nfor (let i=0; i<16; i++) {\n  pose(i/16)\n  toy.updateMatrixWorld(true)\n  toy.skeleton.update()\n  atlas.encode(i)\n}\natlas.finish()",
+    "tradeoff": "The CPU image and GPU texture both use memory. Evaluate the loop once and release the atlas after disposing all draw wrappers.",
+    "verify": "Use samplePoseAtlas on a foot at phases 0 and 1 and compare intermediate samples to the source solver. Confirm instance counts and texture bytes."
+  },
+  {
+    "id": "crowd-pose-two-levels",
+    "title": "Keep contact vertices when simplifying a rig",
+    "tags": [
+      "mesh simplification",
+      "Fuß rutscht",
+      "gepflanzte Füße",
+      "Meshopt",
+      "LOD",
+      "hinge drift",
+      "Gelenk"
+    ],
+    "modules": [
+      "crowd-pose"
+    ],
+    "when": "Far representations lift a hinge or foot. mesh is one indexed skin with normals. supportIDs is a set of original vertex IDs on the contact patch. M is an imported MeshoptSimplifier.",
+    "do": "Lock the support vertices in both index levels. Simplify the rest mesh and keep common pose IDs.",
+    "code": "import {simplifySkin} from 'saltkit-webgl/crowd-pose'\nawait M.ready\nconst locks = new Uint8Array(mesh.geometry.attributes.position.count)\nfor (const id of supportIDs) locks[id] = 1\nconst part = simplifySkin(mesh,1200,M,{locks,farRatio:.4,farError:.01})",
+    "tradeoff": "A hard lock can prevent the requested reduction. The error bound applies before deformation. Keep each material separate.",
+    "verify": "Compare part.tris.length and part.far.length. Sample every stance frame and measure ground clearance after skinning at both levels."
+  }
+]

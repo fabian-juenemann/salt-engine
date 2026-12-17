@@ -1,0 +1,23 @@
+[
+  {
+    "id": "light-outdoor-backdrop",
+    "title": "Fill a distant horizon with a seeded sky and instanced trees",
+    "tags": [
+      "distant terrain",
+      "night sky",
+      "aurora",
+      "particle burst",
+      "Himmel",
+      "Bäume am Horizont",
+      "Sternenhimmel"
+    ],
+    "modules": [
+      "scene-backdrop"
+    ],
+    "when": "A hilltop camera needs a landscape and drifting points without streaming a forest.",
+    "do": "Use one SceneBackdrop. Choose a terrain radius beyond the play area and keep the far plane beyond 250 units for stars.",
+    "code": "import {SceneBackdrop} from 'saltkit-webgl/scene-backdrop'\n\nconst sky = stage.own(new SceneBackdrop(stage.scene, {\n  seed: 51, stars: 750, islands: {radius: 90, trees: 2}\n}))\nstage.use(({renderer, camera, time}) => sky.pass(renderer, camera, time))",
+    "tradeoff": "The two terrain rings are distant scenery. Tree cutouts need Canvas 2D. Each point field adds a draw.",
+    "verify": "Walk around the playable bounds. Inspect the horizon and camera far clip. Compare memoryOf(scene) before construction and after disposal."
+  }
+]

@@ -1,0 +1,23 @@
+[
+  {
+    "id": "browser-settled-cancel",
+    "title": "Release a pending preview fence on view disposal",
+    "tags": [
+      "abort",
+      "WebGL fence",
+      "scene replacement",
+      "Abbruch",
+      "Ansichtswechsel",
+      "Vorbereitung"
+    ],
+    "modules": [
+      "browser-settled",
+      "runtime"
+    ],
+    "when": "An editor replaces a preview while its first WebGL submission may still be pending. The Stage owns the preview lifetime.",
+    "do": "Pass a view-owned signal after drawing once. Release the wait during disposal and retain a fallback when completion is unconfirmed.",
+    "code": "import {browserSettled} from 'saltkit-webgl/browser-settled'\nconst lifetime = new AbortController()\nstage.own({dispose:() => lifetime.abort()})\nconst ready = await browserSettled(stage.renderer, {signal:lifetime.signal})\n  .catch(error => { if (!lifetime.signal.aborted) throw error; return false })",
+    "tradeoff": "The promise can reject on context loss, which needs its own recovery path. Avoid fence waits in steady frame rendering.",
+    "verify": "Close the view before the next animation frame. Confirm that the promise settles and the old scene never commits a preview."
+  }
+]

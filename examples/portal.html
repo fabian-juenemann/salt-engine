@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Windwechsel · Salt Engine</title>
+  <link rel="stylesheet" href="./portal.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Salt Engine, zurück zum Techniklabor">
+      <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span>
+    </a>
+    <a class="back" href="../">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg>Techniklabor
+    </a>
+    <h1>Windwechsel</h1>
+    <div class="tools">
+      <button id="credit" type="button" aria-label="Quellen und Bildrechte" aria-haspopup="dialog" aria-controls="credits" title="Quellen und Bildrechte">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 16v-5m0-4v.4"/></svg>
+        <span>Quellen</span>
+      </button>
+      <button id="sound" type="button" aria-label="Raumklang" aria-pressed="false" title="Raumklang einschalten">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2z"/><path class="off" d="M16 9l6 6m-6 0 6-6"/><path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+        <span class="off">Ton ein</span><span class="on">Ton aus</span>
+      </button>
+      <button id="pause" type="button" aria-label="Pause" aria-pressed="false" title="Pause (P)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" stroke-width="4" d="M8 5v14m8-14v14"/><path class="on" fill="currentColor" d="M6 4v16l13-8z"/></svg>
+      </button>
+      <button id="reset" type="button" aria-label="Neu starten" title="Neu starten (R)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v7h7M3.3 10a9 9 0 1 1 1 7"/></svg>
+      </button>
+      <button id="full" type="button" aria-label="Vollbild" aria-pressed="false" title="Vollbild">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="off" d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/><path class="on" d="M3 9h6V3m6 0v6h6M3 15h6v6m6 0v-6h6"/></svg>
+      </button>
+    </div>
+  </header>
+  <main>
+    <canvas id="view" tabindex="0" aria-label="Zwei Orte und ein Portal" aria-describedby="controls task" aria-keyshortcuts="W A S D ArrowUp ArrowDown ArrowLeft ArrowRight E P R"></canvas>
+    <div class="guide" aria-hidden="true"><div id="route"></div></div>
+    <div class="touch left" aria-hidden="true"><i></i>Gehen</div>
+    <div class="touch right" aria-hidden="true"><i></i>Umsehen</div>
+    <button id="hint" type="button" aria-label="Kugel nehmen" hidden>
+      <span>E</span>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.5 13V5a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v3.5-2a1.5 1.5 0 0 1 3 0V12v-1a1.5 1.5 0 0 1 3 0v4c0 3-2 6-5 6h-3c-2 0-3.1-1.1-4.1-2.6l-3.6-5.3a1.6 1.6 0 0 1 2.4-2.1l1.3 2"/></svg>
+    </button>
+    <div id="notice" role="status">Portal wird geöffnet …</div>
+    <div id="paused" hidden><button type="button" id="resume">Weitergehen</button></div>
+  </main>
+  <footer>
+    <div class="place">
+      <div class="name"><span id="number">01</span><strong id="place">Sonnenhof</strong></div>
+      <div id="task" aria-live="polite">Bring die Kugel zum Windrad am Steg.</div>
+    </div>
+    <div id="controls">
+      <span class="desktop"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Gehen</span>
+      <span class="desktop"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="2" width="14" height="20" rx="7"/><path d="M12 2v7"/></svg>Ziehen zum Umsehen</span>
+      <span class="mobile">Links gehen, rechts umsehen</span>
+      <span class="sr">Mit den Pfeiltasten umsehen. Mit E die Kugel nehmen oder ablegen. Mit P pausieren, mit R neu starten. Die Schaltflächen führen auf Wunsch zum Sockel und durch das Portal.</span>
+    </div>
+    <div class="actions">
+      <button type="button" id="take"><kbd>E</kbd><span>Kugel nehmen</span></button>
+      <button type="button" id="visit"><span>Zum Steg</span>
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg>
+      </button>
+    </div>
+  </footer>
+  <dialog id="credits" aria-labelledby="credit-title">
+    <form method="dialog">
+      <h2 id="credit-title">Quellen</h2>
+      <button value="close" type="submit" autofocus aria-label="Quellen schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg>
+      </button>
+    </form>
+    <section>
+      <h3>Gelände <a href="https://www.kartverket.no/" rel="noopener noreferrer" target="_blank">©Kartverket</a></h3>
+      <p>Für die Bergkulisse wurden Höhendaten aus den Lofoten bearbeitet. Der Steg und das Dorf sind erfundene Orte.</p>
+      <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>
+      <a href="./north/CREDITS.txt" target="_blank" rel="noopener">Datensatz und Bearbeitung</a>
+    </section>
+    <section>
+      <h3>Oberflächen und Modelle</h3>
+      <p>Holz, Stein, Metall, Stoff und Einrichtungsgegenstände stammen aus dem lokalen CC0-Archiv von Poly Haven, ambientCG und Mint.</p>
+      <a href="../materials/CREDITS.txt" target="_blank" rel="noopener">Materialnachweise</a>
+      <a href="../assets/CREDITS.txt" target="_blank" rel="noopener">Modellnachweise</a>
+    </section>
+  </dialog>
+  <noscript>Diese begehbare Szene braucht JavaScript und WebGL 2.</noscript>
+  <script type="module" src="./portal.js"></script>
+</body>
+</html>

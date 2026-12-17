@@ -1,0 +1,23 @@
+[
+  {
+    "id": "source-focus-hysteresis",
+    "title": "Keep a single voice or light on one moving source",
+    "tags": [
+      "voice budget",
+      "hysteresis",
+      "local light",
+      "Tonquelle",
+      "Summen",
+      "Glühwürmchen",
+      "Lichtwechsel"
+    ],
+    "modules": [
+      "source-focus"
+    ],
+    "when": "Nearby emitters cross and the selected light or sound repeatedly jumps between them.",
+    "do": "Choose a source inside the smaller radius and pass it back on the next selection. A stable identity avoids scanning the pool.",
+    "code": "import {SourceFocus} from 'saltkit-webgl/source-focus'\nconst focus = new SourceFocus({radius:2,release:3})\nconst eye = {x:0,y:1,z:0}\nconst swarm = [{position:{x:1,y:1,z:0}}]\nlet held = focus.choose(swarm,eye)\nheld = focus.choose(swarm,eye,held)",
+    "tradeoff": "A closer candidate waits until the held one is released. Clear held on removal or set retain to reject inactive items.",
+    "verify": "Let two emitters cross, then move the first one beyond the release radius. Confirm one continuous sound through the crossing and one change at release."
+  }
+]

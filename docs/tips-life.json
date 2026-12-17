@@ -1,0 +1,720 @@
+[
+  {
+    "id": "life-hairline",
+    "title": "Place a short haircut above the ears",
+    "tags": [
+      "hair",
+      "Haare",
+      "Ohr",
+      "ear clipping",
+      "Glatze",
+      "scalp",
+      "Haaransatz",
+      "curl",
+      "Frisur",
+      "Fell",
+      "Haare auf Ohren",
+      "angemalte Haare"
+    ],
+    "modules": [
+      "bound-fibres",
+      "dermis"
+    ],
+    "when": "A portrait shows painted hair or hairs on ears. body is an indexed, UV-mapped skinned mesh in metre-scale bind pose, head its skull bone, light a PortraitLight. scalpAt(uv) reads an authored density from 0 to 1.",
+    "do": "Mask temples, ears and forehead in bind UVs. Keep follower spread small at the edge. Angle short guides away from the head and gather their tips. Use blend for an alpha canvas.",
+    "code": "import {BoundFibres} from 'saltkit-webgl/bound-fibres'\nconst crop = new BoundFibres(body, head, light, {\n  guides: 1500, followers: 2, segments: 7, coil: true, blend: true,\n  mask: ({uv}) => scalpAt(uv),\n  style(s, rnd) { s.guide.copy(s.normal).multiplyScalar(.012 + .006*rnd()); s.bow.set(.002,0,-.004); s.width=.001; s.curl=.0015; s.turn=7; s.spread=.0006; s.separation=-.12 }\n})",
+    "tradeoff": "Each layer follows one joint. Overlapping UV islands may need a position test. Alpha sorting is approximate. Dispose the crop before the actor.",
+    "verify": "Orbit under a rim light with a raised brow. Inspect both ear rims and the silhouette at full zoom. Narrow the mask where tips cross the skin."
+  },
+  {
+    "id": "life-dynamic-brows",
+    "title": "Keep brows attached during expressions",
+    "tags": [
+      "eyebrows",
+      "Brauen",
+      "morph targets",
+      "Mimik",
+      "schwebende Haare",
+      "eyelid",
+      "root motion",
+      "Augenbrauen"
+    ],
+    "modules": [
+      "bound-fibres",
+      "morph"
+    ],
+    "when": "Brows float above a moving face. body and head are the skinned mesh and head bone in bind pose. browAt(uv) selects the brow region, light is a PortraitLight.",
+    "do": "Bind after geometry edits. Enable dynamic roots only on moving patches. Run refresh after the mixer or CPU vertex writes and again when restoring visibility.",
+    "code": "import {BoundFibres} from 'saltkit-webgl/bound-fibres'\nconst brows = new BoundFibres(body, head, light, {\n  guides: 260, dynamic: true, blend: true, padding: .012, mask: s => browAt(s.uv),\n  style(s) { s.guide.set(Math.sign(s.position.x)*.004,.002,.001); s.width=.00045 }\n})\nconst refresh = () => brows.follow()",
+    "tradeoff": "The guide direction stays joint-relative. Use this outward stroke only for a centred face looking along +Z in metres. Leave enough padding for the largest expression.",
+    "verify": "Raise one brow, hide it, change pose and show it again. Look for detached roots. A second refresh on an unchanged visible pose should return false."
+  },
+  {
+    "id": "life-hair-lod",
+    "title": "Thin followers before losing the hairline",
+    "tags": [
+      "hair LOD",
+      "Haare",
+      "iGPU",
+      "followers",
+      "Haarqualität",
+      "Kosten",
+      "GPU",
+      "Ausdünnen",
+      "RAM",
+      "Groom",
+      "framerate",
+      "Speicher"
+    ],
+    "modules": [
+      "bound-fibres",
+      "fibres"
+    ],
+    "when": "Hair fills the frame in a close shot, then shrinks to a few pixels. body, head and light are a skinned mesh, its skull bone and PortraitLight. groom supplies a bind-pose mask and style callbacks.",
+    "do": "Use projected face height in actual render pixels. Call adjust after framing. Keep a subtle underlying scalp colour visible as detail fades.",
+    "code": "import {BoundFibres} from 'saltkit-webgl/bound-fibres'\nconst crop = new BoundFibres(body,head,light,{mask:groom.mask,style:groom.style,guides:1200,followers:3})\nfunction adjust(facePx) {\n  const x = Math.min(1, Math.max(0, (facePx - 36) / 210))\n  crop.detail = x*x*(3-2*x)\n}",
+    "tradeoff": "The original buffers remain allocated. Lower guides or segments at creation to save memory. A dynamic layer that becomes visible again needs follow().",
+    "verify": "Move the camera back and forth while recording crop.mesh.geometry.instanceCount, crop.bufferBytes and GPU time. Inspect the parting for visible gaps or sudden density changes."
+  },
+  {
+    "id": "life-ribbon-coverage",
+    "title": "Stabilize fine lashes against bright skin",
+    "tags": [
+      "eyelashes",
+      "Wimpern",
+      "flimmern",
+      "ribbon",
+      "MSAA",
+      "Haare",
+      "aliasing",
+      "subpixel"
+    ],
+    "modules": [
+      "fibres",
+      "dermis"
+    ],
+    "when": "Thin lashes sparkle during slow turns. light is a PortraitLight and strokes is a nonempty array of local root, guide, bow, normal, width and tone records on a rigid lid node.",
+    "do": "Use one instanced ribbon batch per moving lid. Set a small minimum pixel footprint, use coverage on a multisampled target and commit once after edits.",
+    "code": "import {Fibres} from 'saltkit-webgl/fibres'\nconst lashes = new Fibres(light, {count:strokes.length, segments:5, clumps:false, msaa:true, minPixels:1.35})\nstrokes.forEach((s,i) => lashes.set(i,s.root,s.guide,s.bow,s.normal,s.width,0,0,s.tone))\nlid.add(lashes.commit({padding:.002}))",
+    "tradeoff": "Use msaa:false for an opaque single-sample pass. Wider ribbons increase overdraw. Remove lashes from the lid and dispose them at teardown.",
+    "verify": "Compare the same slow blink at 1.05 and 1.35 pixels, both close and at half resolution. Check edge shimmer, dark fringes and GPU time."
+  },
+  {
+    "id": "life-skin-mask",
+    "title": "Soften skin without brightening clothing",
+    "tags": [
+      "skin",
+      "Haut",
+      "Gesicht",
+      "Hautlicht",
+      "subsurface scattering",
+      "plastic",
+      "Plastik",
+      "mask",
+      "iGPU"
+    ],
+    "modules": [
+      "skin"
+    ],
+    "when": "The face looks plastic on body, a single Three r187 MeshStandardMaterial mesh. skinWeight[i] holds artist-authored skin coverage from 0 to 1 per bind vertex.",
+    "do": "Separate skin from hair and fabric. Store coverage, thinness, diffuse wrap and dielectric response in one normalized attribute. Keep the handle to toggle or release.",
+    "code": "import {skinLighting} from 'saltkit-webgl/skin'\nconst skin = skinLighting(body, {mask: (_,i) => [skinWeight[i],.35,.8,.75], amount:.8})\nfunction toggle(on) { if (skin) skin.amount = on ? .8 : 0 }",
+    "tradeoff": "This approximation adds four bytes per vertex on shared geometry. It requires compatible WebGL shader hooks. A null handle leaves the original material intact. Dispose the handle before the body.",
+    "verify": "Check skin?.applied after rendering. Under a grazing key, toggle the effect and compare cheek, collar and silhouette. A fully masked-out shirt should stay unchanged."
+  },
+  {
+    "id": "life-face-maps",
+    "title": "Pack facial pores and roughness into one map",
+    "tags": [
+      "skin pores",
+      "Poren",
+      "Glanz",
+      "Rauheit",
+      "Normalmap",
+      "Gesicht",
+      "Haut",
+      "Öl",
+      "portrait",
+      "Photorealismus",
+      "Hauttextur",
+      "Hautton"
+    ],
+    "modules": [
+      "dermis",
+      "detail"
+    ],
+    "when": "A CPU-posed or rigid head needs fine pores. face is an indexed mesh with UVs and normals. albedo is a colour texture and packed is linear data with tangent-normal XY in RG and roughness in B.",
+    "do": "Use a shared portrait key and rim. Keep both textures on matching UVs and supply real tangents. Tune scatter, oil and bump under the final lights.",
+    "code": "import {PortraitLight} from 'saltkit-webgl/dermis'\nimport {withTangents} from 'saltkit-webgl/detail'\nwithTangents(face.geometry)\nconst light = new PortraitLight({key:[-.6,.5,.5], rim:[.7,.3,-.6]})\nface.material = light.skin({albedo,normalRoughness:packed,bump:.8,oil:.72,scatter:.95})",
+    "tradeoff": "The portrait shader expects positions already posed on the CPU or via a rigid transform. Standard RGB normal maps lack packed roughness. Manage replaced materials and maps separately.",
+    "verify": "Rotate the light across the nose and cheek. Compare against bump zero, inspect UV seams at the ears and check that roughness follows the intended zones."
+  },
+  {
+    "id": "life-eye-contact",
+    "title": "Aim two eyes at one world target",
+    "tags": [
+      "eyes",
+      "Augen",
+      "Blickkontakt",
+      "cornea",
+      "Iris",
+      "Pupille",
+      "Schielen",
+      "portrait",
+      "Charakter",
+      "Ausstrahlung",
+      "Blick"
+    ],
+    "modules": [
+      "dermis"
+    ],
+    "when": "An actor looks through the viewer. left and right are separate uniformly scaled spheres facing local +Z, iris and sclera are colour maps, light is a PortraitLight.",
+    "do": "Use a shared depth-writing corneal material. Move the neck first, then call gaze with a world-space Vector3. Give each eye its own line of sight.",
+    "code": "import {cornealEye} from 'saltkit-webgl/dermis'\nconst eye = cornealEye(light, {iris,sclera,radius:.46,pupil:.35,gloss:.8})\nleft.material = right.material = eye\nfunction gaze(point) { left.lookAt(point); right.lookAt(point) }",
+    "tradeoff": "Keep parents uniformly scaled. Limit gaze extremes and avoid targets close to the nose. This shader needs a sphere and does not animate the lids. Dispose the shared material once.",
+    "verify": "Move a marker from near to far and side to side. Both pupils should converge on it after a head turn. Inspect the side view for doubled highlights or lid intersections."
+  },
+  {
+    "id": "life-local-expression",
+    "title": "Upload only the moving part of a face",
+    "tags": [
+      "Mimik",
+      "Augenlid",
+      "Lippen",
+      "Ausdruck",
+      "blend shapes",
+      "partial upload",
+      "morph",
+      "CPU",
+      "Bandbreite"
+    ],
+    "modules": [
+      "morph"
+    ],
+    "when": "A detailed face changes only around the mouth or eyelids. geometry belongs to a single actor rendered in one WebGL context. packed holds encodeMorphs output for blink and smile, in that vertex order.",
+    "do": "Create the decoder once. Edit weights in place, apply once per pose and use its boolean result to skip dependent updates.",
+    "code": "import {SparseMorphs} from 'saltkit-webgl/morph'\nconst face = new SparseMorphs(geometry, packed, {partial:true})\nfunction pose(blink, smile) {\n  face.weights[0] = blink; face.weights[1] = smile\n  return face.apply()\n}",
+    "tradeoff": "Only one writer may own these dynamic attributes. A wide dirty span falls back to full writes. Pack normal deltas too for moving highlights and expand culling bounds for extreme expressions.",
+    "verify": "Repeat identical weights and expect false on the second call. Compare the rendered result and uploaded bytes of one lip change against the default decoder. Check CPU cost for several heads."
+  },
+  {
+    "id": "life-cluster-face",
+    "title": "Reorder frequent facial deltas before shipping",
+    "tags": [
+      "vertex order",
+      "Lippen",
+      "Mund",
+      "Mimik",
+      "cluster",
+      "GPU upload",
+      "Morphziele",
+      "Vertexdaten"
+    ],
+    "modules": [
+      "morph"
+    ],
+    "when": "Tiny mouth movements still update almost the full mesh because affected indices are scattered. table is packed morph data, indices a typed triangle index and streams every dense vertex array in a known order.",
+    "do": "Partition once during asset preparation. Here channels 0 and 1 animate most often. Replace the table, indices and all streams together and translate all external vertex references.",
+    "code": "import {clusterMorphs} from 'saltkit-webgl/morph'\nconst part = clusterMorphs(table, [0,1], indices, streams)\nconst {buffer, index, attributes} = part\nconst newLipIndex = part.remap[oldLipIndex]",
+    "tradeoff": "The build temporarily holds both copies. Include UVs, tangents, bone indices and weights. Rebuild the table for each topology. Partial runtime writes require one renderer with exclusive attribute ownership.",
+    "verify": "Compare rendered expressions, rigged seams and marker attachment before and after. Check part.count, then measure upload spans for blinking and a full jaw opening separately."
+  },
+  {
+    "id": "life-retarget",
+    "title": "Reuse one walk on differently proportioned actors",
+    "tags": [
+      "retargeting",
+      "Skelett",
+      "Animation übertragen",
+      "Wiederverwendung",
+      "walk cycle",
+      "Beine",
+      "Rig"
+    ],
+    "modules": [
+      "retarget",
+      "models"
+    ],
+    "when": "source and target are loaded Actors in reference pose with named bones, matching LeftFoot and Hips and an in-place source Walk clip.",
+    "do": "Capture one mapping per target before playback. Use the hip-to-foot distance ratio for hip motion and map differing names from target to source. Advance each shared source once, then update each target.",
+    "code": "import {PoseRetargeter} from 'saltkit-webgl/retarget'\nconst transfer = new PoseRetargeter(source.root,target.root,{scaleFrom:'LeftFoot'})\nsource.play('Walk')\nfunction tick(dt, cut=false) { source.update(dt); transfer.update(dt,{cut}) }",
+    "tradeoff": "Use separate sources for different phases. A differing reference stance may need directions for matched direct children. Dispose the transfer before either actor.",
+    "verify": "Inspect transfer.mapped, stride length, wrist direction and planted feet through a loop. Reapply the same inputs without a cut and check transfer.stats.cacheHits."
+  },
+  {
+    "id": "life-foot-lock",
+    "title": "Plant a foot on a moving platform",
+    "tags": [
+      "foot sliding",
+      "Fußrutschen",
+      "Bodenkontakt",
+      "IK",
+      "Knöchel",
+      "Plattform",
+      "Inverse Kinematik"
+    ],
+    "modules": [
+      "ik",
+      "models"
+    ],
+    "when": "An animated foot slides under load. thigh, shin and ankle form a two-bone chain. animate(dt) updates the actor mixer, root and independent platform.",
+    "do": "At touchdown pass goal with world point, world normal, ankle offset and optional platform anchor. Restore before each mixer step, then solve after motion. Release at liftoff and keep updating through the fade.",
+    "code": "import {LimbPlant} from 'saltkit-webgl/ik'\nconst foot = new LimbPlant(thigh,shin,ankle,{fade:.09})\nfunction tick(dt, goal, lift) {\n  foot.restore(); animate(dt)\n  if (goal) foot.lock(goal); else if (lift) foot.release()\n  foot.update(dt) }",
+    "tradeoff": "Send goal only on the contact edge. Repeated locks capture drifting positions. Set a local pole for the preferred knee bend. Restore all limbs before animation if using several constraints.",
+    "verify": "Track the foot relative to a translating and rotating platform through stance. Inspect foot.reachable at full weight and confirm the knee resumes its original arc after release."
+  },
+  {
+    "id": "life-pose-budget",
+    "title": "Budget actor mixers by projected size",
+    "tags": [
+      "crowd",
+      "Menschenmenge",
+      "Animation LOD",
+      "NPC",
+      "iGPU",
+      "CPU",
+      "ruckeln",
+      "Pop-in",
+      "Sichtfeld",
+      "Laufzeit",
+      "Passanten"
+    ],
+    "modules": [
+      "animation-lod",
+      "models"
+    ],
+    "when": "A crowd overloads the CPU. actors contains live animated Actors. motionSphere is a conservative actor-root-local Three Sphere covering every action, costume and prop. stage has one main camera.",
+    "do": "Register once. Move roots and camera before scheduling. This replaces each actor update. Play crossfades through tracks[i].play and synchronize a track before exact bone reads.",
+    "code": "import {AnimationLOD} from 'saltkit-webgl/animation-lod'\nconst lod = stage.own(new AnimationLOD({midHz:30,farHz:12,maxUpdates:32,smooth:true}))\nconst tracks = actors.map(actor => lod.add(actor,motionSphere))\nstage.use((s,dt) => lod.update(dt,s.camera))",
+    "tradeoff": "The cap affects scheduled pose evaluations only. Interpolation consumes memory and can lag by one sample. Visibility affects shadows and other views. Keep gameplay cues on the simulation clock.",
+    "verify": "Sweep the crowd and cut into it. Log lod.stats.updated, deferred, poseBytes and the longest track.pending. Raise the cap if arrivals stay hidden or motion stutters."
+  },
+  {
+    "id": "life-scheduled-crowds",
+    "title": "Populate streets from a clock and nearby cells",
+    "tags": [
+      "crowd",
+      "NPC",
+      "Passanten",
+      "Tagesablauf",
+      "Belebte Stadt",
+      "Café",
+      "Zeitwechsel",
+      "Gruppen",
+      "Fußgänger",
+      "Menschen",
+      "Stadt"
+    ],
+    "modules": [
+      "population"
+    ],
+    "when": "A town needs people with persistent identities at different times of day. The observer uses horizontal XZ metres and a forward direction.",
+    "do": "Register stable IDs with arrival times in seconds since midnight. Prepare the cell index once. Each frame use absolute simulation seconds, recycle actors by ID, and use inView to choose visible meshes.",
+    "code": "import {Population} from 'saltkit-webgl/population'\nconst town = new Population({seed:17,near:14,far:78,maxActive:64})\nfor (let i=0;i<2;i++) town.add({id:i,group:'cafe',phase:i*4,\n  schedule:[{at:0,x:32,z:i},{at:28800,x:i,z:-4,activity:'coffee'}]})\ntown.prepare()\nconst guests = town.update(30600,{x:0,z:0,dx:0,dz:-1})",
+    "tradeoff": "The active list is reused. Copy snapshots. Routes need authored waypoints around buildings. People outside the view may still be active near the player.",
+    "verify": "At 08:30 expect both guests by the cafe. Seek forward and back and compare IDs, poses and partners. Inspect town.stats.dropped during crowded cuts."
+  },
+  {
+    "id": "life-cloth-steps",
+    "title": "Limit catch-up work on a hanging cloth",
+    "tags": [
+      "cloth",
+      "Stoff",
+      "Vorhang",
+      "Fahne",
+      "Wind",
+      "Physik",
+      "CPU",
+      "Zeitschritt",
+      "Hänger"
+    ],
+    "modules": [
+      "cloth"
+    ],
+    "when": "A banner jitters or stalls after tab switches. stage is a running Stage and fabric a caller-owned double-sided material.",
+    "do": "Start with a small fixed grid. Pin the upper edge and vary wind along the sheet normal. Bound catch-up ticks, and only raise solver quality after measuring stretch.",
+    "code": "import {Mesh} from 'three'\nimport {Cloth} from 'saltkit-webgl/cloth'\nconst cloth = stage.own(new Cloth({cols:18,rows:12,width:1.6,height:1,origin:[0,2,0],\n  pins:'top',quality:'medium',maxSteps:3,wind:(t,out)=>out.set(0,0,1.3+Math.sin(2*t))}))\nconst banner = new Mesh(cloth.geometry,fabric)\nstage.scene.add(banner); stage.use((_,dt) => cloth.advance(dt))",
+    "tradeoff": "Use local coordinates for wind, ground and contacts. Long frames may lose simulation time. Detach the mesh and release the material when done.",
+    "verify": "Introduce a long frame and inspect cloth.report().dropped. At normal speed compare stretch, penetration and CPU cost between medium and low quality without changing grid size."
+  },
+  {
+    "id": "life-tracking-shot",
+    "title": "Track a moving subject through a paced dolly",
+    "tags": [
+      "cutscene",
+      "Kamerafahrt",
+      "Film",
+      "Kamera",
+      "Verfolgung",
+      "Brennweite",
+      "dolly",
+      "Tempo"
+    ],
+    "modules": [
+      "director"
+    ],
+    "when": "A cutscene accelerates unevenly through a bend. subject is a moving Object3D marker near the eyes and camera is a PerspectiveCamera.",
+    "do": "Construct the path once. Advance the subject first, then sample the track at absolute film seconds. Use paced eye motion with linear easing on each outgoing segment.",
+    "code": "import {CameraTrack} from 'saltkit-webgl/director'\nconst shot = new CameraTrack([\n  {at:0,eye:[-2,1.5,4],look:subject,curve:'paced',ease:'linear',focalLength:35},\n  {at:2,eye:[0,1.7,3],look:subject,curve:'paced',ease:'linear',focalLength:42},\n  {at:4,eye:[2,1.6,2],look:subject,focalLength:50}])\nconst frame = seconds => shot.sample(camera,seconds)",
+    "tradeoff": "Pacing approximates constant speed within each segment. Match segment time to distance. Eye positions use camera-parent space and targets use world space. A Director samples its camera before clip.sample.",
+    "verify": "Compare eye distance per frame near the middle key. Test a reversed seek with the subject reset to the same time. Check framing in portrait and landscape."
+  },
+  {
+    "id": "life-cut-history",
+    "title": "Clear lens history exactly on a cut",
+    "tags": [
+      "cutscene",
+      "Schnitt",
+      "Doppelbild",
+      "Nachzieher",
+      "ghosting",
+      "motion blur",
+      "Bewegungsunschärfe",
+      "seek"
+    ],
+    "modules": [
+      "director",
+      "lens"
+    ],
+    "when": "A previous shot leaks into the first frame after a hard cut. camera is a perspective camera, lens an active LensPass.",
+    "do": "Put cut on the arrival key. Connect onCut to the history reset so play, seek, skip and shot changes all invalidate old data. Advance once per displayed frame.",
+    "code": "import {Director} from 'saltkit-webgl/director'\nconst film = new Director({entry:{duration:4,camera:[\n  {at:0,eye:[0,2,8],look:[0,1,0],fov:48},\n  {at:2,eye:[0,1.6,2],look:[0,1.6,0],fov:33,cut:true}\n]}},{camera,onCut:()=>lens.cut()})\nfilm.play('entry')",
+    "tradeoff": "The prior pose holds until the cut key. Resetting on every ordinary frame suppresses intended temporal effects. Reset any separate exposure or temporal filters through their own APIs.",
+    "verify": "Advance from 1.98 to 2.03 seconds. Inspect the first close-up and seek back across the seam. The new view should contain no trail from the distant camera."
+  },
+  {
+    "id": "life-branching-dialogue",
+    "title": "Resume speech and captions after a story choice",
+    "tags": [
+      "cutscene",
+      "Entscheidung",
+      "Dialog",
+      "Untertitel",
+      "Sprache",
+      "Ton",
+      "Pause",
+      "branch",
+      "subtitle"
+    ],
+    "modules": [
+      "director",
+      "audio"
+    ],
+    "when": "A dialogue must wait for input and recover mid-line after a seek. mixer is an unlocked Salt Mixer with a loaded two-second buffer named line. caption is a text element.",
+    "do": "Give cues explicit durations and put decisions in gates. Call film.advance(dt) during playback and film.release(\"door\",\"stay\") or film.release(\"door\",\"go\") from the matching choice.",
+    "code": "import {Director} from 'saltkit-webgl/director'\nconst film = new Director({talk:{duration:4,\n  cues:[{at:.2,duration:2,sound:'line',options:{speech:true}}],\n  captions:[{at:.2,end:2.2,text:'Follow me.'}],\n  gates:[{at:1,id:'door',choices:{stay:null,go:'exit'}}]}, exit:{duration:1}},\n  {mixer,group:'dialogue',onCaption:text=>{caption.textContent=text}}).play('talk')",
+    "tradeoff": "A gate stops the exclusive cue group. Director.pause also pauses the attached mixer. Seek restores continuous state and skips past fire callbacks.",
+    "verify": "Advance 1.5 seconds and expect film.waiting to equal door. Stay and listen for a resumed line. Seek to second 1, choose go and verify the exit clip has no old caption."
+  },
+  {
+    "id": "life-camera-handoff",
+    "title": "Hand a shot back to the player smoothly",
+    "tags": [
+      "controller",
+      "Kameraübergang",
+      "Kamerasprung",
+      "Cutscene",
+      "Orbit",
+      "Rückkehr",
+      "Spielsteuerung"
+    ],
+    "modules": [
+      "director"
+    ],
+    "when": "Returning from a film snaps to gameplay framing. camera is shared and aimPlayerCamera(camera) writes the complete target pose, field of view and zoom.",
+    "do": "Capture once from the last displayed film pose before switching. In each following frame write the new controller pose and apply the blend last.",
+    "code": "import {CameraHandoff} from 'saltkit-webgl/director'\nconst blend = new CameraHandoff()\nconst takeOver = () => blend.capture(camera,.45)\nfunction frame(dt) {\n  aimPlayerCamera(camera); blend.apply(camera,dt)\n}",
+    "tradeoff": "Keep a common parent space. Capturing every frame restarts the blend. The interpolated path has no obstacle avoidance. Use blend.cancel() for an intentional hard cut.",
+    "verify": "Exercise both normal and skipped endings with camera movement during the blend. After 0.45 seconds check blend.active is false and compare the camera to the raw controller pose."
+  },
+  {
+    "id": "life-clip-budget",
+    "title": "Record a short canvas clip within a byte budget",
+    "tags": [
+      "capture",
+      "Video",
+      "Film speichern",
+      "Aufnahme",
+      "Ton",
+      "RAM",
+      "MediaRecorder",
+      "FPS"
+    ],
+    "modules": [
+      "clip",
+      "audio"
+    ],
+    "when": "A user wants a local preview with sound. canvas is a drawing HTML canvas, mixer an unlocked Salt Mixer, record a button, showClip and showError are UI callbacks.",
+    "do": "Check audio support. Call start directly inside a trusted click. Hold the drawing-buffer size fixed, ignore duplicate starts and handle cancellation.",
+    "code": "import {CanvasClip,clipSupport} from 'saltkit-webgl/clip'\nconst clip = new CanvasClip(canvas,{seconds:6,fps:24,maxBytes:8*1024**2})\nrecord.disabled = !clipSupport(canvas).audio\nrecord.onclick = e => {\n  if (clip.state==='idle') clip.start(e,mixer).then(r=>r && showClip(r.blob)).catch(showError)\n}",
+    "tradeoff": "Capture rate is independent of stage cadence. The budget limits application chunks only. DOM overlays are excluded. Changing resolution can reject recording and hiding the tab cancels it.",
+    "verify": "Play back the result, check the audio and inspect byte length. Switch tabs halfway and expect no new clip. Wait for idle before retrying and revoke any old preview URL."
+  },
+  {
+    "id": "life-macro-ant",
+    "title": "Keep a millimetre subject steady in a metre scene",
+    "tags": [
+      "ant",
+      "Ameise",
+      "Makro",
+      "Millimeter",
+      "Füße",
+      "Fokus",
+      "Zeitraffer",
+      "macro"
+    ],
+    "modules": [
+      "ant"
+    ],
+    "when": "The final close-up clips through the ground or bobs with each step. scene and camera are metre-based near the origin. yAt(x,z) is the same smooth millimetre height function used to build the ground.",
+    "do": "Scale the parent only. Update the insect at absolute seconds and transform a copy of the stable head target to world coordinates. Tighten near and far for this dedicated macro pass.",
+    "code": "import {Group,Vector3} from 'three'\nimport {Ant} from 'saltkit-webgl/ant'\nconst mm = new Group(), ant = new Ant({yAt}), aim = new Vector3()\nmm.scale.setScalar(.001); mm.add(ant.root); scene.add(mm)\ncamera.near = .00003; camera.far = .25; camera.updateProjectionMatrix()\nconst frame = t => camera.lookAt(mm.localToWorld(aim.copy(ant.sample(t).head)))",
+    "tradeoff": "Use an unparented camera a few millimetres from the subject. Restore the original clip planes for the wider scene. This detailed rig suits one foreground animal. Dispose the ant when leaving.",
+    "verify": "Scrub the same time twice. The head target and toe positions should match. Check ant.reachable and look for toes sliding during each planted interval."
+  },
+  {
+    "id": "life-bird-perch",
+    "title": "Film a perched bird without startling it",
+    "tags": [
+      "Vögel",
+      "Eisvogel",
+      "Blaumeise",
+      "Tierfotografie",
+      "Flucht",
+      "Vogelschwarm",
+      "birds",
+      "wildlife",
+      "Tiere",
+      "Vogel"
+    ],
+    "modules": [
+      "birds"
+    ],
+    "when": "The camera keeps scaring the close-up bird. stage has visible branches whose upper contact points are given in perches, in local metres. weather carries day, rain and wind.",
+    "do": "Give the kingfisher the first perch. Disable camera-triggered flight during this wildlife shot. Feed the actual render height and limit the number of detailed birds.",
+    "code": "import {Birds} from 'saltkit-webgl/birds'\nconst birds = stage.own(new Birds({perches,count:14,nearLimit:2,gpuFar:true,seed:41}))\nstage.scene.add(birds.group)\nstage.use((s,dt) => birds.update(dt,{camera:s.camera,height:s.dimensions.y,player:null,weather}))",
+    "tradeoff": "Use a world player point for gameplay. The far path deforms vertices on the GPU. Use gpuFar:false when CPU raycasts need posed triangles. Keep bird obstacles clear of perches.",
+    "verify": "Move the camera close, then call birds.startle(birds.target,1). Check birds.inspect(0).state and the near, departures, uploadBytes and fullUploadBytes counters in birds.report()."
+  },
+  {
+    "id": "life-hare-touchdown",
+    "title": "Bend nearby grass on a hare landing",
+    "tags": [
+      "Hase",
+      "Feldhase",
+      "Sprung",
+      "Gras",
+      "Tiere",
+      "Fell",
+      "Landung",
+      "footsteps",
+      "wildlife"
+    ],
+    "modules": [
+      "hares",
+      "vegetation"
+    ],
+    "when": "A jump leaves the meadow motionless. lighting is Salt Lighting, ground(x,z) a gentle dry field around the origin, grass a Vegetation layer in the same world, weather the live weather state.",
+    "do": "Trigger the brush impulse at hind-foot landing. Update the hares before grass and shadows. For an interaction, supply a world Vector3 as disturbance on just one tick.",
+    "code": "import {Hares} from 'saltkit-webgl/hares'\nconst hares = new Hares({lighting,ground,onLand:({x,z})=>grass.disturb(x,z,.32,.7)})\nscene.add(hares.group)\nconst frame = (dt,camera,height,disturbance=null) =>\n  hares.update(dt,{camera,height,weather,disturbance})",
+    "tradeoff": "Keep the group untransformed and use actual drawing-buffer height. The pair stays near its original grazing sites. Vegetation retains a single current brush. Dispose the hares before their lighting.",
+    "verify": "Startle one resting hare nearby. Count one onLand event per completed jump. Inspect ground contact and compare hares.report().agents visibleHairs near and far."
+  },
+  {
+    "id": "life-living-flowers",
+    "title": "Land a butterfly on a swaying flower",
+    "tags": [
+      "Schmetterling",
+      "Biene",
+      "Blüte",
+      "Insekten",
+      "Wiese",
+      "Wind",
+      "pollination",
+      "floating legs"
+    ],
+    "modules": [
+      "pollinators"
+    ],
+    "when": "A butterfly floats beside a moving flower. tip is a mutable Vector3 on the blossom in group-local metres, stage owns the scene and weather stores normalized day, rain and wind.",
+    "do": "Move the same tip vector with the stem before updating the visitors. Request a visit during dry daylight. A null result means no visitor accepted.",
+    "code": "import {Pollinators} from 'saltkit-webgl/pollinators'\nconst life = stage.own(new Pollinators({flowers:[{position:tip,kind:'butterfly'}],low:true}))\nstage.scene.add(life.group)\nconst frame = (s,dt) => life.update(dt,{weather,camera:s.camera,height:s.dimensions.y})\nframe(stage,0); stage.use(frame)\nconst guest = life.invite(0,'butterfly',4)",
+    "tradeoff": "Keep the camera back and use a narrower field of view. A very close camera triggers avoidance. The weather can override invitations. Replacing the tip object breaks the link.",
+    "verify": "Check a feeding visitor follows the wind. Set rain to one and watch the retreat. Compare life.report().landed, near, uploadBytes and droppedTime before and after."
+  },
+  {
+    "id": "life-meadow-cloud",
+    "title": "Fill a distant meadow with small moving insects",
+    "tags": [
+      "Glühwürmchen",
+      "Insekten",
+      "Wiese",
+      "Fernansicht",
+      "Schwarm",
+      "Billboards",
+      "iGPU",
+      "fireflies"
+    ],
+    "modules": [
+      "pollinators"
+    ],
+    "when": "Distant insects cost too much CPU time. stage is a running Stage and weather stores day, wind, rain and snow.",
+    "do": "Use a bounded cloud for background motion and reserve Pollinators for interactive flowers. Choose the exposure and pixel limit for the intended distance.",
+    "code": "import {PollinatorCloud} from 'saltkit-webgl/pollinators'\nconst cloud = stage.own(new PollinatorCloud({min:[-6,.15,-18],max:[6,2,-4],\n  bees:100,butterflies:28,fireflies:120,pixelLimit:16,shutter:1/90}))\nstage.scene.add(cloud.group)\nstage.use((s,dt) => cloud.update(dt,{camera:s.camera,height:s.dimensions.y,weather}))",
+    "tradeoff": "The shader draws camera-facing silhouettes and fixed anchors. Nearby insects fade out. Independent flower reservations can overlap if both systems share anchors. Pixel overdraw still costs GPU time.",
+    "verify": "Check cloud.report().uploadBytes stays zero for instances during wind. Compare GPU time with the cloud hidden at noon and dusk, then approach to inspect the fade."
+  },
+  {
+    "id": "life-grass-distance",
+    "title": "Fade vegetation by coverage and track moving leaf tips",
+    "tags": [
+      "Gras",
+      "Blatt",
+      "Regen",
+      "Tautropfen",
+      "Pflanzen",
+      "Wind",
+      "Vegetation",
+      "LOD",
+      "pop-in",
+      "iGPU",
+      "leaf tip"
+    ],
+    "modules": [
+      "vegetation"
+    ],
+    "when": "Foliage pops or beads hover over swaying leaves. lighting is Salt Lighting. patches has one or more x,y,z, positive scale and yaw records in metres and radians. bead sits directly under scene.",
+    "do": "Add plants once. Give frame the actual buffer height and a separate LOD fade clock during bullet time. After bending, query a point on the first leaf of plant zero in world space.",
+    "code": "import {Vegetation} from 'saltkit-webgl/vegetation'\nconst grass = new Vegetation({lighting,capacity:patches.length,fade:.35,hysteresis:.15,spatial:true})\nfor (const p of patches) grass.add(p.x,p.y,p.z,p.scale,p.yaw)\nscene.add(grass.group)\nfunction frame(camera,height,time,lodTime,cut=false) {\n  grass.update(camera,height,{time,lodTime,cut}); grass.leafPoint(0,0,.83,bead.position,.25) }",
+    "tradeoff": "Only pass cut on jumps. Fades can briefly duplicate submissions. leafPoint mirrors the finest surface. Hide the bead at distance and dispose the field on removal.",
+    "verify": "Walk in both directions. Inspect grass.report().transitions, submitted, visible and spatialBytes. Check the bead stays on its blade during a gust and verify the fade after a resize."
+  },
+  {
+    "id": "life-school-sectors",
+    "title": "Cull a fish school while tracking one swimmer",
+    "tags": [
+      "Fischschwarm",
+      "Kamera",
+      "Verfolgung",
+      "Sichtfeld",
+      "Unter Wasser",
+      "Verzögerung",
+      "iGPU",
+      "Pop-in",
+      "LOD",
+      "school",
+      "camera tracking"
+    ],
+    "modules": [
+      "flock"
+    ],
+    "when": "A moving camera lags behind a fish while the whole school is submitted. scene is a Three scene. Call frame after moving the camera with the elapsed seconds, camera and drawing-buffer height.",
+    "do": "Split the orbit into sectors. Advance once, reuse a local pose and transform its target to world space. Refresh visibility with zero simulation delta and keep fades on viewDt.",
+    "code": "import {FishSchool} from 'saltkit-webgl/flock'\nconst school = new FishSchool({count:768,sectors:16,lodPixels:[190,42],fade:.24}), pose = school.pose(0)\nscene.add(school.root)\nfunction frame(dt,camera,height,cut=false) {\n  school.advance(dt).pose(0,pose,{unperturbed:true}); camera.lookAt(school.root.localToWorld(pose.position))\n  school.update(0,camera,height,{viewDt:dt,cut}) }",
+    "tradeoff": "The unperturbed target ignores local avoidance. Extra sectors cost draws. Blends duplicate submissions briefly. Reserve cut for jumps. Dispose the school on exit.",
+    "verify": "Compare 8 and 16 sectors over the same path. Log school.stats.draws, culledSectors, submitted and triangles. Check elapsed advances only once and inspect the two pixel thresholds for pops."
+  },
+  {
+    "id": "life-swimmer-pose",
+    "title": "Animate a marine close-up without vertex uploads",
+    "tags": [
+      "Schildkröte",
+      "Flossen",
+      "Delfin",
+      "Hai",
+      "Wal",
+      "Clownfisch",
+      "Schwimmen",
+      "swim",
+      "rig",
+      "Fisch",
+      "doppelte Augen",
+      "doppelte Flossen",
+      "Fischflossen"
+    ],
+    "modules": [
+      "swim-motion"
+    ],
+    "when": "A static sea turtle looks rigid. actor.root contains a compatible +Z-facing static turtle mesh with positions, normals and built-in Three materials.",
+    "do": "Bind once. Move the root along the route yourself. Sample absolute seconds and vary effort through speed so the stroke phase stays continuous during a glide.",
+    "code": "import {bindSwimmer} from 'saltkit-webgl/swim-motion'\nconst turtle = bindSwimmer(actor.root,{species:'sea-turtle',phase:.23})\nconst pose = (t,effort,turn,still=false) =>\n  turtle.sample(t,{speed:effort,turn,rest:1-effort,amount:still?0:1})",
+    "tradeoff": "Use effort in [0,1] and turn in [-1,1] here. Shape masks fit specific meshes. Skinned actors and morph targets are unsupported. Dispose the binding before its actor.",
+    "verify": "Seek twice to identical controls and time. Check shell rigidity and eye attachment. Compare amount zero with motion for extra eyes or fins. Duplicate anatomy in the rest mesh needs an asset fix."
+  },
+  {
+    "id": "life-soft-panel",
+    "title": "Shape a soft highlight and anchor a studio prop",
+    "tags": [
+      "Softbox",
+      "weiche Schatten",
+      "Bodenkontakt",
+      "Metall",
+      "Spiegelung",
+      "Licht",
+      "contact shadow",
+      "area light",
+      "Reflexion",
+      "Reflektion"
+    ],
+    "modules": [
+      "fixtures",
+      "lighting"
+    ],
+    "when": "A static spherical display prop appears to float on a horizontal floor at y=0. lighting is Salt Lighting. Its prop and floor meshes are ready for new materials.",
+    "do": "Use one analytic rectangular panel and an R8 contact sheet over a tight floor footprint. Apply the panel only to materials that need it.",
+    "code": "import {PanelLight,contactField} from 'saltkit-webgl/fixtures'\nconst lamp = new PanelLight({position:[1.5,2,2],target:[0,.4,0],width:1.6,height:.4})\nconst field = contactField([[0,.4,0,.4]],{size:128,min:[-2,-2],max:[2,2]})\nprop.material = lighting.surface({lamp,metalness:.78,roughness:.27})\nfloor.material = lighting.surface({...field.options,lamp:false})",
+    "tradeoff": "The contact is baked for a fixed sphere. Moving it leaves a stale patch. Call lamp.aim() after moving the light. Dispose the field after its receivers and release replaced materials.",
+    "verify": "Orbit the prop and change lamp width. The reflection shape should change while contact remains fixed at its base. Compare GPU time with lamp:false on both materials."
+  },
+  {
+    "id": "life-costume-detail",
+    "title": "Separate fabric grain from unique costume graphics",
+    "tags": [
+      "4K",
+      "Texturen",
+      "Stoff",
+      "Kostüm",
+      "Abzeichen",
+      "Details",
+      "Speicher",
+      "iGPU",
+      "Schrift",
+      "SDF",
+      "fabric",
+      "Mikrodetails",
+      "4K-Optik",
+      "PBR"
+    ],
+    "modules": [
+      "detail",
+      "lighting"
+    ],
+    "when": "A rigid badge needs crisp graphics and fine grain. lighting is Salt Lighting. badge has indexed UV geometry with normals. paintMap is linear RGB paint plus a signed distance field of radius 1.5 in alpha. tile is a seamless 128 by 128 height array.",
+    "do": "Keep the logo unique. Reuse a small repeating relief tile for slopes, brightness and roughness. Use matching distance radii at bake and draw time.",
+    "code": "import {reliefMap,withTangents,detailMaterial} from 'saltkit-webgl/detail'\nconst micro = reliefMap(tile,128,{strength:.6})\nwithTangents(badge.geometry)\nbadge.material = detailMaterial(lighting,{paintMap,micro,marks:'sdf',radius:1.5,\n  repeat:16,ink:0xe9b45f,roughness:.49})",
+    "tradeoff": "A repeating tile cannot reproduce arbitrary unique 4K photographs. Preserve RGB under zero alpha while decoding. Release maps separately after the last user.",
+    "verify": "Compare an oblique close-up, a distant shot and a slow zoom with the reference. Check letter edges and tiling, texture bytes including mipmaps, and GPU time at equal resolution."
+  },
+  {
+    "id": "life-distance-walk",
+    "title": "Lock walk-cycle phase to distance travelled",
+    "tags": [
+      "Fußrutschen",
+      "Gehgeschwindigkeit",
+      "Gehen",
+      "Laufen",
+      "Schrittlänge",
+      "Bewegung",
+      "walk",
+      "locomotion"
+    ],
+    "modules": [
+      "models"
+    ],
+    "when": "A walk slides when movement speed changes. url points to a GLB with an in-place Walk clip. strideMetres is the measured positive ground distance of a complete cycle at final scale.",
+    "do": "Add actor.root to the scene and move it once per frame. Pass actual accumulated ground travel after collision resolution to step. Keep a separate idle transition for stops.",
+    "code": "import {loadModel} from 'saltkit-webgl/models'\nconst asset = await loadModel(url)\nconst cycle = asset.clips.find(c => c.name==='Walk')\nif (!cycle) { asset.dispose(); throw Error('Missing Walk clip') }\nconst actor = asset.instantiate()\nconst step = metres => actor.sample('Walk', metres/strideMetres*cycle.duration,{loop:true})",
+    "tradeoff": "Use a calibrated cycle for each rig and gait. Sampling pauses the action and skips intermediate events. Keep this actor out of other mixer schedulers. Dispose actor and asset on removal.",
+    "verify": "Walk the same path with variable frame times. At equal distance compare sole positions. Push against a wall and check that commanded speed alone does not advance the walk."
+  }
+]

@@ -1,0 +1,43 @@
+[
+  {
+    "id": "assets-preview-switch",
+    "title": "Keep only the latest model choice during a rapid search",
+    "tags": [
+      "preview",
+      "model picker",
+      "Vorschau",
+      "Modellwechsel",
+      "decoder",
+      "Speicherbudget"
+    ],
+    "modules": [
+      "asset-preview",
+      "model-catalog"
+    ],
+    "when": "A furniture picker receives new selections faster than the current GLB can decode.",
+    "do": "Reuse one preview for all choices. Add only its current actor. Dispose it before closing the catalog.",
+    "code": "import {ModelPreview} from 'saltkit-webgl/asset-preview'\nconst preview = new ModelPreview(catalog)\nasync function choose(key) {\n  const actor = await preview.select(key)\n  if (actor && actor === preview.actor) scene.add(actor.root)\n}",
+    "tradeoff": "One slow cancelled decoder can delay the newest choice. A tight pool may release the visible model before the next one is ready.",
+    "verify": "Choose three models quickly. Confirm the final actor matches the last key and catalog.report().reserved falls to zero after decoding."
+  },
+  {
+    "id": "assets-preview-grid",
+    "title": "Reveal distant thumbnails without loading the intervening list",
+    "tags": [
+      "virtual grid",
+      "overscan",
+      "Vorschaubilder",
+      "Katalog",
+      "Tastatur",
+      "scroll"
+    ],
+    "modules": [
+      "asset-preview"
+    ],
+    "when": "A keyboard shortcut selects an item thousands of rows away in a fixed-height catalog.",
+    "do": "Calculate the target scroll offset first. Request thumbnails only for the returned half-open item range.",
+    "code": "import {previewWindow} from 'saltkit-webgl/asset-preview'\nconst r = previewWindow(10001, 4, 50, 100, 0, {reveal:10000})\nconst rows = items.slice(r.lo, r.hi)\nscroller.scrollTop = r.scrollTop",
+    "tradeoff": "The row pitch includes its gap. Recompute it when tile width or text sizing changes.",
+    "verify": "The final window spans indices 9992 through 10000. Check that the network log skips the intervening thumbnails."
+  }
+]

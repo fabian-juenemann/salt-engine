@@ -1,0 +1,117 @@
+[
+  {
+    "id": "aircraft-tour-guidance",
+    "title": "Start a guided survey flight and hand control to the player",
+    "tags": [
+      "flight pilot",
+      "autopilot",
+      "waypoints",
+      "air survey",
+      "Rundflug",
+      "Wegpunkte",
+      "Autopilot ausschalten"
+    ],
+    "modules": [
+      "flight-pilot",
+      "aircraft"
+    ],
+    "when": "A game needs a repeatable opening flight, a free-control handoff or a guided approach on an elevated field.",
+    "do": "Give FlightPilot a route and a tour preset. Advance once per frame in seconds and share the interpolated result with all consumers.",
+    "code": "import {FlightPilot} from 'saltkit-webgl/flight-pilot'\nconst pilot = new FlightPilot({\n  route: [{x: 0, y: 210, z: 1800}, {x: 1600, y: 260, z: 1800}, {x: 1600, y: 240, z: -900}],\n  presets: [{mode: 'tour', y: 230, speed: 46, throttle: .65}]\n})\nconst pose = pilot.advance(1 / 60)",
+    "tradeoff": "Tours follow physical controls and need space for turns. Any direct axis input, including a zero absolute throttle, cancels guidance.",
+    "verify": "Watch pilot.completed at each turn, pose.agl above hills and pilot.auto after a manual roll. Rehearse a full loop after editing terrain."
+  },
+  {
+    "id": "aircraft-camera-model",
+    "title": "Frame an animated aircraft in the cockpit or from behind",
+    "tags": [
+      "airframe",
+      "chase camera",
+      "propeller",
+      "cockpit",
+      "Flugzeugmodell",
+      "Verfolgerkamera",
+      "Cockpitansicht",
+      "Fahrwerk"
+    ],
+    "modules": [
+      "aircraft-model",
+      "flight-camera",
+      "flight-pilot"
+    ],
+    "when": "A plane needs visible control surfaces, a moving propeller and stable wheel contact in an outside view.",
+    "do": "Load the optional model, then pass the same pose to the model and FlightCamera in that order. Mount model.root in the scene.",
+    "code": "import {PerspectiveCamera, Scene} from 'three'\nimport {createAircraftModel} from 'saltkit-webgl/aircraft-model'\nimport {FlightCamera} from 'saltkit-webgl/flight-camera'\nimport {FlightPilot} from 'saltkit-webgl/flight-pilot'\nconst scene = new Scene(), pilot = new FlightPilot()\nconst model = createAircraftModel({lean: true})\nscene.add(model.root)\nconst rig = new FlightCamera(new PerspectiveCamera(50, 16/9), {model})\nconst pose = pilot.advance(1 / 60)\nmodel.update(pose)\nrig.update(pose, 1 / 60)",
+    "tradeoff": "The procedural model builds geometry and an instrument map on demand. Share borrowed lighting and maps when displaying several planes.",
+    "verify": "Use rig.setView('cockpit') and check that the pilot disappears, the gauges move and the canopy stays visible. Dispose the model when leaving."
+  },
+  {
+    "id": "aircraft-mixed-controls",
+    "title": "Connect keys, a touch stick and gamepad to a pilot",
+    "tags": [
+      "gamepad throttle",
+      "flight input",
+      "touchscreen",
+      "Gashebel",
+      "Steuerknüppel",
+      "Tastatur",
+      "Bremsen"
+    ],
+    "modules": [
+      "flight-controls",
+      "flight-pilot"
+    ],
+    "when": "A pilot needs signed axes and a touch throttle lever. Use the existing game canvas in place of the sample element.",
+    "do": "Pass the canvas and optional touch elements. Sample once per frame. Use action for discrete changes and clear held controls on pause.",
+    "code": "import {bindFlightControls} from 'saltkit-webgl/flight-controls'\nimport {FlightPilot} from 'saltkit-webgl/flight-pilot'\nconst pilot = new FlightPilot()\nconst canvas = document.createElement('canvas')\nconst input = bindFlightControls(canvas, {\n  stick: document.getElementById('stick') ?? undefined,\n  throttle: document.getElementById('throttle') ?? undefined,\n  action(name) { if (name === 'flaps') pilot.cycleFlaps() }\n})\nexport const step = (dt = 1/60) => pilot.advance(dt, input.sample(dt))",
+    "tradeoff": "The canvas owns keyboard focus by default. A browser can block gamepad access. The input sample is reused and changes on the next step.",
+    "verify": "Release the throttle and confirm sample(dt).throttle is undefined. Blur the window during a turn. Verify a neutral roll on return and dispose input on exit."
+  },
+  {
+    "id": "aircraft-display-board",
+    "title": "Mount multiple live gauges with one route texture",
+    "tags": [
+      "flight instruments",
+      "chart",
+      "altimeter",
+      "tachometer",
+      "Instrumententafel",
+      "Drehzahlmesser",
+      "Karte",
+      "HUD"
+    ],
+    "modules": [
+      "flight-instruments",
+      "instruments"
+    ],
+    "when": "A cockpit or observation desk redraws a map or uploads a text canvas every frame.",
+    "do": "Create a board once, mount all screens on the same rigid frame and update uniforms from the shared pose. FlightReadout can throttle separate HTML text updates.",
+    "code": "import {Group} from 'three'\nimport {createFlightInstruments} from 'saltkit-webgl/flight-instruments'\nconst board = createFlightInstruments({\n  lean: true, terrainHeight: (x,z) => 70 + 90 * Math.sin(z * .005)\n})\nboard.screen(null, 'primary', -.52)\nboard.screen(null, 'chart', .52)\nboard.mount(new Group())",
+    "tradeoff": "Baking samples the terrain once per texel at construction. The map is static and needs replacement after a route or elevation edit.",
+    "verify": "Call board.update(pose) repeatedly and check that board.routeMap.map.version stays fixed while the location marker moves. Call board.dispose() on exit."
+  },
+  {
+    "id": "assets-profile-bands",
+    "title": "Batch a turned prop with separate finishes on each band",
+    "tags": [
+      "lathe",
+      "packed geometry",
+      "profile bands",
+      "PBR",
+      "Drehkörper",
+      "Tasse",
+      "Profilringe",
+      "Geometrie bündeln"
+    ],
+    "modules": [
+      "packed-parts",
+      "packed-surface",
+      "lighting"
+    ],
+    "when": "A ceramic vessel, lamp shade or dashboard knob needs sharp transitions between bands without one mesh per colour.",
+    "do": "Set radius, height and finish on each ring. Bake the result into a single rigid mesh. Decode the square-root tint in the vertex hook.",
+    "code": "import {Group} from 'three'\nimport {Lighting} from 'saltkit-webgl/lighting'\nimport {skin, finish} from 'saltkit-webgl/packed-parts'\nconst light = new Lighting()\nconst clay = finish(0x875340, .62), brass = finish(0xae865b, .25, .75)\nconst body = skin(true)\nbody.profile([0,0,0], [[.28,0,brass],[.28,.02,clay],[.05,.21]], 20)\nconst coat = light.surface({packed:true, vertexColors:true, deform:'tint*=tint;'})\nconst shade = body.mesh(new Group(), coat, 'Shade')",
+    "tradeoff": "Bands have independent normals. Use lathe for a continuous finish. Separate animated pieces need separate pivots.",
+    "verify": "Inspect the silhouette under grazing light. Count one indexed mesh, then dispose its geometry and material when the prop leaves."
+  }
+]

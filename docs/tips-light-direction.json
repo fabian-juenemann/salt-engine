@@ -1,0 +1,284 @@
+[
+  {
+    "id": "light-use-studio",
+    "title": "Direct and measure a shot with Light Studio",
+    "tags": [
+      "light rig",
+      "directLighting",
+      "lighting",
+      "AI",
+      "Lichtregie",
+      "Lichtstudio",
+      "Beleuchtung",
+      "salt_light"
+    ],
+    "modules": [
+      "light-rig",
+      "light-direction",
+      "light-director",
+      "light-scheduler"
+    ],
+    "when": "A new scene needs a clear light source and a readable subject on an unknown device.",
+    "do": "Read salt://guide/light-studio. Choose a clock and intent. Connect optional work to the scheduler. Calibrate after loading the scene. The script assumes a Stage, a WeatherCycle, an existing Lighting and a RayReflections lamp used on a surface.",
+    "code": "import {directLighting} from 'saltkit-webgl/light-rig'\nconst rig = directLighting(stage, {light, weather, intent:'practical',\n  scheduler:{onWeight(w) { panel.weight = w }}\n})\nconst shot = rig.calibrate({subject:[0.3,0.2,0.35,0.5]})\nconsole.log(shot.after.issues, shot.after.loss)",
+    "tradeoff": "The intent cannot place lamps or select scene geometry. The authoring model chooses the framing and connects receivers.",
+    "verify": "Check the frame at full and reduced weight. Read rig.report().budget after warmup and examine the subject in motion."
+  },
+  {
+    "id": "light-direct-shot",
+    "title": "Check a loaded shot with the existing LightControl",
+    "tags": [
+      "directScene",
+      "salt_light",
+      "shot calibration",
+      "camera cut",
+      "Lichtregie",
+      "Szenenkalibrierung"
+    ],
+    "modules": [
+      "light-director",
+      "light-direction",
+      "focus-light",
+      "runtime"
+    ],
+    "when": "A custom player already applies a LightControl to stage. The subject looks flat or clipped.",
+    "do": "Use salt_light to plan the shot. Supply the chosen intent, focus control and normalized subject region to directScene. Inspect the result before resuming animation.",
+    "code": "import {directScene} from 'saltkit-webgl/light-director'\nconst report = directScene(stage,{\n  focus,\n  intent,\n  subject,\n  width:160,\n  height:90,\n  steps:2\n})\nif (!report.accepted) console.warn(report.reason,report.after.issues)",
+    "tradeoff": "A fixed-time check can take up to five synchronous draws. Run on load or cut only.",
+    "verify": "Log report.attempts.length, report.before.loss, report.after.loss and report.after.clipped on load and across a hard cut. Confirm total calibration stays within 5 draws and zero calibration draws occur during steady frames."
+  },
+  {
+    "id": "light-cue-tracks",
+    "title": "Drive timed lighting transitions and hard cuts with LightCues",
+    "tags": [
+      "LightCues",
+      "lighting timeline",
+      "hard cut",
+      "easing",
+      "Lichtverlauf",
+      "Schnitt"
+    ],
+    "modules": [
+      "light-cues",
+      "light-control",
+      "light-studio"
+    ],
+    "when": "An existing LightControl needs a timed transition. Supply three authored light patches and a stage clock.",
+    "do": "Use a single update hook. For light-rig pass the keys as cues and call rig.cue(time) instead of installing another control.",
+    "code": "import {LightCues} from 'saltkit-webgl/light-cues'\nconst cues = new LightCues([\n  {...introLook,at:0},\n  {...peakLook,at:6,ease:'cinema'},\n  {...cutLook,at:10,cut:true}\n])\nstage.use(() => {\n  control.beginFrame()\n  cues.apply(control.studio,Math.min(cues.duration,stage.time))\n  control.update()\n})",
+    "tradeoff": "Cues own their sampled settings. Pause their writes during calibration to avoid overwriting corrections.",
+    "verify": "Seek forward and backward across 0, 6 and 10 seconds. Confirm the cinema curve eases smoothly into 6, snaps cleanly on the cut at 10, and matches cues.sample(t) without drift."
+  },
+  {
+    "id": "light-automatic-load",
+    "title": "Scale lighting cost to GPU frame budget with scheduleLight",
+    "tags": [
+      "LightScheduler",
+      "scheduleLight",
+      "GPU budget",
+      "adaptive quality",
+      "Laststeuerung",
+      "Leistungsbudget"
+    ],
+    "modules": [
+      "light-scheduler",
+      "lighting-budget",
+      "runtime"
+    ],
+    "when": "A stage with optional ray effects has uneven frame times. There is no active scheduler yet.",
+    "do": "Connect a weight callback. At zero skip optional work. A light rig accepts the same options through scheduler.",
+    "code": "import {scheduleLight} from 'saltkit-webgl/light-scheduler'\nconst scheduler = scheduleLight(stage, {\n  floor:30, loss:5, onWeight(w) { panel.weight = w }\n})",
+    "tradeoff": "Warmup and conservative ramp up delay quality recovery after brief GPU spikes. The scheduler depends on your onWeight callback producing smooth visual scaling and does not reduce unrelated geometry cost.",
+    "verify": "Compare the same route at fixed dimensions. Inspect scheduler.report() after warmup and under load. Track weight, p95 and FPS loss."
+  },
+  {
+    "id": "light-bind-controls",
+    "title": "Bind weather, exposure protection and light subsystems in one LightControl",
+    "tags": [
+      "LightControl",
+      "exposure protection",
+      "beginFrame",
+      "shadow toe",
+      "Lichtsteuerung",
+      "Belichtungsschutz"
+    ],
+    "modules": [
+      "light-control",
+      "lighting",
+      "lens",
+      "night-light",
+      "focus-light"
+    ],
+    "when": "An existing player updates weather, lens and manual light values in a custom order. It has no active light control.",
+    "do": "Apply weather exactly once between beginFrame and update. Pass the stage lens you actually render through. Supply focus only when it is wired to a local lamp.",
+    "code": "import {LightControl} from 'saltkit-webgl/light-control'\nconst control = stage.own(new LightControl({stage, light, lens, night, focus}))\nstage.use((s,dt) => {\n  control.beginFrame()\n  const frame = weather.sample(s.time, light)\n  control.update(frame,dt)\n})",
+    "tradeoff": "The control report describes linear inputs. Screen clipping requires a separate image check.",
+    "verify": "Look for a stable exposure after two identical draws. Check warnings and limited in control.report()."
+  },
+  {
+    "id": "light-share-emitter",
+    "title": "Use one window for glossy reflection and diffuse light",
+    "tags": [
+      "panel",
+      "window",
+      "ray",
+      "GGX",
+      "reflection",
+      "Lichtfläche",
+      "Fenster",
+      "Reflexion"
+    ],
+    "modules": [
+      "ray-reflections",
+      "emitter-bounce",
+      "lighting"
+    ],
+    "when": "A luminous rectangle above a surface needs a reflection and local diffuse light.",
+    "do": "Share the same half axes, linear color and power. Align the emitting normal with the receiver. Use a visibility mask for walls.",
+    "code": "import {RayReflections} from 'saltkit-webgl/ray-reflections'\nimport {EmitterBounce} from 'saltkit-webgl/emitter-bounce'\nconst panel = stage.own(new RayReflections({capacity:1}))\npanel.set(0,[0,3,0],[1,0,0],[0,0,0.5],[1,0.7,0.48],2)\nconst fill = stage.own(new EmitterBounce({lamp:panel, range:6}))\nconst floor = light.surface({lamp:fill, roughness:0.22})",
+    "tradeoff": "A rectangular approximation omits interior detail. Reusing the uniform avoids another texture but costs fragment shading.",
+    "verify": "Inspect a grazing angle and an occluded surface. Compare GPU time with both weights at zero and at one."
+  },
+  {
+    "id": "light-inspect-pixels",
+    "title": "Measure the subject on one presented frame",
+    "tags": [
+      "dark",
+      "night",
+      "histogram",
+      "capture",
+      "Schwarz",
+      "Kontrast",
+      "Bildmessung"
+    ],
+    "modules": [
+      "light-frame",
+      "light-review",
+      "shadow-toe",
+      "light-control"
+    ],
+    "when": "An active stage shows a dark subject. Linear exposure values alone cannot diagnose the displayed image.",
+    "do": "Sample a small frame once. Examine black fraction and linear subject contrast before enabling the shadow toe on an existing lens.",
+    "code": "import {captureNextLight} from 'saltkit-webgl/light-frame'\nimport {analyzeLightFrame} from 'saltkit-webgl/light-review'\nconst f = await captureNextLight(stage)\nconst measured = analyzeLightFrame(f.rgba, f.width, f.height, {subject:[0.3,0.2,0.3,0.5]})\nconsole.log(measured.frame.black, measured.contrastEV)",
+    "tradeoff": "Reading pixels can stall the renderer. A toe curve may lift shadows too far.",
+    "verify": "Compare the same paused shot with and without toe protection. Preserve bright highlights and a genuinely dark sky."
+  },
+  {
+    "id": "light-static-visibility",
+    "title": "Bake static occlusion for a planar receiver",
+    "tags": [
+      "BVH",
+      "shadows",
+      "visibility",
+      "offline",
+      "Schattenkarte",
+      "Verdeckung"
+    ],
+    "modules": [
+      "ray-mask",
+      "ray-mask-bake",
+      "ray-mask-codec"
+    ],
+    "when": "The floor and main occluders stay fixed. A lamp or the sun casts a costly shadow.",
+    "do": "Use three-mesh-bvh at build time. Store the encoded chart. In the player decode it once and attach mask.filter(0) for the corresponding sun direction.",
+    "code": "import {bakeRayMask} from 'saltkit-webgl/ray-mask-bake'\nimport {encodeRayMask} from 'saltkit-webgl/ray-mask-codec'\nconst chart = await bakeRayMask(staticRoot, {\n  origin:[-4,0,4],u:[8,0,0],v:[0,0,-8],\n  sources:[{direction:[0,1,0],angularRadius:0.01}],\n  width:128,height:128,samples:32\n})\nconst bytes = encodeRayMask(chart)",
+    "tradeoff": "A fixed chart belongs to its source, plane and occluders. Rebuild when they move.",
+    "verify": "Compare edge pixels against a dense reference. Record chart.stats.rays, chart.stats.bytes and bytes.byteLength."
+  },
+  {
+    "id": "light-street-blockers",
+    "title": "Keep moving shadows aligned with traffic",
+    "tags": [
+      "traffic",
+      "penumbra",
+      "vehicles",
+      "Auto",
+      "Schatten",
+      "Verkehr"
+    ],
+    "modules": [
+      "vehicle-lights",
+      "street-shadows",
+      "ray-shadows"
+    ],
+    "when": "Cars cross lamp pools. A static mask misses moving shadows.",
+    "do": "Wire StreetShadows.header and uniforms into the lamp shader. Multiply the lamp contribution by saltStreetVisibility(P,lampVector). Supply stable vehicle ids and world transforms. Use RayShadows for a separate sun filter.",
+    "code": "import {StreetShadows} from 'saltkit-webgl/street-shadows'\nimport {VehicleLights} from 'saltkit-webgl/vehicle-lights'\nconst boxes = stage.own(new StreetShadows({capacity:3}))\nconst vehicles = new VehicleLights(boxes)\nstage.use((s,dt) => {\n  vehicles.begin(s.camera.position)\n  for (const car of cars) vehicles.offer(car.id,car.matrixWorld,car.visible)\n  vehicles.end(dt,rig.weight)\n})",
+    "tradeoff": "The proxy omits details like wheels and cannot reproduce an arbitrary silhouette.",
+    "verify": "Check a stopped vehicle, a turn, a lamp crossing and an abrupt camera cut. Ensure stale slots fade away."
+  },
+  {
+    "id": "light-stable-reflectors",
+    "title": "Schedule captures and select reflection sources",
+    "tags": [
+      "puddle",
+      "capture",
+      "hysteresis",
+      "Pfütze",
+      "Spiegelung"
+    ],
+    "modules": [
+      "ray-candidates",
+      "ray-reflections",
+      "reflection-clock"
+    ],
+    "when": "A moving camera sees more illuminated windows than there are reflection slots.",
+    "do": "Give the selector and reflector the same capacity. Update selection with the active camera. If you also use a planar capture, mark only a successful refresh.",
+    "code": "import {RayCandidates} from 'saltkit-webgl/ray-candidates'\nimport {ReflectionClock} from 'saltkit-webgl/reflection-clock'\nconst slots = new RayCandidates({items,capacity:panel.capacity})\nconst clock = new ReflectionClock({mode:'planar'})\nstage.use((s,dt) => {\n  slots.update(dt,s.camera,rig.weight,panel)\n  if (rig.weight>0 && clock.due(s.time,s.camera) && refreshMirror()) {\n    clock.mark(s.time,s.camera)\n  }\n})",
+    "tradeoff": "Selection and capture cadence can lag a fast pan. Reflectors approximate only the specified rectangles.",
+    "verify": "Record a slow pan and a teleport. Inspect slot transitions, clock.report().reason and the number of refreshes."
+  },
+  {
+    "id": "light-weather-fill",
+    "title": "Combine moving cloud shadows with local diffuse fill",
+    "tags": [
+      "cloud",
+      "fill",
+      "sky",
+      "Wolken",
+      "Himmel",
+      "Aufhellung"
+    ],
+    "modules": [
+      "sky-shade",
+      "bounce-light",
+      "lighting"
+    ],
+    "when": "Overcast surfaces look flat or the underside of an object needs a restrained local bounce.",
+    "do": "Connect a sun filter and diffuse lamp to the receiving material. Update the cloud pattern using simulation seconds and match the direction to the scene wind.",
+    "code": "import {SkyShade} from 'saltkit-webgl/sky-shade'\nimport {BounceLight} from 'saltkit-webgl/bounce-light'\nconst shade = new SkyShade()\nconst lamp = stage.own(new BounceLight({capacity:1}))\nlamp.set(0,[0,0,0],[0,1,0],[1,0.6,0.3],0.2,1,4)\nconst surface = light.surface({filter:shade,lamp})\nstage.use(s => { shade.update(s.time,{strength:0.4,windX:1,windZ:0.2}) })",
+    "tradeoff": "Approximate fill can leak through a wall. It costs fragment work on receiving surfaces.",
+    "verify": "Review the lit and occluded sides in motion. Compare GPU time with the same surface before the addition."
+  },
+  {
+    "id": "light-three-hybrid",
+    "title": "Drive standard Three.js lights and shadows from Salt WeatherCycle and sky",
+    "tags": [
+      "hybrid",
+      "Three.js",
+      "MeshStandardMaterial",
+      "DirectionalLight",
+      "HemisphereLight",
+      "PCFShadowMap",
+      "clippingPlanes",
+      "syncThreeLights",
+      "WeatherCycle",
+      "Mischbetrieb",
+      "Sonnenschatten",
+      "Himmel",
+      "desert sun",
+      "hard shadows"
+    ],
+    "modules": [
+      "light-rig",
+      "weather",
+      "lighting",
+      "runtime"
+    ],
+    "when": "A scene mixes Salt sky, weather or time-of-day transitions with standard Three.js MeshStandardMaterial meshes that need PCFShadowMap, clippingPlanes, CanvasTexture decals, metallic PBR reflections or imported GLBs.",
+    "do": "Use directLighting with WeatherCycle and env:true (or syncThreeEnvironment) so metallic Three.js meshes reflect Salt's sky via PMREM instead of rendering black. Add rig.light.sky() to the scene, call syncThreeLights inside stage.use, and use rig.setWeatherTime(sec) when scrubbing sun position per story act.",
+    "code": "import { DirectionalLight, FogExp2, HemisphereLight } from 'three'\nimport { Stage } from 'saltkit-webgl/runtime'\nimport { WeatherCycle } from 'saltkit-webgl/weather'\nimport { directLighting, syncThreeLights } from 'saltkit-webgl/light-rig'\n\nconst stage = new Stage({ canvas, measure: true })\nstage.renderer.shadowMap.enabled = true\nconst weather = new WeatherCycle({ duration: 120, yaw: -1.8, haze: 0.004, keys: [{ at: 0, hour: 12.5, cloud: 0.08 }, { at: 0.5, hour: 17.6, cloud: 0.2 }] })\nconst rig = directLighting(stage, { intent: 'natural', weather, env: true, scheduler: false })\nstage.scene.add(stage.own(rig.light.sky()))\nconst sun = new DirectionalLight(0xffffff, 3)\nsun.castShadow = true\nconst hemi = new HemisphereLight(0xffffff, 0x776655, 0.8)\nconst fog = new FogExp2(0xdde6f0, 0.002)\nstage.scene.fog = fog\nstage.scene.add(sun, sun.target, hemi)\nstage.use(() => { syncThreeLights(rig, { sun, hemi, fog }, { distance: 80, sunScale: 0.9, hemiScale: 0.7 }) })\n// Optional deterministic act time for Director.seek(): rig.setWeatherTime(60)\nstage.start()",
+    "tradeoff": "Standard Three.js meshes follow DirectionalLight shadows, PMREM sky IBL and clippingPlanes while Salt surfaces (light.surface) follow SunCache and Salt shaders. Tune sunScale and hemiScale once so both worlds match visually.",
+    "verify": "Advance weather from noon to sunset and verify Three.js shadows, sky dome, fog color and highlights transition together without shader recompiles."
+  }
+]

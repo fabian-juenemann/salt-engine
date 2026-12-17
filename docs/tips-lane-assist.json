@@ -1,0 +1,28 @@
+[
+  {
+    "id": "game-lane-assist",
+    "title": "Reserve a safe lane change and clear a crossing",
+    "tags": [
+      "Spurwechsel",
+      "Steuerung",
+      "Ampel",
+      "Fußgänger",
+      "Straßenverkehr",
+      "traffic",
+      "lane change",
+      "pedestrian crossing",
+      "driving",
+      "queue"
+    ],
+    "modules": [
+      "lane-assist",
+      "traffic-comfort",
+      "traffic"
+    ],
+    "when": "A guided vehicle should leave a queue on a parallel lane. The same traffic must yield at a crossing.",
+    "do": "Pair aligned lanes and drive one ID. Render lanePose for the sliding rear bumper. Allow pedestrians after signal reaches red.",
+    "code": "import {LaneAssist, lanePose} from 'saltkit-webgl/lane-assist'\nconst t = new LaneAssist({smoothStops:true})\nt.addLane(0, [[0,0,0],[0,0,240]])\nt.addLane(1, [[3,0,0],[3,0,240]])\nt.pair(0,1).crossing([0,1], {at:140})\nt.add({id:0,lane:0,distance:20,speed:9})\nt.drive(0,null,-1).advance(1/30)\nconst rear = lanePose(t.sample(0))",
+    "tradeoff": "One assisted driver, one extra slot during the change. Use flat straight pairs and keep ID -1 free.",
+    "verify": "Block the target, release it and check one visible vehicle per ID. Request red with a bus over the line and wait for its tail to clear."
+  }
+]

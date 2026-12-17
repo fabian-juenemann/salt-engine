@@ -1,0 +1,28 @@
+[
+  {
+    "id": "swim-photo-school",
+    "title": "Bind photographic fish to moving school positions",
+    "tags": [
+      "fish",
+      "school",
+      "photo",
+      "swim",
+      "fins",
+      "Fischschwarm",
+      "Flossen",
+      "Fototextur"
+    ],
+    "modules": [
+      "swim-school",
+      "flock",
+      "models",
+      "lighting",
+      "underwater"
+    ],
+    "when": "A small group should keep real markings and move with the school. Supply a FishSchool, a loaded fish-kit asset, shared Lighting, Underwater and a stage.",
+    "do": "Select unique indices, add the binding root and advance the school once per simulation step. Hide its procedural root to prevent duplicate animals.",
+    "code": "import {bindSchoolModels} from 'saltkit-webgl/swim-school'\nconst fish = stage.own(bindSchoolModels(school, model, {indices:[0],light,sea}))\nschool.root.visible = false\nstage.scene.add(fish.root)\nstage.use(({camera,dimensions},dt) => {\n  school.advance(dt)\n  fish.update(camera,dimensions.y)\n})",
+    "tradeoff": "Requires a +X mesh with a photographic mask, _FIN, _PIV and swim metadata. Each visible group of up to eight uses a draw.",
+    "verify": "With one fish in view, check fish.stats.draws is 1. Pause the school and confirm that the tail stops while the camera remains free."
+  }
+]

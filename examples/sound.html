@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Klanggewebe · Salt Engine</title>
+  <link rel="stylesheet" href="./sound.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span></div>
+    <a class="back" href="../" aria-label="Zurück zum Techniklabor" title="Zurück zum Techniklabor">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7-7-7 7 7 7"/></svg><span>Techniklabor</span>
+    </a>
+    <div class="volume">
+      <button id="headphones" type="button" aria-label="Raumklang für Kopfhörer" aria-pressed="false" title="Raumklang für Kopfhörer einschalten">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 15v-3a9 9 0 0 1 18 0v3M5 13h2v7H5a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2zm14 0h-2v7h2a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2z"/></svg>
+      </button>
+      <input id="volume" type="range" min="0" max="100" step="1" value="28" aria-label="Lautstärke" title="Lautstärke">
+    </div>
+    <button id="power" type="button" aria-label="Ton einschalten" aria-pressed="false" disabled>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2z"/><path class="off" d="M16 9l6 6m-6 0 6-6"/><path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>
+      <span class="off">Ton ein<span class="long">schalten</span></span><span class="on">Stumm<span class="long">schalten</span></span>
+    </button>
+  </header>
+  <main>
+    <canvas id="view" tabindex="0" role="button" aria-label="Klanggewebe spielen" aria-describedby="hint instructions" aria-keyshortcuts="1 2 3 4 5 6 7 8 ArrowLeft ArrowRight ArrowUp ArrowDown Enter Space">
+      Das Klanggewebe lässt sich mit den Zifferntasten 1 bis 8 spielen.
+    </canvas>
+    <div class="title">
+      <div class="eyebrow"><span id="roomName">Kuppelsaal</span></div>
+      <h1>Klanggewebe</h1>
+    </div>
+    <aside class="readout" aria-label="Aktueller Ton und Stereopegel" aria-live="off">
+      <div class="note"><strong id="note">C4</strong><span id="frequency">262 Hz</span></div>
+      <div class="channel"><span>L</span><i><b id="left"></b></i></div>
+      <div class="channel"><span>R</span><i><b id="right"></b></i></div>
+      <div id="timbre">Sanft</div>
+    </aside>
+    <div id="hint">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 13V6a1.5 1.5 0 1 1 3 0v5-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v6-3a1.5 1.5 0 0 1 3 0v6q0 7-6.5 7c-2.7 0-4.1-.7-5.8-3L3 13a1.5 1.5 0 0 1 2.4-1.6l1.1 1.6z"/></svg>
+      <span>Saiten zupfen oder Mikrofon ziehen<span class="keys"> · <kbd>1</kbd> bis <kbd>8</kbd> drücken</span></span>
+    </div>
+    <div class="actions">
+      <button id="room" type="button" aria-pressed="false" aria-describedby="roomName">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10a8 8 0 0 1 16 0v10m-9-9-3 3 3 3m-3-3h8m-3-3 3 3-3 3"/></svg>
+        <span id="roomLabel">Saal öffnen</span>
+      </button>
+      <button id="record" type="button" aria-pressed="false">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 13v-2m4 7V6m4 10V8m4 13V3m4 11v-4"/></svg>
+        <span id="recordLabel">Folge einspielen</span>
+      </button>
+    </div>
+    <button type="button" id="reset" title="Versuch zurücksetzen" aria-label="Versuch zurücksetzen">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4v7h7M3.3 10a9 9 0 1 1 1 7"/></svg>
+    </button>
+    <span id="instructions" class="sr">Zum Hören zuerst Ton einschalten. Links und rechts wechseln den Ton, oben und unten die Klangfarbe. Eingabe und Leertaste spielen den Ton. Manuelles Spielen pausiert die Tonfolge. Die Zupfhöhe verändert den Klang. Für eine eigene Schleife Folge einspielen wählen und acht Töne spielen.</span>
+    <p id="status" role="status">Instrument wird aufgebaut …</p>
+  </main>
+  <footer>
+    <div class="transport">
+      <button type="button" id="play" aria-label="Tonfolge pausieren" title="Tonfolge pausieren" aria-pressed="true">
+        <svg class="on" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
+        <svg class="off" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.8 20 12 6 20.2z"/></svg>
+      </button>
+      <div><span id="track">Tonfolge</span><div id="beats" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
+    </div>
+    <label class="field tempo">
+      <span>Tempo <output id="bpm" for="tempo" aria-live="off">96 BPM</output></span>
+      <input type="range" id="tempo" aria-label="Tempo" min="48" max="144" step="2" value="96">
+    </label>
+    <label class="field mic">
+      <span>Mikrofon <output id="position" for="mic" aria-live="off">Mitte</output></span>
+      <input type="range" id="mic" aria-label="Mikrofonposition" min="-140" max="140" step="5" value="0">
+    </label>
+    <button id="screen" type="button" role="switch" aria-checked="false" aria-label="Schallschirm" aria-describedby="path">
+      <span>Schallschirm<small id="path">Direktschall</small></span><i aria-hidden="true"></i>
+    </button>
+  </footer>
+  <div class="sr" id="announce" role="status"></div>
+  <noscript>Für dieses Instrument muss JavaScript aktiviert sein.</noscript>
+  <script type="module" src="./sound.js"></script>
+</body>
+</html>

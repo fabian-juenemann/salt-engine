@@ -1,0 +1,24 @@
+[
+  {
+    "id": "skin-detail-catchlights",
+    "title": "Add an iris ring and catchlight without a second eye mesh",
+    "tags": [
+      "iris",
+      "realistic eyes",
+      "catchlight",
+      "Augen",
+      "Lichtreflex",
+      "Hornhaut",
+      "Augenfarbe"
+    ],
+    "modules": [
+      "skin-detail",
+      "dermis"
+    ],
+    "when": "A private cornealEye material called eye already has iris and sclera maps. The pupil looks flat in close-up.",
+    "do": "Apply irisDetail before warmup. Tint the inner ring and keep the original lens for the gaze controller.",
+    "code": "import {irisDetail} from 'saltkit-webgl/skin-detail'\nconst lens = eye.uniforms.lens.value\nirisDetail(eye, {ring:[1.9,1.2,0.64]})",
+    "tradeoff": "Extra fragment math is visible at large coverage. The patch is specific to cornealEye and cannot be installed twice on one material.",
+    "verify": "Check eye.uniforms.lens.value === lens. Rotate the eyes under a stationary key light and inspect the highlights at both edges of the iris. The eye draw count should stay unchanged."
+  }
+]

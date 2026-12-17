@@ -1,0 +1,606 @@
+{
+  "version": 1,
+  "kit": "flight",
+  "name": "Nordflug",
+  "environment": {
+    "startLight": 0,
+    "lights": [
+      {
+        "name": "Morgen",
+        "sun": [-0.33, 0.186, 0.91],
+        "tint": "#ffc48e",
+        "energy": 4.7,
+        "sky": "#377cb8",
+        "horizon": "#ffd1b6",
+        "air": "#9bcdec",
+        "haze": 0.82,
+        "exposure": 1.08
+      },
+      {
+        "name": "Mittag",
+        "sun": [0.35, 0.82, 0.55],
+        "tint": "#fff7e8",
+        "energy": 4.35,
+        "sky": "#307bc1",
+        "horizon": "#cae9ff",
+        "air": "#9ccbeb",
+        "haze": 0.78,
+        "exposure": 0.93
+      },
+      {
+        "name": "Abend",
+        "sun": [0.26, 0.083, 0.966],
+        "tint": "#ffae6f",
+        "energy": 5.2,
+        "sky": "#424f84",
+        "horizon": "#f8a17e",
+        "air": "#b796ac",
+        "haze": 1.1,
+        "exposure": 1.28
+      }
+    ],
+    "clouds": {"base": 730, "depth": 740, "cover": 0.431, "seed": 371},
+    "wind": {"x": 0.55, "z": -1.85, "gusts": 0.58},
+    "water": {"deep": "#103245", "shelf": "#226972", "shore": "#7ab7aa", "waves": 0.84},
+    "bloom": 0.17,
+    "glare": 0.52
+  },
+  "vehicle": {
+    "mass": 1050,
+    "power": 140000,
+    "hardLanding": 3.2,
+    "assist": true,
+    "livery": {
+      "paint": "#f5f2e9",
+      "stripe": "#16465b",
+      "accent": "#dd7b36",
+      "leather": "#a05c37",
+      "display": "#64ead4",
+      "registration": "LN-RYS"
+    }
+  },
+  "world": {
+    "field": {
+      "name": "Vika",
+      "region": "Nordland",
+      "width": 32,
+      "asphalt": "#626266",
+      "markings": "#f6f1dc",
+      "line": "#f4b032",
+      "roof": "#93423b",
+      "hangars": [
+        {"x": 151, "z": -136, "width": 40, "height": 11, "depth": 55},
+        {"x": 159, "z": -67, "width": 38, "height": 11, "depth": 55},
+        {"x": 153, "z": 107, "width": 48, "height": 13, "depth": 72}
+      ]
+    },
+    "route": [
+      {"label": "Vika", "x": 0, "y": 246, "z": 220},
+      {"label": "Fjord", "x": -1120, "y": 665, "z": 3150},
+      {"label": "Eisgrat", "x": -2920, "y": 970, "z": 525},
+      {"label": "Westkap", "x": -3100, "y": 605, "z": -2600},
+      {"label": "Lagune", "x": -120, "y": 540, "z": -4400},
+      {"label": "Leuchtfeuer", "x": 850, "y": 485, "z": -3100}
+    ],
+    "start": 0,
+    "presets": [
+      {"name": "Inselrunde", "mode": "tour", "x": 650, "y": 440, "z": -2300, "yaw": -0.22, "speed": 48, "vy": -0.8, "throttle": 0.67, "trim": 0, "flaps": 0},
+      {"name": "Start · 18", "mode": "start", "x": 0, "y": 8, "z": -506, "yaw": 0, "speed": 0, "vy": 0, "throttle": 0, "trim": 0, "flaps": 0.25},
+      {"name": "Anflug · 18", "mode": "approach", "x": 0, "y": 51, "z": -1160, "yaw": 0, "speed": 32, "vy": -1.6, "throttle": 0.25, "trim": 0, "flaps": 0.7},
+      {"name": "Wolkendecke", "mode": "free", "x": 1100, "y": 1580, "z": -2700, "yaw": -0.4, "speed": 56, "vy": 0, "throttle": 0.74, "trim": 0, "flaps": 0}
+    ],
+    "land": {
+      "seed": 4715,
+      "snowLine": 685,
+      "treeLine": 270,
+      "trees": 9500,
+      "materials": {
+        "moor": "aerial_rocks_04",
+        "cliff": "rock_face_04",
+        "sand": "aerial_sand",
+        "meadow": "grass_ground"
+      },
+      "colors": {
+        "moor": "#807944",
+        "meadow": "#708143",
+        "cliff": "#685f55",
+        "snow": "#f0f3f5",
+        "sand": "#dccba5",
+        "evergreen": "#314934",
+        "roof": "#393c42",
+        "siding": [
+          "#963126",
+          "#ac4531",
+          "#dbc788",
+          "#ded2bd",
+          "#6c7776"
+        ]
+      },
+      "islands": [
+        {
+          "shape": "fjord",
+          "at": [
+            175,
+            -350
+          ],
+          "size": [
+            15300,
+            17300
+          ],
+          "yaw": 2,
+          "height": 1550
+        },
+        {
+          "shape": "spine",
+          "at": [
+            -12100,
+            1900
+          ],
+          "size": [
+            14800,
+            24500
+          ],
+          "yaw": -8,
+          "height": 2380
+        },
+        {
+          "shape": "spine",
+          "at": [
+            11400,
+            1100
+          ],
+          "size": [
+            12200,
+            22400
+          ],
+          "yaw": 7,
+          "height": 2110
+        },
+        {
+          "shape": "spine",
+          "at": [
+            330,
+            14900
+          ],
+          "size": [
+            16400,
+            25900
+          ],
+          "yaw": -74,
+          "height": 2160
+        },
+        {
+          "shape": "spine",
+          "at": [
+            -3650,
+            -16400
+          ],
+          "size": [
+            12500,
+            25300
+          ],
+          "yaw": 70,
+          "height": 1830
+        },
+        {
+          "shape": "cape",
+          "at": [
+            4300,
+            -10650
+          ],
+          "size": [
+            7700,
+            16400
+          ],
+          "yaw": 27,
+          "height": 1340
+        },
+        {
+          "shape": "cape",
+          "at": [
+            5380,
+            -3350
+          ],
+          "size": [
+            4380,
+            7200
+          ],
+          "yaw": -14,
+          "height": 960
+        },
+        {
+          "shape": "reef",
+          "at": [
+            -550,
+            -5600
+          ],
+          "size": [
+            2900,
+            3380
+          ],
+          "yaw": 26,
+          "height": 156
+        },
+        {"shape":"spine","at":[775,8670],"size":[5920,13400],"yaw":-68,"height":1920},
+        {
+          "shape": "strand",
+          "at": [
+            60,
+            20
+          ],
+          "size": [
+            1450,
+            2080
+          ],
+          "yaw": -7,
+          "height": 18
+        },
+        {
+          "shape": "strand",
+          "at": [
+            635,
+            130
+          ],
+          "size": [
+            925,
+            1470
+          ],
+          "yaw": -17,
+          "height": 41
+        },
+        {
+          "shape": "strand",
+          "at": [
+            -490,
+            235
+          ],
+          "size": [
+            735,
+            1120
+          ],
+          "yaw": 9,
+          "height": 34
+        },
+        {
+          "shape": "strand",
+          "at": [
+            -800,
+            -1000
+          ],
+          "size": [
+            760,
+            675
+          ],
+          "yaw": 25,
+          "height": 25
+        },
+        {
+          "shape": "strand",
+          "at": [
+            -465,
+            -1250
+          ],
+          "size": [
+            405,
+            265
+          ],
+          "yaw": -22,
+          "height": 9
+        },
+        {
+          "shape": "strand",
+          "at": [
+            835,
+            -1150
+          ],
+          "size": [
+            620,
+            900
+          ],
+          "yaw": -32,
+          "height": 53
+        },
+        {
+          "shape": "strand",
+          "at": [
+            542,
+            -1445
+          ],
+          "size": [
+            460,
+            222
+          ],
+          "yaw": 25,
+          "height": 14
+        },
+        {
+          "shape": "strand",
+          "at": [
+            339,
+            -1620
+          ],
+          "size": [
+            245,
+            214
+          ],
+          "yaw": 25,
+          "height": 6
+        },
+        {
+          "shape": "strand",
+          "at": [
+            -594,
+            1365
+          ],
+          "size": [
+            655,
+            990
+          ],
+          "yaw": 17,
+          "height": 38
+        },
+        {
+          "shape": "strand",
+          "at": [
+            705,
+            1115
+          ],
+          "size": [
+            765,
+            425
+          ],
+          "yaw": 31,
+          "height": 22
+        },
+        {
+          "shape": "strand",
+          "at": [
+            1040,
+            1770
+          ],
+          "size": [
+            520,
+            390
+          ],
+          "yaw": -3,
+          "height": 14
+        },
+        {
+          "shape": "strand",
+          "at": [
+            -871,
+            -2060
+          ],
+          "size": [
+            795,
+            488
+          ],
+          "yaw": 42,
+          "height": 28
+        },
+        {
+          "shape": "strand",
+          "at": [
+            -1270,
+            705
+          ],
+          "size": [
+            535,
+            1605
+          ],
+          "yaw": 12,
+          "height": 94
+        }
+      ],
+      "villages": [
+        {
+          "at": [
+            -324,
+            0
+          ],
+          "yaw": -5,
+          "houses": 38,
+          "spacing": 22,
+          "harbor": true
+        },
+        {
+          "at": [
+            372,
+            46
+          ],
+          "yaw": 8,
+          "houses": 35,
+          "spacing": 21,
+          "harbor": false
+        },
+        {
+          "at": [
+            670,
+            21
+          ],
+          "yaw": 5,
+          "houses": 20,
+          "spacing": 25,
+          "harbor": true
+        },
+        {
+          "at": [
+            -763,
+            -1010
+          ],
+          "yaw": 63,
+          "houses": 16,
+          "spacing": 22,
+          "harbor": true
+        },
+        {
+          "at": [
+            709,
+            -1140
+          ],
+          "yaw": 32,
+          "houses": 15,
+          "spacing": 20,
+          "harbor": true
+        },
+        {
+          "at": [
+            -613,
+            1425
+          ],
+          "yaw": 16,
+          "houses": 21,
+          "spacing": 24,
+          "harbor": true
+        }
+      ],
+      "beacons": [
+        {
+          "at": [
+            322,
+            -1630
+          ],
+          "height": 22,
+          "period": 4.8
+        },
+        {
+          "at": [
+            -355,
+            1280
+          ],
+          "height": 17,
+          "period": 3.4
+        }
+      ],
+      "roads": [
+        [
+          [
+            -295,
+            -348
+          ],
+          [
+            -315,
+            -211
+          ],
+          [
+            -324,
+            0
+          ],
+          [
+            -334,
+            158
+          ],
+          [
+            -402,
+            286
+          ],
+          [
+            -530,
+            414
+          ],
+          [
+            -562,
+            524
+          ]
+        ],
+        [
+          [
+            246,
+            -125
+          ],
+          [
+            304,
+            -141
+          ],
+          [
+            356,
+            -130
+          ],
+          [
+            372,
+            46
+          ],
+          [
+            405,
+            243
+          ],
+          [
+            461,
+            273
+          ],
+          [
+            561,
+            266
+          ],
+          [
+            691,
+            203
+          ],
+          [
+            670,
+            21
+          ],
+          [
+            726,
+            -227
+          ],
+          [
+            818,
+            -335
+          ]
+        ],
+        [
+          [
+            244,
+            201
+          ],
+          [
+            313,
+            223
+          ],
+          [
+            405,
+            243
+          ]
+        ],
+        [
+          [
+            268,
+            108
+          ],
+          [
+            352,
+            79
+          ],
+          [
+            477,
+            60
+          ],
+          [
+            604,
+            -32
+          ],
+          [
+            670,
+            21
+          ]
+        ]
+      ]
+    }
+  },
+  "controls": {
+    "sensitivity": 0.94,
+    "look": 1,
+    "invertPitch": false,
+    "camera": {"view": "chase", "distance": 15.8, "fov": 51, "cockpitFov": 70, "followRoll": 0.28},
+    "keys": {
+      "pull": "KeyS", "push": "KeyW", "left": "KeyA", "right": "KeyD",
+      "rudderLeft": "KeyQ", "rudderRight": "KeyE", "power": "KeyR", "idle": "KeyF",
+      "brake": "KeyB", "flaps": "KeyG", "trimUp": "KeyI", "trimDown": "KeyK",
+      "view": "KeyC", "pause": "Space", "restart": "KeyX", "pilot": "KeyP",
+      "sound": "KeyM", "hide": "KeyH", "light": "KeyT", "preset": "KeyN"
+    }
+  },
+  "materials": {"runway": "clean_asphalt"},
+  "sounds": {"toggle": "switch-toggle-02", "landing": "cushion-thump-01", "hard": "metal-sheet-01", "sea": "water-splash-05", "rattle": "tool-rattle-01"}
+}

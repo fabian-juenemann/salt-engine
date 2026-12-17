@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#062a31">
+  <title>Costa Lume · Scirocco</title>
+  <link rel="icon" href="data:,">
+  <link rel="preload" href="./media/formula/barlow-condensed.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./media/formula/barlow.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./formula.css">
+</head>
+<body data-state="ready">
+  <canvas id="scene" tabindex="0" aria-label="Formelwagen auf dem Küstenkurs" aria-describedby="hint"></canvas>
+  <div id="overlay">
+    <div class="shade"></div>
+    <header>
+      <div id="brand">
+        <svg viewBox="0 0 74 42" aria-hidden="true">
+          <path d="M1 22 73 0 58 16 6 26Z"/><path d="M6 29 54 20 41 33 11 33Z"/><path d="M11 36 37 36 29 42 17 42Z"/>
+        </svg>
+        <span id="series"></span>
+      </div>
+      <div id="timing">
+        <div><small id="lapLabel">Runde</small><span id="laps">1 / 3</span></div>
+        <div><small id="currentLabel">Zeit</small><span id="clock">0:00.000</span></div>
+        <div class="personal"><small>Bestzeit</small><span id="best"></span></div>
+      </div>
+      <nav aria-label="Spieloptionen">
+        <button id="fps" data-action="metrics" title="Leistung (F2)" aria-expanded="false"><span id="frames">·</span><small>FPS</small></button>
+        <button id="view" data-action="camera" aria-label="Kamera wechseln" title="Kamera (C)">
+          <svg viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4v13H3Z"/><circle cx="12" cy="13" r="4"/></svg>
+        </button>
+        <button id="reset" data-action="recover" aria-label="Wagen zurücksetzen" title="Wagen zurücksetzen (R)">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+        </button>
+        <button id="sound" data-action="sound" aria-label="Ton" aria-pressed="true" title="Ton (M)">
+          <svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="enabled" d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/><path class="disabled" d="m16 10 5 5m0-5-5 5"/></svg>
+        </button>
+        <button id="help" data-action="help" aria-label="Steuerung" title="Steuerung (H)" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24"><path d="M8 8a4 4 0 1 1 6 3.5c-1.6 1-2 1.5-2 3M12 19h.1" stroke-width="2.5"/></svg>
+        </button>
+        <button id="pause" data-action="pause" aria-label="Pause" title="Pause (Esc)" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></svg>
+        </button>
+      </nav>
+    </header>
+    <main id="hero">
+      <div class="headline">
+        <p id="meeting" class="eyebrow"></p>
+        <h1 id="title"></h1>
+        <p id="spec" class="eyebrow"></p>
+      </div>
+      <div class="launch">
+        <button id="start" data-action="drive">
+          Selbst fahren
+          <svg viewBox="0 0 32 18" aria-hidden="true"><path d="M1 9h26m-8-7 9 7-9 7"/></svg>
+        </button>
+        <button id="tour" data-action="tour">
+          <svg viewBox="0 0 21 21" aria-hidden="true"><path d="M5 3 18 10.5 5 18Z"/></svg>
+          Runde ansehen
+        </button>
+      </div>
+    </main>
+    <footer id="hint">
+      <span class="keys"><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Fahren</span>
+      <span><kbd>C</kbd> Kamera</span>
+      <span><kbd>H</kbd> Steuerung</span>
+    </footer>
+    <div id="badge" aria-hidden="true"><i></i><i></i><b id="number"></b></div>
+    <section id="hud" aria-label="Fahrdaten">
+      <div id="map">
+        <svg viewBox="-12 -12 224 224" aria-hidden="true">
+          <path id="mapEdge"></path><path id="mapRoad"></path>
+          <path id="mapSector"></path>
+          <circle id="finish" r="5"></circle>
+          <circle id="ghost" r="4" visibility="hidden"></circle>
+          <circle id="driver" r="7"></circle>
+        </svg>
+        <div id="district"></div>
+      </div>
+      <div id="dash">
+        <div id="delta"></div>
+        <div class="speedline"><span id="speed">0</span><small>km/h</small><span id="gear">1</span></div>
+        <div class="rev"><div id="rpm"></div></div>
+        <div class="info"><span id="driveMode"></span><span id="camName"></span></div>
+      </div>
+      <div id="lamps" aria-live="polite" hidden>
+        <i></i><i></i><i></i><i></i><i></i>
+      </div>
+      <div id="message" aria-live="polite" hidden></div>
+      <div id="touch"></div>
+    </section>
+    <section id="metrics" hidden>
+      <div class="info"><b>Leistung</b><span id="resolution"></span></div>
+      <dl>
+        <dt>CPU pro Bild</dt><dd id="cpu"></dd>
+        <dt>GPU pro Bild</dt><dd id="gpu"></dd>
+        <dt>Bildzeit p95</dt><dd id="p95"></dd>
+        <dt>Zeichenaufrufe</dt><dd id="draws"></dd>
+        <dt>Dreiecke</dt><dd id="triangles"></dd>
+        <dt>Geometrie</dt><dd id="geometry"></dd>
+        <dt>Texturen</dt><dd id="images"></dd>
+        <dt>Bildpuffer</dt><dd id="target"></dd>
+        <dt>JS-Heap</dt><dd id="heap"></dd>
+      </dl>
+      <p>Speicherwerte sind Schätzungen. CPU erfasst die Arbeit am Bild im Hauptthread.</p>
+    </section>
+    <dialog id="menu" aria-labelledby="menuTitle">
+      <div class="label" id="menuSub"></div>
+      <h2 id="menuTitle"></h2>
+      <div id="helpList" hidden>
+        <dl>
+          <dt>Gas, Bremse, Lenken</dt><dd>W A S D / Pfeile</dd>
+          <dt>Rückwärtsgang im Stand</dt><dd>Q</dd>
+          <dt>Handbremse</dt><dd>Leertaste</dd>
+          <dt>Fahrzeug zurücksetzen</dt><dd>R</dd>
+          <dt>Kamera wechseln</dt><dd>C</dd>
+          <dt>Ideallinie / Lenkhilfe</dt><dd>L / F</dd>
+          <dt>Ton / Leistung</dt><dd>M / F2</dd>
+          <dt>Pause / Fortsetzen</dt><dd>Esc</dd>
+        </dl>
+        <p>Am Gamepad mit dem linken Stick lenken, rechts Gas geben und links bremsen. Berühre auf dem Touchscreen die Pedale und schiebe den Lenkregler.</p>
+        <p>Nur saubere Runden zählen für den Ghost. Verlasse die Strecke nicht und vermeide Leitplanken.</p>
+      </div>
+      <div id="results" hidden></div>
+      <div id="tuning">
+        <button data-action="guide" id="guide"></button>
+        <button data-action="assist" id="assist"></button>
+      </div>
+      <button id="resume" class="primary" data-action="resume">Weiter</button>
+      <button id="restart" data-action="restart">Neu starten</button>
+      <button id="home" data-action="home">Zum Startbild</button>
+    </dialog>
+  </div>
+  <div id="loading" role="status">
+    <div id="loadingMark"><i></i><i></i><i></i></div>
+    <span id="progress">Strecke laden</span>
+  </div>
+  <script type="module" src="./formula.js"></script>
+</body>
+</html>

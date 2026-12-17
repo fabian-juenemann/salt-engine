@@ -1,0 +1,279 @@
+[
+  {
+    "id": "aircraft-runway",
+    "title": "Put the aircraft on its wheels at the right altitude",
+    "tags": [
+      "Flugzeug",
+      "Startbahn",
+      "spawn",
+      "Fahrwerk",
+      "runway",
+      "Rollfeld",
+      "Bodenhöhe",
+      "plane underground"
+    ],
+    "modules": [
+      "aircraft",
+      "road-surface"
+    ],
+    "when": "A newly placed plane starts inside the runway or bounces on the first frame. The visual runway is 8 m above the world origin.",
+    "do": "Share its height with the simulation and omit y on reset. Use the same runway rectangle for the road material. The example faces +Z.",
+    "code": "import { Aircraft } from 'saltkit-webgl/aircraft'\nimport { RoadSurface } from 'saltkit-webgl/road-surface'\nconst ground = new RoadSurface({\n  material: 'grass', height: 8,\n  zones: [{ rect: [-16, -550, 16, 550], material: 'asphalt' }]\n})\nconst plane = new Aircraft({ ground }).reset({ z: -500, flaps: .25 })",
+    "tradeoff": "An explicit y sets the centre of mass. Model coordinates use +Y up, +Z forward and +X left. The static centre sits 1.04 m above flat ground.",
+    "verify": "Before applying power, check state.y near 9.04, contacts equal to three and state.wheels[0].material equal to asphalt. Confirm the visible tyres touch the surface."
+  },
+  {
+    "id": "aircraft-frame",
+    "title": "Keep the chase camera and aircraft on one interpolated pose",
+    "tags": [
+      "flight",
+      "Flug",
+      "Kamera",
+      "ruckeln",
+      "Jitter",
+      "Quaternion",
+      "iGPU",
+      "allocation",
+      "144 Hz",
+      "Flugsimulator"
+    ],
+    "modules": [
+      "aircraft"
+    ],
+    "when": "The camera jitters at high refresh rates or physics speeds up in a second view. plane is an Aircraft and model is a Three.js object centred on its centre of mass.",
+    "do": "Advance once with seconds and reuse one output object. Share it with the visible aircraft, cockpit camera and instruments. Render every view from the same pose.",
+    "code": "const pose = plane.sample()\nfunction frame(dt, input) {\n  plane.advance(dt, input).sample(pose)\n  model.position.set(pose.x, pose.y, pose.z)\n  model.quaternion.set(pose.qx, pose.qy, pose.qz, pose.qw)\n}",
+    "tradeoff": "Sampling trails the latest fixed state by up to 1/120 s. Passing no output constructs a fresh pose. Parent transforms require a world-to-local conversion.",
+    "verify": "Check pose.wheels and each wheel retain identity. At 30, 60 and 144 Hz, compare state after identical timed inputs and inspect clock.dropped during normal operation."
+  },
+  {
+    "id": "aircraft-takeoff",
+    "title": "Rotate a small game aircraft into a controlled climb",
+    "tags": [
+      "Abheben",
+      "Start",
+      "Propellerflugzeug",
+      "Rotation",
+      "Klappen",
+      "takeoff",
+      "Heckkontakt",
+      "Gas",
+      "Einsteiger"
+    ],
+    "modules": [
+      "aircraft"
+    ],
+    "when": "A low-wing game aircraft drags its tail or never leaves a dry level strip. plane uses the default mass, power and assistance in still air.",
+    "do": "Start with partial flaps. Build airspeed before pulling, then release the stick as the wheels clear the surface. This is a game test input for a +Z runway.",
+    "code": "plane.reset({ z: -500, flaps: .25 })\nconst input = { throttle: 1, pitch: 0 }\nfunction depart(dt) {\n  const s = plane.state\n  input.pitch = s.airspeed >= 27 && s.agl < 4 ? .65 : 0\n  plane.advance(dt, input)\n}",
+    "tradeoff": "Hand control back to the player after the takeoff shot. This scripted condition would pull again on a low pass. A heavier game aircraft, grass and a tailwind increase the runway required.",
+    "verify": "On the default still-air setup, look for liftoff around 30 m/s, no tail collision, three unloaded wheels and continued positive vertical speed."
+  },
+  {
+    "id": "aircraft-attitude",
+    "title": "Match cockpit indicators to control directions",
+    "tags": [
+      "Querachse",
+      "Nase hoch",
+      "Rollen",
+      "Steuerung",
+      "Pitch",
+      "roll",
+      "yaw",
+      "Cockpit",
+      "Horizont",
+      "Vorzeichen"
+    ],
+    "modules": [
+      "aircraft"
+    ],
+    "when": "The attitude display pitches down as the player pulls up. pose is a sampled Aircraft pose and stick is an input object.",
+    "do": "Use positive pitch to pull and positive roll to bank left. The displayed YXZ angles describe the model with +X pointing left, so invert the pitch and roll signs for nose-up and left-bank gauges.",
+    "code": "stick.pitch = .25\nstick.roll = .2\nconst noseUpDegrees = -pose.pitch * 180 / Math.PI\nconst leftBankDegrees = -pose.roll * 180 / Math.PI\nconst headingLeftDegrees = pose.yaw * 180 / Math.PI",
+    "tradeoff": "Euler heading and bank become ambiguous near vertical flight. Use the sampled quaternion to orient the aircraft and camera.",
+    "verify": "Start at altitude with a neutral bank. A brief positive roll should lower the left wing. Positive yaw on the runway should steer the nose toward local +X."
+  },
+  {
+    "id": "aircraft-wind",
+    "title": "Make a gust affect the airspeed indicator and the flight path",
+    "tags": [
+      "Wind",
+      "Seitenwind",
+      "Böe",
+      "wind shear",
+      "Geschwindigkeit",
+      "Airspeed",
+      "ground speed",
+      "weather",
+      "Turbulenz"
+    ],
+    "modules": [
+      "aircraft"
+    ],
+    "when": "Clouds move but the plane feels detached from the weather. The scene uses +Z forward and a gentle crosswind.",
+    "do": "Supply a deterministic field in world m/s. Reuse out at each simulation tick. Drive the airspeed gauge from airspeed and a ground track display from groundSpeed.",
+    "code": "import { Aircraft } from 'saltkit-webgl/aircraft'\nconst plane = new Aircraft({\n  wind(x, y, z, t, out) {\n    out.x = .55 + .3 * Math.sin(.6*t + .005*z)\n    out.y = .12 * Math.sin(.85*t + .004*x)\n    out.z = -1.85\n    return out\n  }\n})",
+    "tradeoff": "A parked plane stops its simulation clock. Call wake after an external weather change. Crosswind correction fades after liftoff and does not keep the aircraft on a route.",
+    "verify": "With a +Z heading, a negative Z wind should increase airspeed relative to ground speed. Test the same gust at more than one rendering frequency."
+  },
+  {
+    "id": "aircraft-stall",
+    "title": "Warn from the angle of attack and show load factor",
+    "tags": [
+      "Strömungsabriss",
+      "stall",
+      "Anstellwinkel",
+      "Warnung",
+      "flaps",
+      "Auftrieb",
+      "Böe",
+      "HUD",
+      "Schiebewinkel"
+    ],
+    "modules": [
+      "aircraft"
+    ],
+    "when": "A fixed airspeed warning gives false alarms during a turn or misses a steep pull. pose is the current sampled game aircraft.",
+    "do": "Use stall for a continuous cue and stalled for the threshold condition. Display the measured air-relative angle and load factor while tuning the warning.",
+    "code": "const warning = pose.grounded ? 0 : pose.stall\nconst highAngle = pose.stalled && !pose.grounded\nconst alphaDegrees = pose.alpha * 180 / Math.PI\nconst normalG = pose.loadFactor",
+    "tradeoff": "The wing uses a simplified attached and separated flow curve. Its limits belong to this fictional plane. A load reading can spike on touchdown.",
+    "verify": "At the same true airspeed and altitude, compare game resets with pitch of -14 and -22 degrees in radians. The latter should report stall, reduced lift and greater drag."
+  },
+  {
+    "id": "aircraft-landing",
+    "title": "Build a repeatable final approach and braking test",
+    "tags": [
+      "Anflug",
+      "Endanflug",
+      "Landung",
+      "Bremse",
+      "Fahrwerk",
+      "landing",
+      "Aufsetzen",
+      "touchdown"
+    ],
+    "modules": [
+      "aircraft"
+    ],
+    "when": "A level 1100 m strip at Y=8 needs an approach preset. plane uses default assistance and a dry runway extending from Z=-550 to +550.",
+    "do": "Set centre height, descent velocity and flap fraction together. Cut power near the surface and apply wheel brakes after contact. Keep the inputs separate from the camera.",
+    "code": "plane.reset({ y: 51, z: -1150, speed: 32, vy: -1.6, flaps: .7, throttle: .25 })\nconst input = { throttle: .25, brake: 0 }\nfunction approach(dt) {\n  if (plane.state.agl < 3) input.throttle = 0\n  input.brake = plane.state.grounded ? .8 : 0\n  plane.advance(dt, input)\n}",
+    "tradeoff": "This preset targets the default game model. Stronger wind or different mass can move the contact point off the strip. AGL measures the centre of mass.",
+    "verify": "Check initial touchdown coordinates using onImpact. Compare the stopping distance over dry and wet asphalt. The parked aircraft should eventually stop advancing its clock."
+  },
+  {
+    "id": "aircraft-touchdown-audio",
+    "title": "Give a landing one spatial sound cue",
+    "tags": [
+      "Ton",
+      "Landestoß",
+      "impact sound",
+      "Kollision",
+      "Foley",
+      "harte Landung",
+      "Schaden",
+      "Aufprall"
+    ],
+    "modules": [
+      "aircraft",
+      "audio"
+    ],
+    "when": "Three wheel contacts play overlapping sounds. mixer is an unlocked Salt Mixer with buffers named touchdown and impact.",
+    "do": "Use the grouped event and its world coordinates. Map closing speed to gain and select the stronger cue for a hard landing or hull collision.",
+    "code": "import { Aircraft } from 'saltkit-webgl/aircraft'\nconst plane = new Aircraft({\n  hardLanding: 3.2,\n  onImpact(e) {\n    mixer.play(e.type === 'landing' ? 'touchdown' : 'impact', {\n      position: [e.x, e.y, e.z], volume: Math.min(1, e.speed / 4)\n    })\n  }\n})",
+    "tradeoff": "The event object is borrowed. Copy any values needed later. Apply damage or reset the vehicle after advance returns. Hull and wheel events are separate.",
+    "verify": "Run a smooth approach and a short game drop. Confirm a single touchdown cue on the normal rollout and an impact cue on the harder drop."
+  },
+  {
+    "id": "aircraft-ground",
+    "title": "Make wheel audio and tyre marks follow the local surface",
+    "tags": [
+      "Gras",
+      "Asphalt",
+      "Reifenspuren",
+      "Radlast",
+      "Federung",
+      "wheel",
+      "Nässe",
+      "Bremsspur",
+      "Rollgeräusch"
+    ],
+    "modules": [
+      "aircraft",
+      "road-surface"
+    ],
+    "when": "A main wheel has crossed onto grass while the other remains on asphalt. pose is the aircraft pose sampled once for this frame.",
+    "do": "Inspect each loaded wheel separately. Use the local contact height for marks and combine actual speed, load and roughness for a rolling cue.",
+    "code": "const left = pose.wheels[1]\nconst right = pose.wheels[2]\nconst rumble = left.grounded\n  ? left.roughness * Math.min(1, left.load / 4500) * Math.min(1, pose.groundSpeed / 15)\n  : 0\nconst splitSurface = left.grounded && right.grounded && left.material !== right.material",
+    "tradeoff": "Wheel positions are world centres. Their local Y animation uses compression relative to the stationary pose. Airborne material data may still describe a previous contact.",
+    "verify": "Straddle a zone boundary and compare left and right material, load and wetness. Lift off and verify rumble fades to zero for all wheels."
+  },
+  {
+    "id": "aircraft-control-surfaces",
+    "title": "Animate the actual airframe controls and engine",
+    "tags": [
+      "Klappen",
+      "Seitenruder",
+      "Höhenruder",
+      "Querruder",
+      "Propeller",
+      "rudder",
+      "aileron",
+      "elevator",
+      "flap",
+      "Schub"
+    ],
+    "modules": [
+      "aircraft"
+    ],
+    "when": "Control surfaces snap to keyboard inputs while the aircraft responds gradually. pose is sampled and the named model pivots have neutral local rotations.",
+    "do": "Drive the hinged parts from actual surface angles. Apply opposite signs to the two ailerons and use the continuous propeller rotation.",
+    "code": "leftAileron.rotation.x = pose.aileron\nrightAileron.rotation.x = -pose.aileron\nelevator.rotation.x = pose.elevator\nrudder.rotation.y = pose.rudder\nleftFlap.rotation.x = rightFlap.rotation.x = pose.flap\npropeller.rotation.z = pose.propeller",
+    "tradeoff": "Angles are in radians. Preserve authored nonzero rest offsets where necessary. At high rpm use a translucent disc to reduce apparent reverse rotation.",
+    "verify": "Pull up in direct mode and check the elevator trailing edge rises. Deploy both flaps and confirm a gradual downward movement without reversing the ailerons."
+  },
+  {
+    "id": "aircraft-slow-motion",
+    "title": "Slow the plane and keep a free camera moving",
+    "tags": [
+      "Zeitlupe",
+      "bullet time",
+      "Flug",
+      "Zeitdomäne",
+      "Cutscene",
+      "slow motion",
+      "Kamerafahrt"
+    ],
+    "modules": [
+      "aircraft",
+      "time"
+    ],
+    "when": "A landing shot needs a smooth slow-motion beat while the camera remains responsive. plane is an Aircraft. Call the pulse once at the start of the shot.",
+    "do": "Advance world and camera clocks separately. Use the world delta once for the aircraft and send the camera delta to the camera rig.",
+    "code": "import { TimeDomains } from 'saltkit-webgl/time'\nconst clocks = new TimeDomains()\nclocks.bullet({ scale: .18, hold: 1.2, attack: .16, release: .32 })\nfunction frame(dt, controls) {\n  clocks.advance(dt)\n  plane.advance(clocks.world.delta, controls)\n  return clocks.camera.delta\n}",
+    "tradeoff": "The simulation has no backwards step. After a seek reset the initial conditions and replay the recorded controls. A large time jump discards excess physics ticks.",
+    "verify": "Inspect plane.state.time during the hold and check that the camera delta still follows real time. Confirm clock.dropped stays unchanged during normal playback."
+  },
+  {
+    "id": "aircraft-obstacles",
+    "title": "Give a visual hangar a low-cost collision volume",
+    "tags": [
+      "Hangar",
+      "Hindernis",
+      "collision box",
+      "Flügelspitze",
+      "Kollision",
+      "Schaden",
+      "hitbox",
+      "Gebäude"
+    ],
+    "modules": [
+      "aircraft"
+    ],
+    "when": "The visible aircraft can fly through a building. The floor is at Y=8 and the hangar is 10 m high.",
+    "do": "Author a world-space box from the building centre and full dimensions. Use its stable id to route an impact to gameplay after the simulation step.",
+    "code": "import { Aircraft } from 'saltkit-webgl/aircraft'\nconst plane = new Aircraft({\n  ground: 8,\n  obstacles: [{ id: 'hangar', x: 90, y: 13, z: -60, width: 40, height: 10, depth: 55 }]\n})",
+    "tradeoff": "The boxes are static and axis-aligned. The plane uses a set of swept body and wing probes. Model the floor using ground and leave intentional openings between boxes.",
+    "verify": "Cross the wall with the wing, then pass just outside its reach. Check that the collision event names the wing and the correct id only on the first pass."
+  }
+]

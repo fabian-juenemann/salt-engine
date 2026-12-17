@@ -1,0 +1,51 @@
+[
+  {
+    "id": "swim-school-swap",
+    "title": "Replace procedural bodies together after all model groups load",
+    "tags": [
+      "fish school",
+      "model loading",
+      "fallback",
+      "photo atlas",
+      "Fischschwarm",
+      "Fototextur",
+      "Modellwechsel",
+      "Abbruch"
+    ],
+    "modules": [
+      "school-effects",
+      "swim-school",
+      "flock",
+      "models"
+    ],
+    "when": "An existing two-animal FishSchool has a compatible uncompressed fish-kit GLB, Lighting and Underwater.",
+    "do": "Assign each trajectory once. Keep the procedural school running during loading and sample the loaded group after each school update.",
+    "code": "import {loadSchoolModels} from 'saltkit-webgl/school-effects'\nconst actors = stage.own(loadSchoolModels(stage,school,[\n  {url:'./stock.glb',indices:[0,1],bitmap:1}\n],{light,sea,replace:true}))\nstage.use(({camera,dimensions},dt) => {\n  school.update(dt,camera,dimensions.y)\n  actors.update(camera,dimensions.y)\n})",
+    "tradeoff": "Each species needs an atlas. Use a lazy meshopt decoder factory for compressed GLBs. Keep large distant schools procedural.",
+    "verify": "Cancel before actors.ready and check both original bodies. On success check actors.stats.draws and dispose to restore the previous layers."
+  },
+  {
+    "id": "swim-pose-cleanup",
+    "title": "Track hidden GPU poses through context loss",
+    "tags": [
+      "pose cache",
+      "context loss",
+      "fish lighting",
+      "GPU",
+      "Kontextverlust",
+      "Schwarm",
+      "Schwarmlicht",
+      "Posenpuffer"
+    ],
+    "modules": [
+      "school-effects",
+      "flock",
+      "dive-effects"
+    ],
+    "when": "Several large FishSchool groups share one stage and a DiveField named field.",
+    "do": "Create one cache adapter for that stage, supply it only to FishSchool and shade each school once before rendering.",
+    "code": "import {FishSchool} from 'saltkit-webgl/flock'\nimport {schoolPoseRenderer,shadeSchool} from 'saltkit-webgl/school-effects'\nconst cacheRenderer = schoolPoseRenderer(stage)\nconst school = stage.own(new FishSchool({count:768,cacheRenderer}))\nshadeSchool(school,field)\nstage.scene.add(school.root)\nstage.use(({camera,dimensions},dt) => school.update(dt,camera,dimensions.y))",
+    "tradeoff": "Float targets trade memory and a pose draw for less repeated deformation. Unsupported renderers use direct instancing.",
+    "verify": "Check school.stats.cached and posePasses. Pause, restore the context and draw again. Dispose a school while the stage remains active."
+  }
+]

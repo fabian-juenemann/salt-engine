@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Uferwiese · Salt Engine</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./nature.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Salt Engine, zurück zum Techniklabor"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span></a>
+    <nav aria-label="Kamerastandpunkt">
+      <button data-view="wide" aria-pressed="true">Uferwiese</button>
+      <button data-view="leaf" aria-pressed="false">Blatt</button>
+      <button data-view="flower" aria-pressed="false">Blüten</button>
+      <button data-view="bird" aria-pressed="false" hidden>Eisvogel</button>
+      <button data-view="hare" aria-pressed="false" hidden>Feldhase</button>
+      <button data-view="tracks" aria-pressed="false">Spuren</button>
+    </nav>
+    <button id="audio" aria-pressed="false" title="Umgebungsgeräusche">Ton aus</button>
+    <button id="fps" aria-expanded="false" aria-controls="panel" aria-label="Messwerte und Einstellungen" title="Messwerte und Einstellungen"><i></i><span id="rate">GPU</span></button>
+    <button id="full" aria-label="Vollbild" title="Vollbild"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+  </header>
+  <main>
+    <canvas id="view" aria-label="Wiese, zum Drehen ziehen oder Pfeiltasten verwenden. Antippen für eine Spur."></canvas>
+    <aside id="panel" hidden>
+      <pre id="numbers"></pre>
+      <div id="options">
+        <label><input id="plants" type="checkbox" checked>Pflanzen</label>
+        <label><input id="fauna" type="checkbox" checked>Tierwelt</label>
+        <label><input id="shadow" type="checkbox" checked>Schatten</label>
+        <label><input id="wind" type="checkbox" checked>Wind</label>
+        <label><input id="precip" type="checkbox" checked>Niederschlag</label>
+        <label><input id="mirror" type="checkbox" checked>Spiegelung</label>
+        <label><input id="focus" type="checkbox" checked>Objektiv</label>
+        <label><input id="aa" type="checkbox" checked>Kantenglättung</label>
+        <label><input id="auto" type="checkbox" checked>Adaptiv</label>
+      </div>
+    </aside>
+    <div id="state" role="status">Die Wiese wird vorbereitet …</div>
+    <template id="unsupported">
+      <h1>Uferwiese</h1>
+      <p>Diese Szene benötigt WebGL 2. Prüfe, ob die Grafikbeschleunigung im Browser aktiviert ist.</p>
+      <p>Der Rotorprüfstand funktioniert auch ohne WebGL.</p>
+      <div><a href="../fallback/">Zum Rotorprüfstand</a><a href="../">Zum Techniklabor</a></div>
+    </template>
+    <div id="imprints" hidden>
+      <button id="foot">Fußspuren</button><button id="tire">Reifenprofil</button>
+      <button id="pour" title="30 ml Wasser gießen">Gießen</button><button id="clear">Glätten</button>
+    </div>
+    <button id="flight" aria-pressed="false" hidden>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 19C9 10 16 6 22 4C20 11 17 16 11 17L11 14L7 18ZM3 12l2-3 3-1"/>
+      </svg><span id="eventName">Mitfliegen</span>
+    </button>
+    <button id="slow" aria-pressed="false">Zeitlupe</button>
+    <div id="timebar">
+      <span id="hour">17:26</span><input id="phase" type="range" min="0" max="1" value="0" step=".001" aria-label="Wetterverlauf">
+    </div>
+  </main>
+  <footer>
+    <div class="legend"><b id="title">Uferwiese</b><span id="help">Ziehen zum Drehen. Tiere, Erde oder Wasser antippen.</span></div>
+    <div id="tools">
+      <button id="sun" data-phase="0" aria-pressed="true">Abendsonne</button>
+      <button id="rain" data-phase=".25" aria-pressed="false">Regen</button>
+      <button id="night" data-phase=".5" aria-pressed="false">Nacht</button>
+      <button id="snow" data-phase=".75" aria-pressed="false">Schnee</button>
+      <button id="cycle" aria-pressed="false" class="go">Zeitraffer</button>
+      <button id="pause" aria-pressed="false">Pause</button>
+    </div>
+  </footer>
+  <script type="module" src="./nature.js"></script>
+</body>
+</html>

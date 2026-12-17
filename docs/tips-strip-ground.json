@@ -1,0 +1,13 @@
+[
+  {
+    "id": "road-strip-ground",
+    "title": "Share a curved path between terrain, ground contact and moving marks",
+    "tags": ["strip ground", "route sampling", "wet road", "Höhenprofil", "Kurvenverlauf", "Bodenkontakt", "Reifenspur", "StripTrail"],
+    "modules": ["strip-ground", "road-surface"],
+    "when": "An open path bends sideways as Z increases. Props or tracks drift from the visible surface at bends.",
+    "do": "Use the same station and offset for the mesh, contact sampler and marks. Reuse output objects. Break a trail when its tool lifts.",
+    "code": "import {StripGround,routeAt,stripX} from 'saltkit-webgl/strip-ground'\nconst ground = new StripGround({width:4,path:[[0,0,1,'dirt'],[4,20,3,'gravel'],[1,35,3,'grass']]})\nconst line = routeAt(ground,12)\nconst contact = ground.sample(stripX(line,1),12)",
+    "tradeoff": "The chart requires strictly increasing Z. Each contact evaluates the height profile five times for surface slopes. A closed path needs RoadLoop.",
+    "verify": "Place a marker at each knot and compare its height with the sample. In a separate StripTrail test, lift one lane with reset(lane) and verify that the next move produces no connecting stroke."
+  }
+]

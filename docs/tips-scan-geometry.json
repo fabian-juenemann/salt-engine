@@ -1,0 +1,24 @@
+[
+  {
+    "id": "assets-scan-seams",
+    "title": "Keep scan highlights smooth at atlas seams",
+    "tags": [
+      "atlas",
+      "scan",
+      "UV seams",
+      "Fotogrammetrie",
+      "Lichtnaht",
+      "Punktwolke",
+      "SSB1"
+    ],
+    "modules": [
+      "scan-geometry",
+      "relief"
+    ],
+    "when": "A compact object scan has projective UV islands and needs a moving reveal plane.",
+    "do": "Decode welded positions first. Reuse those original points for the sweep and keep the chart-split geometry for shading.",
+    "code": "import {decodeScan, scanPoints} from 'saltkit-webgl/scan-geometry'\nconst {geometry, positions} = decodeScan(ssbBytes)\nconst plane = {value:0}\nconst points = scanPoints(positions, {plane, power:{value:0.65}})\nmesh.geometry = geometry\nmesh.add(points)",
+    "tradeoff": "The input must be an uncompressed SSB1 payload. Hide points between sweeps and dispose both points and geometry when closed.",
+    "verify": "Compare seam normals and confirm points.geometry.attributes.position.count equals the original vertex count. Check that moving the plane requires no geometry rebuild."
+  }
+]

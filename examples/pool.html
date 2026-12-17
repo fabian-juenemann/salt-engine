@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#122524">
+<title>Flutbad · Halle 7</title>
+<link rel="stylesheet" href="pool.css">
+</head>
+<body>
+<svg aria-hidden="true" class="icons" xmlns="http://www.w3.org/2000/svg"><defs>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M5 19l2-2M17 7l2-2"/></symbol>
+<symbol id="arrow" viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></symbol>
+<symbol id="flash" viewBox="0 0 24 24"><path d="m3.5 17 4 4 8.3-8.3 4.7-.5 1-1L13 2.7l-1 1-.4 4.9zM8 12.5l4 4M12 8.1l4.3 4.3"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M3 7h4l2-3h6l2 3h4a1 1 0 0 1 1 1v11H2V8a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13" r="3.75"/></symbol>
+<symbol id="speaker" viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3Z"/><path class="loud" d="M16 9a5 5 0 0 1 0 6m3-9a9 9 0 0 1 0 12"/><path class="mute" d="m16 9 6 6m0-6-6 6"/></symbol>
+<symbol id="stop" viewBox="0 0 24 24"><path d="M8 5v14m8-14v14" stroke-width="3"/></symbol>
+<symbol id="resume" viewBox="0 0 24 24"><path d="M7 5v14l12-7Z"/></symbol>
+<symbol id="water" viewBox="0 0 24 24"><path d="M4 13q2 3 4 0t4 0 4 0 4 0M4 18q2 3 4 0t4 0 4 0 4 0M8 5l4 4 4-4"/></symbol>
+<symbol id="sunrise" viewBox="0 0 32 32"><path d="M3 21h26M10 20a6 6 0 1 1 12 0M16 4v6M7 7l3 5M1.5 14l5 2m18.5 0 5-2M25 7l-3 5M7 25h18m-14 4h10"/></symbol>
+</defs></svg>
+<canvas id="view" tabindex="0" aria-label="Begehbares Schwimmbad"></canvas><canvas id="hdr" aria-hidden="true"></canvas>
+<main id="hud" hidden>
+<header>
+  <div class="identity glass"><a href="../#szenen" aria-label="Zurück zur Galerie" title="Galerie"><svg><use href="#arrow"/></svg></a>
+  <svg class="seal"><use href="#sunrise"/></svg><strong>Flutbad</strong><small>Halle 7</small></div>
+  <div class="glass data"><output id="meter" aria-live="off" aria-label="Bildfrequenz">Lädt</output><button type="button" id="help" title="Bedienung" aria-label="Bedienung">?</button></div>
+</header>
+<button id="climb" class="glass" hidden>E · Aussteigen</button>
+<footer>
+  <div id="keys">WASD laufen <b>·</b> Ziehen zum Umsehen <b>·</b> C tauchen <b>·</b> H ausblenden</div>
+  <div class="tray">
+    <nav id="spots" class="glass" aria-label="Standort">
+      <button aria-label="Halle" aria-keyshortcuts="1"><i>1</i> Halle</button>
+      <button aria-label="Wasserlinie" aria-keyshortcuts="2"><i>2</i> Wasser</button>
+      <button aria-label="Tiefe" aria-keyshortcuts="3"><i>3</i> Tiefe</button>
+      <button id="glide" aria-keyshortcuts="4" aria-pressed="false" aria-label="Tauchgang starten" title="Tauchgang starten (4)"><i>4</i><span>Tauchgang</span></button>
+    </nav>
+    <div class="glass actions">
+      <button id="dive" title="Tauchen (C)" aria-label="Tauchen" aria-pressed="false"><svg><use href="#water"/></svg></button>
+      <button id="night" title="Nachtlicht (T)" aria-label="Nachtlicht" aria-pressed="false"><svg><use href="#sun"/></svg></button>
+      <button id="lamp" title="Taschenlampe (F)" aria-label="Taschenlampe" aria-pressed="false"><svg><use href="#flash"/></svg></button>
+      <button id="sound" title="Raumklang (M)" aria-label="Raumklang" aria-pressed="false"><svg><use href="#speaker"/></svg></button>
+      <button id="photo" title="Foto aufnehmen und als JPEG speichern (P)" aria-label="Foto als JPEG speichern"><svg><use href="#camera"/></svg></button>
+      <button id="pause" title="Pause (Esc)" aria-label="Pause" aria-pressed="false"><svg><use href="#stop"/></svg></button>
+    </div>
+  </div>
+</footer>
+</main>
+<output id="message" aria-live="polite" hidden></output>
+<dialog id="guide">
+  <form method="dialog"><button class="dismiss" aria-label="Schließen">×</button></form>
+  <svg class="seal"><use href="#sunrise"/></svg>
+  <h1>Flutbad</h1>
+  <p>Durch das Buntglas fällt Abendlicht. Folge dem Licht bis auf den Grund. Die Treppe in der linken Ecke führt zurück.</p>
+  <dl>
+    <dt>WASD / Pfeile</dt><dd>Laufen und schwimmen</dd>
+    <dt>Maus ziehen</dt><dd>Umsehen, alternativ IJKL</dd>
+    <dt>C halten</dt><dd>Abtauchen, loslassen zum Aufsteigen</dd>
+    <dt>E</dt><dd>In der Nähe einer Leiter ein- oder aussteigen</dd>
+    <dt>1 / 2 / 3</dt><dd>Halle, Wasserlinie oder Tiefe</dd>
+    <dt>4</dt><dd>Geführter Tauchgang. Mit jeder Bewegung übernimmst du wieder selbst.</dd>
+    <dt>Antippen</dt><dd>Wellen erzeugen oder Luftblasen aufsteigen lassen</dd>
+    <dt>F / T</dt><dd>Taschenlampe und Nachtlicht</dd>
+    <dt>M / P</dt><dd>Raumklang umschalten oder Bild als JPEG speichern</dd>
+    <dt>H / Esc</dt><dd>Anzeige ausblenden oder pausieren</dd>
+  </dl>
+  <p>Auf dem Touchscreen links bewegen und rechts umsehen. Mit dem Wellenknopf untertauchen und wieder aufsteigen.</p>
+  <p id="details"></p>
+</dialog>
+<div id="loading" role="status">
+  <svg class="seal"><use href="#sunrise"/></svg>
+  <h1>Flutbad</h1>
+  <p id="progress">Das Licht der Halle wird vorbereitet.</p>
+  <a href="../#szenen">Zur Galerie</a>
+</div>
+<script type="module" src="pool.js"></script>
+</body>
+</html>

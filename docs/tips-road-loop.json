@@ -1,0 +1,44 @@
+[
+  {
+    "id": "road-loop-index",
+    "title": "Reuse one path for contact and placement",
+    "tags": [
+      "road",
+      "route",
+      "banking",
+      "projection",
+      "Straße",
+      "Kurve",
+      "Fahrbahn",
+      "Abstand"
+    ],
+    "modules": [
+      "road-loop"
+    ],
+    "when": "A banked loop has floating props or repeated searches through every segment.",
+    "do": "Build a RoadLoop once. Reuse an output object for successive at or project calls. Place side objects with a signed offset in metres.",
+    "code": "import { RoadLoop } from 'saltkit-webgl/road-loop'\nconst loop = new RoadLoop([[0,0,0],[0,2,70,4],[80,0,50],[55,0,-12]])\nconst post = loop.at(15, 3)\nconst nearest = loop.project(post.x, post.z)\nexport const lateral = nearest.u",
+    "tradeoff": "The index trades setup memory for fast near-path queries. XZ crossings need extra route logic. Reserve coarse queries for distant scenery.",
+    "verify": "Check the offset is close to +3 m. Cross station zero both ways and watch bank and placement. Inspect loop.indexBytes before shrinking cells."
+  },
+  {
+    "id": "road-loop-pace",
+    "title": "Brake before a bend using a precomputed speed table",
+    "tags": [
+      "speed",
+      "autopilot",
+      "pursuit",
+      "bremsen",
+      "Fahrhilfe",
+      "Kurvenfahrt"
+    ],
+    "modules": [
+      "road-loop"
+    ],
+    "when": "A guided vehicle overshoots turns or brakes only once it has entered them.",
+    "do": "Build speedEnvelope at route setup. Use the station index for target speed. Track a point ahead with pursuitSteering and the steering parameters of the vehicle.",
+    "code": "import { RoadLoop, speedEnvelope, pursuitSteering } from 'saltkit-webgl/road-loop'\nconst path = new RoadLoop([[0,0,0],[0,0,80],[35,0,83],[40,0,-5]])\nconst pace = speedEnvelope(path, { maxSpeed: 14, lateral: 3, braking: 4 })\nconst pose = { yaw: 0, speed: 8 }\nconst steer = pursuitSteering(pose, 2, 10, { wheelbase: 2.5, steering: .5, steerFalloff: .002 })",
+    "tradeoff": "Limits describe the path and nominal grip. They cannot detect traffic, terrain damage or sudden loss of traction.",
+    "verify": "Plot pace by station. Verify braking begins before the tight turn, then lower lateral and braking limits for a wet run."
+  }
+]

@@ -1,0 +1,53 @@
+[
+  {
+    "id": "vehicle-ground-ring",
+    "title": "Keep moving decals aligned and reflect hills from a small angular texture",
+    "tags": [
+      "Bodenkontakt",
+      "Reifenschatten",
+      "Lack",
+      "Geländespiegelung",
+      "height grid",
+      "reflection horizon",
+      "decal",
+      "Gelände",
+      "Terrain",
+      "rollendes Raster",
+      "Bodenbewegung"
+    ],
+    "modules": [
+      "vehicle-ground",
+      "road-surface"
+    ],
+    "when": "A searchlight decal moves over ground sampled in world XZ. The material also needs a coarse terrain horizon.",
+    "do": "Attach RollingGround under an identity parent. Bind hills.texture to a sampler in a reflective material using terrainHorizonGLSL. Move both after simulation.",
+    "code": "import {RollingGround, TerrainHorizon} from 'saltkit-webgl/vehicle-ground'\nconst footprint = new RollingGround(ground, decalMaterial, {radius:3, resolution:9})\nscene.add(footprint.mesh)\nconst hills = new TerrainHorizon(ground)\nfunction move(x,y,z) { footprint.move(x,z); hills.update(x,y,z) }",
+    "tradeoff": "A first update or large jump seeds the horizon coarsely. The default 64 by 1 profile stores elevation and land hints. No scene objects or reflected cars are rendered.",
+    "verify": "Move one grid cell along X and expect nine extra footprint.samples. After hills.remaining reaches zero, keep the position fixed and check both upload counters stop increasing."
+  },
+  {
+    "id": "vehicle-ground-wheel",
+    "title": "Project a moving underbody onto four sampled wheel heights",
+    "tags": [
+      "Radkontakt",
+      "Schatten unter Fahrzeug",
+      "Rennwagen",
+      "underbody",
+      "wheel shadow",
+      "bilinear slope",
+      "Kontaktschatten",
+      "Fahrzeugschatten",
+      "contact shadow",
+      "sloped road"
+    ],
+    "modules": [
+      "vehicle-ground",
+      "vehicle"
+    ],
+    "when": "A four-wheeled rover already supplies sampled wheel heights, an unscaled root at its centre of gravity and a sun direction.",
+    "do": "Put small ambient and raised silhouette patches under the vehicle. Call sync after applying each pose to the root.",
+    "code": "import {WheelShadow} from 'saltkit-webgl/vehicle-ground'\nconst contact = new WheelShadow(roverRoot, rover, sun, {\n  patches:[[0,0,.7,1.3,0,.55], [0,0,.56,1,.65,.38]]\n})\nfunction step(pose) { contact.sync(pose) }",
+    "tradeoff": "This is a soft silhouette on a bilinear surface. Sharp terrain breaks can intersect it. For a live heightfield use RollingGround. Release the contact object when removing the rover.",
+    "verify": "Park on a slope and verify the four contact points. Vary shade without moving the rover and confirm contact.positions.version is unchanged."
+  }
+]

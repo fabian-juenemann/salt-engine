@@ -1,0 +1,2061 @@
+{
+  "version": 1,
+  "rig": "adult",
+  "entries": [
+    {
+      "key": "motion/walk",
+      "id": "walk",
+      "duration": 1.3,
+      "name": "Walking forward",
+      "category": "locomotion",
+      "tags": [
+        "walk",
+        "steps",
+        "stroll",
+        "gehen",
+        "laufen",
+        "schritte"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "walk.motion",
+      "bytes": 10561,
+      "sha256": "ce6ef3e4379f8dc63f1ac5c36f2e2f83ac576e3629190581807387a907479079",
+      "rootDelta": [
+        0,
+        0,
+        1.2482648
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0.1,
+          "end": 0.4333333,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0.7666667,
+          "end": 1.1,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Walk_forwards.glb",
+          "bytes": 106244,
+          "sha256": "24413d093c5affdfd60706282bcfcace7a4aa6446f8d2ccc4513d1e7e2bacc45"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "walk.person.motion",
+          "bytes": 8611,
+          "sha256": "b083c9caab32e3c4829a69f1e27bcb436a5e926fd5ded19461b624f61310ebf2",
+          "rootDelta": [
+            0,
+            0,
+            1.2513067
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0.1,
+              "end": 0.4333333,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0.7666667,
+              "end": 1.1,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/walk-formal",
+      "id": "walk-formal",
+      "duration": 1.3,
+      "name": "Formal walk",
+      "category": "locomotion",
+      "tags": [
+        "walk",
+        "upright",
+        "formal",
+        "business",
+        "gehen",
+        "aufrecht",
+        "elegant"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "walk-formal.motion",
+      "bytes": 8129,
+      "sha256": "1cc63e7d1da6096286475f4f4f1da677a816e82c4a5e66024611aebc2a91285a",
+      "rootDelta": [
+        0,
+        0,
+        1.2482652
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0.1,
+          "end": 0.4333333,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0.7666667,
+          "end": 1.1,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Walk_formal.glb",
+          "bytes": 106252,
+          "sha256": "d568331a2dc0b08256345121b43973846938633513392de9f881c61f74f979da"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "walk-formal.person.motion",
+          "bytes": 6251,
+          "sha256": "e0982c17e8daea3bece23209710bf5499caf37b307df79ef48549567472fc410",
+          "rootDelta": [
+            0,
+            0,
+            1.251307
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0.1,
+              "end": 0.4333333,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0.7666667,
+              "end": 1.1,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/carry",
+      "id": "carry",
+      "duration": 2,
+      "name": "Walking with a load",
+      "category": "locomotion",
+      "tags": [
+        "walk",
+        "lift",
+        "carry",
+        "box",
+        "tragen",
+        "kiste",
+        "gehen"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "carry.motion",
+      "bytes": 9878,
+      "sha256": "79b69f7f73fbe9b10781a30ce421817ee304fecc63f23c468eb557018281fc46",
+      "rootDelta": [
+        0,
+        0,
+        1.248934
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 0.6,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 1.0333333,
+          "end": 1.6333333,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Walk_carrying.glb",
+          "bytes": 133176,
+          "sha256": "6c545eb477e8a2cb890084629c9978db2a9f15984068ac0aba571ec424e46ce6"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "carry.person.motion",
+          "bytes": 7910,
+          "sha256": "cc1c78decd551976b6f915fd41fd5d0f0e600e5120d6af1d1d80aa2c56bb34b1",
+          "rootDelta": [
+            0,
+            0,
+            1.2519775
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 0.6,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 1.0333333,
+              "end": 1.6333333,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/crouch-walk",
+      "id": "crouch-walk",
+      "duration": 2,
+      "name": "Low crouched walk",
+      "category": "locomotion",
+      "tags": [
+        "walk",
+        "duck",
+        "crouch",
+        "gebückt",
+        "schleichen",
+        "gehen"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "crouch-walk.motion",
+      "bytes": 8921,
+      "sha256": "fd80a9fd98de4b6ba52e5dabeca885acac0ea409838af7cbe76ca42cec2dfe4b",
+      "rootDelta": [
+        0,
+        0,
+        1.4392896
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0.0333333,
+          "end": 0.6,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 1.1333333,
+          "end": 1.6333333,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Walk_crouched_forwards.glb",
+          "bytes": 133192,
+          "sha256": "68b13d714dfe6108d5cc1cd598c8cb2e12e9f7ffdb66837f6fc95376c83bbe43"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "crouch-walk.person.motion",
+          "bytes": 7871,
+          "sha256": "7f5e58c2adf58ae41a884ccb80288b5211f7bbdf99b5190a3ce21b81feefdff5",
+          "rootDelta": [
+            0,
+            0,
+            1.442797
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0.0333333,
+              "end": 0.6,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 1.1333333,
+              "end": 1.6333333,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/jog",
+      "id": "jog",
+      "duration": 0.8666666666666667,
+      "name": "Fast running stride",
+      "category": "locomotion",
+      "tags": [
+        "run",
+        "jog",
+        "laufen",
+        "joggen",
+        "rennen"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "jog.motion",
+      "bytes": 10743,
+      "sha256": "3ac275c7593f047fc36f82d11f8b38d95199376356852c0b5bfc186dbe76e0af",
+      "rootDelta": [
+        0,
+        0,
+        4.8037252
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0.0333333,
+          "end": 0.1333333,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0.4333333,
+          "end": 0.5333333,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Run_jog_forwards.glb",
+          "bytes": 88856,
+          "sha256": "f0c256c391a014cac5f88e0eef32d846a238697b66910621824af53c74161d90"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "jog.person.motion",
+          "bytes": 10026,
+          "sha256": "087291ccc148c41812617ea9c80ccee3c1f2460ecf17165176c1184cf69c0a7c",
+          "rootDelta": [
+            0,
+            0,
+            4.8154313
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0.0333333,
+              "end": 0.1333333,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0.4333333,
+              "end": 0.5333333,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/sprint",
+      "id": "sprint",
+      "duration": 0.6333333333333333,
+      "name": "Sprint",
+      "category": "locomotion",
+      "tags": [
+        "run",
+        "fast",
+        "race",
+        "rennen",
+        "sprinten",
+        "schnell"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "sprint.motion",
+      "bytes": 9633,
+      "sha256": "69cf909cd74efe03fe6a08b41f4a1ab288730d50f21eb0f6a82390b725ab7d93",
+      "rootDelta": [
+        0,
+        0,
+        5.2209569
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0.0666667,
+          "end": 0.1333333,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0.4,
+          "end": 0.4666667,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Run_sprint.glb",
+          "bytes": 79420,
+          "sha256": "26a64e3b949e49565f8d89dee7af78e92e301ee54d526d2a8dc27d0c3501805e"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "sprint.person.motion",
+          "bytes": 7719,
+          "sha256": "eaa298326e532e514e52e39c57fe6a3b9992fac4b2e689e473d6a8cf8bd0bd41",
+          "rootDelta": [
+            0,
+            0,
+            5.2336797
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0.0666667,
+              "end": 0.1333333,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0.4,
+              "end": 0.4666667,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/idle",
+      "id": "idle",
+      "duration": 2.5,
+      "name": "Relaxed stance",
+      "category": "idle",
+      "tags": [
+        "rest",
+        "breathe",
+        "wait",
+        "standing",
+        "stehen",
+        "warten",
+        "ruhig",
+        "atmen"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "idle.motion",
+      "bytes": 6826,
+      "sha256": "c5e99f1f3f17b68c76ef319d376deaf275f2042d56d44ce9e4aed9a25d056262",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 2.5,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 2.5,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Idle_relaxed.glb",
+          "bytes": 153404,
+          "sha256": "b17c79cd81730ac55c99d8adb53ad37d32bc270a9b7e4dd248f0d02d81add7cb"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "idle.person.motion",
+          "bytes": 5146,
+          "sha256": "7c0fb387521e52750ed661da2e628f89f3c1222a6f741affb572f6c869929d6e",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 2.5,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 2.5,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/wait",
+      "id": "wait",
+      "duration": 2.5,
+      "name": "Waiting with folded arms",
+      "category": "idle",
+      "tags": [
+        "wait",
+        "idle",
+        "crossed",
+        "arms",
+        "warten",
+        "arme",
+        "verschränkt"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "wait.motion",
+      "bytes": 6682,
+      "sha256": "002d195cb5bfbc42df1385db267ea783d78f4f662183cb0ebf2ec7aaa973b9a4",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 2.5,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 2.5,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Idle_arms_folded_waiting.glb",
+          "bytes": 153428,
+          "sha256": "f2c55175d1b22e337305d0de5098033fdd87a5b100a02ecb98a286f2b859dee4"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "wait.person.motion",
+          "bytes": 4993,
+          "sha256": "1a80ede62b15bc544f540f06ff36d0ddc1b5c32809d903111e2d54702c0669aa",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 2.5,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 2.5,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/crouch",
+      "id": "crouch",
+      "duration": 2.933333333333333,
+      "name": "Resting in a crouch",
+      "category": "idle",
+      "tags": [
+        "crouch",
+        "bend",
+        "low",
+        "duck",
+        "hocken",
+        "hocke",
+        "bücken",
+        "ducken"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "crouch.motion",
+      "bytes": 5274,
+      "sha256": "be6aa1bb4fcace2347c08ab4b4e3ce9864168cde5cdebbfdda80dcdbcf339b5f",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 2.9333333,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 2.9333333,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Idle_crouching.glb",
+          "bytes": 171732,
+          "sha256": "a975bd615c924b49541972de76aecbcd94ae516490a5138fccbe240e31adf701"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "crouch.person.motion",
+          "bytes": 3378,
+          "sha256": "7df8543946eff047679e2e3feb17903902e380577d3e287bc2e841e88a1fe49e",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 2.9333333,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 2.9333333,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/talk",
+      "id": "talk",
+      "duration": 2.933333333333333,
+      "name": "Conversation with gestures",
+      "category": "gesture",
+      "tags": [
+        "speech",
+        "hands",
+        "talk",
+        "gesture",
+        "sprechen",
+        "gesten",
+        "dialog",
+        "reden"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "talk.motion",
+      "bytes": 12481,
+      "sha256": "1db03bb1aa3de7b75676a27e116cf27304a0949191cea59937905a0c4d306b34",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 2.9333333,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 2.9333333,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Idle_talking.glb",
+          "bytes": 171656,
+          "sha256": "f8f0835fd7d26498dc144ec7b33f83a1a7b0bf204cab9040c419e1ef1cf873c0"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "talk.person.motion",
+          "bytes": 7822,
+          "sha256": "8bd3f19cab5b38ac274005cdfef21a28c68edb0bd27287e173246f782ae521e4",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 2.9333333,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 2.9333333,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/interact",
+      "id": "interact",
+      "duration": 2,
+      "name": "Reaching out",
+      "category": "gesture",
+      "tags": [
+        "reach",
+        "interact",
+        "gesture",
+        "hand",
+        "greifen",
+        "berühren",
+        "geste"
+      ],
+      "loop": false,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "interact.motion",
+      "bytes": 6920,
+      "sha256": "4cc4eb2638cae464eadcea04ace9460539ca385afa38fa75237bf15344a99974",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 2,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 2,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Action_interact.glb",
+          "bytes": 133140,
+          "sha256": "6a96164d72a8108b6243fbdb8e587556ef7f3284f8412c697af919aed5a9d676"
+        }
+      ],
+      "reach": {
+        "joint": "LeftHand",
+        "time": 0.7666667,
+        "at": [
+          0.276979,
+          1.226603,
+          0.647403
+        ]
+      },
+      "variants": {
+        "person": {
+          "file": "interact.person.motion",
+          "bytes": 5105,
+          "sha256": "fae2075e3da44b7e2e192b01deb9c5b551f8dcbb5d8c711ad3ea63db4ff8e0c6",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 2,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 2,
+              "height": 0
+            }
+          ],
+          "reach": {
+            "joint": "LeftHand",
+            "time": 0.7666667,
+            "at": [
+              0.262801,
+              1.297471,
+              0.598916
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "motion/pick-up",
+      "id": "pick-up",
+      "duration": 0.8,
+      "name": "Pick up from a table",
+      "category": "gesture",
+      "tags": [
+        "pick",
+        "up",
+        "grab",
+        "lift",
+        "prop",
+        "greifen",
+        "anheben",
+        "aufheben",
+        "tisch"
+      ],
+      "loop": false,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "pick-up.motion",
+      "bytes": 6055,
+      "sha256": "556ce3dff6d167d09ad2a902501ca60c2d90fd4400ac5c749ef107edb916d59c",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 0.8,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 0.8,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Action_pick_up_from_a_table.glb",
+          "bytes": 86132,
+          "sha256": "5fdd3c2a8476c74119b4a5f1e56c74f5b3410338d8103144052a0fa7de41e2c4"
+        }
+      ],
+      "reach": {
+        "joint": "LeftHand",
+        "time": 0.3333333,
+        "at": [
+          0.036205,
+          0.904656,
+          0.5708
+        ]
+      },
+      "variants": {
+        "person": {
+          "file": "pick-up.person.motion",
+          "bytes": 3241,
+          "sha256": "ec9f7c094e3b402fb7af6d2e99be70aafee89b935ac7e7ba04981dfb6f40c07f",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 0.8,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 0.8,
+              "height": 0
+            }
+          ],
+          "reach": {
+            "joint": "LeftHand",
+            "time": 0.3333333,
+            "at": [
+              0.047259,
+              0.97885,
+              0.561346
+            ]
+          }
+        }
+      }
+    },
+    {
+      "key": "motion/dance",
+      "id": "dance",
+      "duration": 1,
+      "name": "Dance step",
+      "category": "gesture",
+      "tags": [
+        "dance",
+        "sway",
+        "beat",
+        "tanzen",
+        "tanz",
+        "rhythmus"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "dance.motion",
+      "bytes": 6611,
+      "sha256": "b0459739d823b39d49ab7d392921766ab7cdef7c09dfd960c7dd5ea3fc90fe26",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 0.3666667,
+          "height": 0
+        },
+        {
+          "foot": "left",
+          "start": 0.6333333,
+          "end": 1,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 1,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Action_dance.glb",
+          "bytes": 93028,
+          "sha256": "0df403ae1568c87117b054786b0dd5d6fa42c89a21719bf669db94aff9979a1c"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "dance.person.motion",
+          "bytes": 4886,
+          "sha256": "978accea2d2a6f300c5de2b57cf8a6015677a19d573ef0d27cf8169daf560c47",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 0.3666667,
+              "height": 0
+            },
+            {
+              "foot": "left",
+              "start": 0.6333333,
+              "end": 1,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 1,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/sit-down",
+      "id": "sit-down",
+      "duration": 1.3,
+      "name": "Sit down on a chair",
+      "category": "seated",
+      "tags": [
+        "sit",
+        "chair",
+        "seat",
+        "sitzen",
+        "hinsetzen",
+        "stuhl",
+        "bank"
+      ],
+      "loop": false,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "sit-down.motion",
+      "bytes": 10205,
+      "sha256": "cb6507d7efa8be1bf11b1c6ef9c45e38dd369c94eb598ef278b5daab86c6a836",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        -0.3265586,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 0.5333333,
+          "height": 0
+        },
+        {
+          "foot": "left",
+          "start": 0.8,
+          "end": 1.3,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 0.1,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0.6,
+          "end": 0.8666667,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 1.0666667,
+          "end": 1.3,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys. Matched the seated loop at the exit.",
+      "origin": [
+        {
+          "file": "GLB/Action_sit_down.glb",
+          "bytes": 106148,
+          "sha256": "1f671d94f97e6ce3aae431d23e4607c8247d54bc6b0014d349aab578a737340b"
+        },
+        {
+          "file": "GLB/Idle_sitting.glb",
+          "bytes": 120908,
+          "sha256": "9c8891e04f66c409dd6b985b77d6018977a03dbbc8dd14f57385eab25507aa8a"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "sit-down.person.motion",
+          "bytes": 5933,
+          "sha256": "97e48c932e5caf518979c5da3341da439008a8eef0eaecd4aff0a1215cac121f",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            -0.3273544,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 0.5333333,
+              "height": 0
+            },
+            {
+              "foot": "left",
+              "start": 0.8,
+              "end": 1.3,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 0.1,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0.6,
+              "end": 0.8666667,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 1.0666667,
+              "end": 1.3,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/sit",
+      "id": "sit",
+      "duration": 1.6666666666666667,
+      "name": "Seated idle",
+      "category": "seated",
+      "tags": [
+        "sit",
+        "seated",
+        "wait",
+        "chair",
+        "sitzen",
+        "stuhl",
+        "warten",
+        "bank"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "sit.motion",
+      "bytes": 2250,
+      "sha256": "3c2fef4d13814e1228cf7aaa5b219b1a090272b77b195b9943253126ed6e9e18",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 1.6666667,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 1.6666667,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Idle_sitting.glb",
+          "bytes": 120908,
+          "sha256": "9c8891e04f66c409dd6b985b77d6018977a03dbbc8dd14f57385eab25507aa8a"
+        }
+      ],
+      "seatHeight": 0.413723,
+      "variants": {
+        "person": {
+          "file": "sit.person.motion",
+          "bytes": 1452,
+          "sha256": "c8ea73174633ed0c104f9b4f17b9c9dbc06af881ad7866b32846656abd4053b0",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 1.6666667,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 1.6666667,
+              "height": 0
+            }
+          ],
+          "seatHeight": 0.400553
+        }
+      }
+    },
+    {
+      "key": "motion/stand-up",
+      "id": "stand-up",
+      "duration": 1.0333333333333334,
+      "name": "Stand up from a chair",
+      "category": "seated",
+      "tags": [
+        "stand",
+        "chair",
+        "rise",
+        "sit",
+        "aufstehen",
+        "stuhl",
+        "sitzen"
+      ],
+      "loop": false,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "stand-up.motion",
+      "bytes": 10361,
+      "sha256": "f79352289d6f8a1bf0f2e1a8a671b5ca9df844e1067ff05886bb85cd5e8a7b32",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        -0.0030908,
+        0.3265587,
+        0.0938162
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 0.3666667,
+          "height": 0
+        },
+        {
+          "foot": "left",
+          "start": 0.6,
+          "end": 0.8333333,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0,
+          "end": 0.5,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0.9666667,
+          "end": 1.0333333,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys. Matched the seated loop at the entrance.",
+      "origin": [
+        {
+          "file": "GLB/Action_stand_up_from_sitting.glb",
+          "bytes": 95496,
+          "sha256": "886b2e809a9a0887f033d4088b46d64d7261b58707b0dcc438f8ea3c98a9e94a"
+        },
+        {
+          "file": "GLB/Idle_sitting.glb",
+          "bytes": 120908,
+          "sha256": "9c8891e04f66c409dd6b985b77d6018977a03dbbc8dd14f57385eab25507aa8a"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "stand-up.person.motion",
+          "bytes": 5189,
+          "sha256": "9cdaf0bf62d8ee2af95afd976fb65674233dc94262c5aa0c431e7b573e63ee33",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            -0.0030983,
+            0.3273545,
+            0.0940449
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 0.3666667,
+              "height": 0
+            },
+            {
+              "foot": "left",
+              "start": 0.6,
+              "end": 0.8333333,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0,
+              "end": 0.5,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0.9666667,
+              "end": 1.0333333,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/climb",
+      "id": "climb",
+      "duration": 0.6333333333333333,
+      "name": "Climb onto a one metre ledge",
+      "category": "traversal",
+      "tags": [
+        "climb",
+        "step",
+        "ledge",
+        "klettern",
+        "stufe",
+        "hinauf"
+      ],
+      "loop": false,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "climb.motion",
+      "bytes": 10658,
+      "sha256": "24139a6aee7d176dd21ea2b950a60ff2543ac7b47cdec89bb98b65849429dc57",
+      "rootDelta": [
+        0,
+        1,
+        0.6442286
+      ],
+      "hipDelta": [
+        0.0061842,
+        -0.0392104,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 0,
+          "height": 0
+        },
+        {
+          "foot": "left",
+          "start": 0.6,
+          "end": 0.6333333,
+          "height": 1
+        },
+        {
+          "foot": "right",
+          "start": 0.2333333,
+          "end": 0.4,
+          "height": 1
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Move_climb_up_1_m.glb",
+          "bytes": 79412,
+          "sha256": "80ac0c8d4f513e4ba2ec0b3713232f2357bdd5bb23b92c69a82bdb961b404d9c"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "climb.person.motion",
+          "bytes": 5936,
+          "sha256": "2cde78eabbdf7bf4a13ac7a29b9a3ba68aa1c35f56fed06e8240d3a6c6989ad7",
+          "rootDelta": [
+            0,
+            1,
+            0.6457986
+          ],
+          "hipDelta": [
+            0.0061993,
+            -0.036869,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 0,
+              "height": 0
+            },
+            {
+              "foot": "left",
+              "start": 0.6,
+              "end": 0.6333333,
+              "height": 1
+            },
+            {
+              "foot": "right",
+              "start": 0.2333333,
+              "end": 0.4,
+              "height": 1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/take-off",
+      "id": "take-off",
+      "duration": 0.3333333333333333,
+      "name": "Jump takeoff",
+      "category": "air",
+      "tags": [
+        "jump",
+        "launch",
+        "take",
+        "off",
+        "absprung",
+        "springen",
+        "sprung"
+      ],
+      "loop": false,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "take-off.motion",
+      "bytes": 4133,
+      "sha256": "a2fcfd4a1d874e0f7530cb7fa697fbde8d5a58760d597ed218924456710b00dd",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        -0.0066476,
+        0.1994454,
+        0.0342313
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 0,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys. Trimmed the held airborne tail.",
+      "origin": [
+        {
+          "file": "GLB/Jump_take_off.glb",
+          "bytes": 103588,
+          "sha256": "a210e6bff6e9de6571d08b96c4c6797992a5d3cb7f77fb9191a0a6775452e642"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "take-off.person.motion",
+          "bytes": 2687,
+          "sha256": "84f06ca1d939846d439cd57da410454304749c6be2db881e77540054459964f4",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            -0.0066638,
+            0.1999314,
+            0.0343147
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 0,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/airborne",
+      "id": "airborne",
+      "duration": 2.5,
+      "name": "Airborne loop",
+      "category": "air",
+      "tags": [
+        "jump",
+        "air",
+        "loop",
+        "airborne",
+        "sprung",
+        "schweben",
+        "flugphase"
+      ],
+      "loop": true,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "airborne.motion",
+      "bytes": 5759,
+      "sha256": "716ca1a9f284dce67d7b9ebdd465d9e8430eb00c2e04ea47d49c7a7f7fbf57c8",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0,
+        0
+      ],
+      "contacts": [],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys. Added foot clearance for the airborne hold.",
+      "origin": [
+        {
+          "file": "GLB/Jump_in_the_air.glb",
+          "bytes": 153428,
+          "sha256": "9d06a413a8f196a51b96bde20d41344f8a51c03b6a014582aab862f266e91de2"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "airborne.person.motion",
+          "bytes": 4052,
+          "sha256": "9fe3f60bdc149b29b95385d63d5c79b9b38c62625bd67fcb5616567f15e06327",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0,
+            0
+          ],
+          "contacts": []
+        }
+      }
+    },
+    {
+      "key": "motion/land",
+      "id": "land",
+      "duration": 1.2333333333333334,
+      "name": "Absorb a landing",
+      "category": "air",
+      "tags": [
+        "landing",
+        "recover",
+        "impact",
+        "jump",
+        "landung",
+        "abfedern",
+        "sprung"
+      ],
+      "loop": false,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "land.motion",
+      "bytes": 11014,
+      "sha256": "45c23d2158d59cb7bd4ec9433d2f8aa9a087a4bf7c53ccdd8aa776ededcc2f4f",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0.0116743,
+        -0.046506,
+        -0.0011983
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0.1,
+          "end": 1.2333333,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0.1,
+          "end": 1.2333333,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys.",
+      "origin": [
+        {
+          "file": "GLB/Jump_landing.glb",
+          "bytes": 103540,
+          "sha256": "17bc8dc499983f1de5bd4117bcab42810e63a51dd27ac526911a73d54dfa1621"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "land.person.motion",
+          "bytes": 8038,
+          "sha256": "1a3323b2ba5723d8c65f221f6f0d1430e1180bdf2847a590368a25f7a8f0684e",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0.0117028,
+            -0.0466193,
+            -0.0012012
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0.1,
+              "end": 1.2333333,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0.1,
+              "end": 1.2333333,
+              "height": 0
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/fall",
+      "id": "fall",
+      "duration": 0.5,
+      "name": "Drop one metre and brace",
+      "category": "air",
+      "tags": [
+        "fall",
+        "drop",
+        "descent",
+        "fallen",
+        "sturz",
+        "abstieg"
+      ],
+      "loop": false,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "fall.motion",
+      "bytes": 3424,
+      "sha256": "3bab9ea8b471ddcd3b9fce09c5f75bdb1914825b29b656192550bac751ca364e",
+      "rootDelta": [
+        0,
+        -1,
+        0
+      ],
+      "hipDelta": [
+        0,
+        0.0476062,
+        0
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0.5,
+          "end": 0.5,
+          "height": -1
+        },
+        {
+          "foot": "right",
+          "start": 0.5,
+          "end": 0.5,
+          "height": -1
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys. Added a one-metre descent between the airborne and landing poses.",
+      "origin": [
+        {
+          "file": "GLB/Jump_in_the_air.glb",
+          "bytes": 153428,
+          "sha256": "9d06a413a8f196a51b96bde20d41344f8a51c03b6a014582aab862f266e91de2"
+        },
+        {
+          "file": "GLB/Jump_landing.glb",
+          "bytes": 103540,
+          "sha256": "17bc8dc499983f1de5bd4117bcab42810e63a51dd27ac526911a73d54dfa1621"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "fall.person.motion",
+          "bytes": 2284,
+          "sha256": "294b3f40cac112064fcf354441a770f68a7e625d0eed1eecce89acfb9e7c11f0",
+          "rootDelta": [
+            0,
+            -1,
+            0
+          ],
+          "hipDelta": [
+            0,
+            0.0477222,
+            0
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0.5,
+              "end": 0.5,
+              "height": -1
+            },
+            {
+              "foot": "right",
+              "start": 0.5,
+              "end": 0.5,
+              "height": -1
+            }
+          ]
+        }
+      }
+    },
+    {
+      "key": "motion/jump",
+      "id": "jump",
+      "duration": 1.9666666666666666,
+      "name": "Vertical jump with landing",
+      "category": "air",
+      "tags": [
+        "jump",
+        "landing",
+        "complete",
+        "hüpfen",
+        "springen",
+        "landen",
+        "sprung"
+      ],
+      "loop": false,
+      "inPlace": true,
+      "rig": "adult",
+      "file": "jump.motion",
+      "bytes": 17686,
+      "sha256": "d41eb41395c6f24221ceaedf5eee6f6d3dc8ec0cab816453d59f7b6eb6731211",
+      "rootDelta": [
+        0,
+        0,
+        0
+      ],
+      "hipDelta": [
+        0.0116743,
+        0.18085,
+        -0.0011983
+      ],
+      "contacts": [
+        {
+          "foot": "left",
+          "start": 0,
+          "end": 0,
+          "height": 0
+        },
+        {
+          "foot": "left",
+          "start": 0.8333333,
+          "end": 1.9666667,
+          "height": 0
+        },
+        {
+          "foot": "right",
+          "start": 0.8333333,
+          "end": 1.9666667,
+          "height": 0
+        }
+      ],
+      "source": "https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0",
+      "license": "CC0-1.0",
+      "author": "Quaternius / KinemIQ",
+      "changes": "Retargeted from the inverse bind pose. Calibrated feet, extracted travel and packed sparse rotation keys. Added a full jump arc and blended the airborne and landing phases.",
+      "origin": [
+        {
+          "file": "GLB/Jump_take_off.glb",
+          "bytes": 103588,
+          "sha256": "a210e6bff6e9de6571d08b96c4c6797992a5d3cb7f77fb9191a0a6775452e642"
+        },
+        {
+          "file": "GLB/Jump_in_the_air.glb",
+          "bytes": 153428,
+          "sha256": "9d06a413a8f196a51b96bde20d41344f8a51c03b6a014582aab862f266e91de2"
+        },
+        {
+          "file": "GLB/Jump_landing.glb",
+          "bytes": 103540,
+          "sha256": "17bc8dc499983f1de5bd4117bcab42810e63a51dd27ac526911a73d54dfa1621"
+        }
+      ],
+      "variants": {
+        "person": {
+          "file": "jump.person.motion",
+          "bytes": 12190,
+          "sha256": "29ee695d0d9bb3426d4e8bc027e9468f91b7a6716ad6260ed6f48487b280984d",
+          "rootDelta": [
+            0,
+            0,
+            0
+          ],
+          "hipDelta": [
+            0.0117028,
+            0.1812907,
+            -0.0012012
+          ],
+          "contacts": [
+            {
+              "foot": "left",
+              "start": 0,
+              "end": 0,
+              "height": 0
+            },
+            {
+              "foot": "left",
+              "start": 0.8333333,
+              "end": 1.9666667,
+              "height": 0
+            },
+            {
+              "foot": "right",
+              "start": 0.8333333,
+              "end": 1.9666667,
+              "height": 0
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

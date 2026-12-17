@@ -1,0 +1,24 @@
+[
+  {
+    "id": "packed-surface-rigid",
+    "title": "Pack a rigid assembly into one indexed PBR draw",
+    "tags": [
+      "packed vertex",
+      "draw calls",
+      "GPU memory",
+      "Geometrie bündeln",
+      "Materialattribute",
+      "Speicher sparen"
+    ],
+    "modules": [
+      "packed-surface",
+      "geometry-batch",
+      "lighting"
+    ],
+    "when": "A small machine has many differently shaped opaque parts. Assume a stage and Lighting instance.",
+    "do": "Batch by shared pivot. Give each piece its own colour, roughness, metalness, emission mask and AO. Use the paired material decoder.",
+    "code": "import {packedSurfaceBatch,packedSurfaceOptions} from 'saltkit-webgl/packed-surface'\nconst pump = packedSurfaceBatch()\npump.block([0x566776,.4,.7],[0,0,0],1,.3,.6)\npump.sphere([0xd58722,.2,.4],[0,.2,0],.17)\npump.mesh(stage,stage.scene,light.surface(packedSurfaceOptions))",
+    "tradeoff": "One culling bound covers the batch. Vertex payload is 32 bytes plus indices. The packed UV margin allows pole seams, but excludes large tiled coordinates.",
+    "verify": "Compare draw counts, normals on scaled pieces and UV seams. Inspect attribute array byte lengths. Confirm moving parts retain their own pivots."
+  }
+]

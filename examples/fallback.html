@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1115">
+  <title>Rotorprüfstand · Salt Engine</title>
+  <link rel="stylesheet" href="./fallback.css">
+</head>
+<body>
+  <header>
+    <div class="brand"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span></div>
+    <a id="back" href="../">← Techniklabor</a>
+    <span id="notice" hidden>WebGL 2 fehlt<span>. Die CPU zeichnet das Modell.</span></span>
+    <button id="sound" title="Ton" aria-label="Ton" aria-pressed="false">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 9h4l5-4v14l-5-4H3Z"/>
+        <path class="mute" d="m16 9 5 6m0-6-5 6"/>
+        <path class="hear" d="M16 8q4 4 0 8M19 5q7 7 0 14"/>
+      </svg>
+    </button>
+    <button id="fps" aria-expanded="false" aria-controls="data" title="Messwerte anzeigen"><i></i>CPU <span id="rate">·</span></button>
+    <button id="full" aria-label="Vollbild" title="Vollbild"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/></svg></button>
+  </header>
+  <main>
+    <canvas id="view" tabindex="0" aria-label="Dreidimensionales Lüftermodul" aria-describedby="hint keys"></canvas>
+    <span id="keys" class="sr">Mit den Pfeiltasten drehen, mit Plus und Minus zoomen. Leertaste schaltet die Rotation um, Eingabe zerlegt das Modell. Pos1 setzt die Kamera zurück.</span>
+    <div id="state" role="status">Das Modell wird vorbereitet …</div>
+    <pre id="data" hidden></pre>
+    <div id="drive">
+      <label for="speed">Drehzahl</label>
+      <output id="rpm" for="speed">720 U/min</output>
+      <input id="speed" type="range" min="180" max="1800" value="720" step="60" aria-describedby="slow">
+      <span id="slow">Zeitlupe 1∶60</span>
+    </div>
+    <div id="camera" role="group" aria-label="Kamera">
+      <button id="in" title="Näher heran" aria-label="Näher heran">+</button>
+      <button id="out" title="Weiter weg" aria-label="Weiter weg">−</button>
+      <button id="home" title="Kamera zurücksetzen" aria-label="Kamera zurücksetzen">
+        <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true"><path d="M3 4v7h7M3.3 10a9 9 0 1 1 1 7"/></svg>
+      </button>
+    </div>
+  </main>
+  <footer>
+    <div>
+      <h1>Rotorprüfstand</h1>
+      <p id="hint">Klicken zum Zerlegen · Ziehen zum Drehen · Mausrad zum Zoomen</p>
+    </div>
+    <div id="tools">
+      <button id="split">Zerlegen</button>
+      <button id="spin" aria-pressed="true">Rotation</button>
+      <button id="air" aria-pressed="false">Luftstrom</button>
+      <button id="light" aria-pressed="false">Streiflicht</button>
+      <button id="eco" aria-pressed="false" title="Mit geringerer Auflösung zeichnen">Sparmodus</button>
+    </div>
+  </footer>
+  <script type="module" src="./fallback.js"></script>
+</body>
+</html>

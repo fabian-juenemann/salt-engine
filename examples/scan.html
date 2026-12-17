@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f6f5f0">
+  <title>Salt Engine · 3D-Scan</title>
+  <link rel="stylesheet" href="../style.css">
+  <link rel="stylesheet" href="./scan.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="../" aria-label="Zurück zum Labor"><svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true"><path fill="#ed4524" d="M1 22 11 3h7L8 22Zm9 0L20 3h7L17 22Zm9 0 7-13 5 13ZM1 24h30v5H1z"/></svg>SALT<span>ENGINE</span></a>
+    <nav aria-label="Kamera">
+      <button data-view="0" aria-pressed="true">Porträt</button>
+      <button data-view="1" aria-pressed="false">Profil</button>
+      <button data-view="2" aria-pressed="false">Oberkörper</button>
+      <button data-view="3" aria-pressed="false">Detail</button>
+    </nav>
+    <button id="fps" aria-expanded="false" aria-controls="data"><i></i>Messwerte</button>
+    <button id="full" aria-label="Vollbild" title="Vollbild"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9V3h6m6 0h6v6m0 6v6h-6m-6 0H3v-6"/></svg></button>
+  </header>
+  <main>
+    <canvas id="view" tabindex="0" aria-label="Statischer 3D-Scan eines Mannes in einer Jacke. Ziehen oder Pfeiltasten zum Drehen, Mausrad oder zwei Finger zum Zoomen. Umschalt und Ziehen bewegt das Licht. Tasten 1 bis 4 für Ansichten, S für Scan, L für Lichtfahrt, R für Relief und M für Ton."></canvas>
+    <label id="scrub" hidden>Scanlinie
+      <input id="line" type="range" min="0" max="1000" value="0" title="Ziehen zum Anhalten und Verschieben. Scan oder Esc beendet den Vergleich.">
+    </label>
+    <div id="actions" role="group" aria-label="Scan untersuchen">
+      <button id="sweep" aria-pressed="false" aria-keyshortcuts="s" title="Vom Netzpunkt zum Farbbild (S)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5M4 15v5h5m6 0h5v-5M2 12h20"/></svg>Scan
+      </button>
+      <button id="arc" aria-pressed="false" aria-keyshortcuts="l" title="Licht über das Gesicht führen (L)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M7 14c-3 1-5 2-5 3.5C2 19.5 6 21 12 21s10-1.5 10-3.5c0-1.5-2-2.5-5-3.5m-8 3 3 4-4 2"/></svg>Lichtfahrt
+      </button>
+      <button id="relief" aria-pressed="false" aria-keyshortcuts="r" title="Oberfläche ohne Fototextur zeigen (R)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path fill="currentColor" stroke="none" d="M12 3a9 9 0 0 1 0 18Z"/></svg>Relief
+      </button>
+      <button id="sound" aria-pressed="false" aria-keyshortcuts="m" title="Klänge für Scan und Licht einschalten (M)">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l6-5v16l-6-5H3z"/><path class="off" d="m17 10 5 5m0-5-5 5"/><path class="on" d="M16 8a6 6 0 0 1 0 8m3-11a10 10 0 0 1 0 14"/></svg>Ton
+      </button>
+    </div>
+    <div id="zoom" role="group" aria-label="Kameraabstand">
+      <button id="closer" aria-label="Näher heran" title="Näher heran">+</button>
+      <button id="away" aria-label="Weiter weg" title="Weiter weg">−</button>
+    </div>
+    <output id="data" hidden></output>
+    <div id="state" role="status">3D-Scan wird geladen …</div>
+  </main>
+  <footer>
+    <div class="legend"><b>3D-Scan</b><span>Ziehen dreht · Umschalt + Ziehen bewegt das Licht</span></div>
+    <div id="light" role="group" aria-label="Studiolicht">
+      <label>Lichtrichtung <span id="azOut"></span><input id="az" type="range" min="-160" max="160" value="-56"></label>
+      <label>Höhe <span id="altOut"></span><input id="alt" type="range" min="2" max="78" value="32"></label>
+      <label>Schatten <span id="shadeOut"></span><input id="shade" type="range" min="0" max="100" value="72"></label>
+      <label>Kantenlicht <span id="rimOut"></span><input id="rim" type="range" min="0" max="100" value="42"></label>
+    </div>
+    <button id="home" aria-label="Licht und Ansicht zurücksetzen" title="Licht und Ansicht zurücksetzen"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke-width="2.1" stroke="currentColor"><path d="M3 4v7h7M3.3 10a9 9 0 1 1 1 7"/></svg></button>
+    <div id="credit">
+      <span lang="en"><a href="https://www.digitalrealitylab.com/blog/hsrd-100/">HSRD-100</a> by Digital Reality Lab (<a href="https://www.digitalrealitylab.com/3d-human-datasets/">www.digitalrealitylab.com</a>), licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a></span>
+      <span><a href="https://huggingface.co/datasets/digitalrealitylab/HSRD-100/tree/9cc5e9c138dd310dc88c95c80e5db0a3ecb7971a/data/HSR0040/HSR0040-Body-004/scans">HSR0040-Body-004</a> · Zuschnitt, Netzreduktion, Glättung, Textur und Licht</span>
+    </div>
+  </footer>
+  <script type="module" src="./scan.js"></script>
+</body>
+</html>

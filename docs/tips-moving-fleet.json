@@ -1,0 +1,43 @@
+[
+  {
+    "id": "moving-fleet-phase",
+    "title": "Share one clock across a floating batch",
+    "tags": [
+      "boats",
+      "shader",
+      "clock",
+      "Boote",
+      "Wellen",
+      "Bewegung"
+    ],
+    "modules": [
+      "moving-fleet",
+      "face-batch"
+    ],
+    "when": "Many buoys or sails incur an update and transform for each object.",
+    "do": "Encode one pivot per object in a PackedFaces batch with floating UVs. Use fleet.bodies on a dedicated Lambert material before the first draw. Advance fleet.update once for all meshes.",
+    "code": "import { MovingFleet } from 'saltkit-webgl/moving-fleet'\nimport { PackedFaces } from 'saltkit-webgl/face-batch'\nconst fleet = new MovingFleet({ originX: -16, level: 0 })\nconst cloth = new PackedFaces('Sails', { uv: 1 })\ncloth.pivot = fleet.pivot(-2, 0, true)\ncloth.face(0xfff0cc, [-2,1,0], [0,1,0], [-2,4,0])",
+    "tradeoff": "All pivot X values must exceed originX. The sign stores the fabric flag. Keep the mesh transform at identity and enlarge animated bounds.",
+    "verify": "Scrub twice to the same absolute time with fleet.update(0, seconds). Compare sail position and confirm the batch uses one material."
+  },
+  {
+    "id": "moving-fleet-halo",
+    "title": "Show a depth-tested glow with one small quad",
+    "tags": [
+      "beacon",
+      "glare",
+      "light",
+      "Licht",
+      "Blende",
+      "Leuchtturm"
+    ],
+    "modules": [
+      "moving-fleet"
+    ],
+    "when": "A lamp needs an animated glow in a scene with no full-screen bloom pass.",
+    "do": "Use createBeacon in world coordinates. Set its material opacity explicitly. Advance the intensity only when the simulation clock changes.",
+    "code": "import { createBeacon } from 'saltkit-webgl/moving-fleet'\nexport const lamp = createBeacon([4,3,-8], { diameter: 1.4, depth: .06 })\nexport function pulse(seconds) {\n  lamp.material.opacity = .35 + .25 * Math.sin(seconds * 3)\n}",
+    "tradeoff": "Each glow adds a transparent draw and covers pixels proportional to its apparent size. Depth shifts it toward the camera. It does not illuminate adjacent objects.",
+    "verify": "Move an opaque wall in front of the lamp. Verify occlusion from oblique views and reduce depth if the glow leaks through."
+  }
+]

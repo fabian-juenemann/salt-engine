@@ -1,0 +1,23 @@
+[
+  {
+    "id": "performance-mirror-aperture",
+    "title": "Draw only reflected pixels visible through a doorway",
+    "tags": [
+      "Spiegelung",
+      "Türöffnung",
+      "Wasser",
+      "reflection crop",
+      "scissor",
+      "mirror horizon"
+    ],
+    "modules": [
+      "aperture",
+      "water-window"
+    ],
+    "when": "A full planar mirror is visible only through a rectangular opening. Camera matrices and the doorway frame are current.",
+    "do": "Project the opening from the original camera. Bound maximum ripple offsets, include filtering pixels and restrict the pass to the returned rectangle.",
+    "code": "import {ApertureWindow} from 'saltkit-webgl/aperture'\nimport {waterRows} from 'saltkit-webgl/water-window'\nconst cut = new ApertureWindow({size:[3,2],matrix:door.matrixWorld,flipX:true,pad:[0.02,0.08]})\nconst {width:w,height:h,scissor} = target\nconst visible = cut.fit(scissor,camera,w,h,waterRows(camera,h,0.08))\ntarget.scissorTest = visible",
+    "tradeoff": "Skip the pass when visible is false. Use a dedicated target and invalidate cached content when coverage grows. Scissors save shading, while target storage stays fixed.",
+    "verify": "Compare with a full pass during a crossing, camera roll and maximum wave distortion. Watch for black or stale borders."
+  }
+]

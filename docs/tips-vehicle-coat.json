@@ -1,0 +1,54 @@
+[
+  {
+    "id": "vehicle-coat-beads",
+    "title": "Use a small mipmapped tile for wet clearcoat on painted surfaces",
+    "tags": [
+      "Autolack",
+      "Tropfen",
+      "Regen",
+      "Nasser Lack",
+      "Klarlack",
+      "clear coat",
+      "metallic paint",
+      "beads",
+      "nasses Auto",
+      "Autolack Regen",
+      "Lackierung",
+      "wet paint",
+      "car paint"
+    ],
+    "modules": [
+      "vehicle-coat",
+      "lighting"
+    ],
+    "when": "A mailbox uses an unmodified Three MeshStandardMaterial, local metres and Salt lighting. It needs wet highlights without a reflection pass.",
+    "do": "Install the coat and its program cache key before rendering. Update only its weather uniforms.",
+    "code": "import {createVehicleCoat} from 'saltkit-webgl/vehicle-coat'\nconst coat = createVehicleCoat({lighting, lean:true})\nmailbox.material.onBeforeCompile = coat.patch\nmailbox.material.customProgramCacheKey = () => coat.key\nmailbox.material.needsUpdate = true\nfunction frame(seconds,rain) { coat.update(seconds,{rain}) }",
+    "tradeoff": "The default environment is an approximate sky. A custom qcScene projection can include your skyline. Lean mode skips running streaks and uses 128 pixels per side. Release coat.dispose() with the material.",
+    "verify": "Keep the camera near the surface and vary rain, then move beyond 13 m. Inspect the dry grain, fading drops and unchanged qcWater texture version."
+  },
+  {
+    "id": "vehicle-coat-bands",
+    "title": "Pack reflection layers into a single elevation atlas",
+    "tags": [
+      "Spiegelungen",
+      "Schaufenster",
+      "Fassade",
+      "Hafen",
+      "reflective skyline",
+      "elevation atlas",
+      "low memory reflections",
+      "Autospiegelung",
+      "Lackreflexion",
+      "car reflection"
+    ],
+    "modules": [
+      "vehicle-coat"
+    ],
+    "when": "A shop window or vehicle needs a fixed street silhouette with separate coverage and lighting channels.",
+    "do": "Draw each distance layer in its own row band, then sample that band where the reflected ray intersects its plane.",
+    "code": "import {coatBands} from 'saltkit-webgl/vehicle-coat'\nconst strip = coatBands(256,128)\nstrip.layer(0,.5,120,24)\nstrip.rect(-12,0,9,15,[90,54])\nstrip.bar(8,0,9,7,.2,[24,43,186])\nconst texture = strip.finish('Depot')",
+    "tradeoff": "The map has three unlabelled byte channels and opaque coverage. Pick and document your channel meanings. Supply your own projection, limit mips at band edges and release the finished texture.",
+    "verify": "Check a high-contrast edge obliquely from both ends of the street. Adjacent bands should not bleed together. Move a dynamic object and verify that the static map stays fixed."
+  }
+]

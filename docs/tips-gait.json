@@ -1,0 +1,91 @@
+[
+  {
+    "id": "gait-pinned-route",
+    "title": "Keep the planted shoe fixed while turning",
+    "tags": [
+      "gait",
+      "walk",
+      "foot skating",
+      "Fußrutschen",
+      "Kurve",
+      "Standbein",
+      "Schrittweite",
+      "IK"
+    ],
+    "modules": [
+      "gait"
+    ],
+    "when": "A +Z actor slides around a bend. Bind once in the neutral pose. routeAt(distance, out) writes a centreline point and returns yaw in radians. s is the current distance.",
+    "do": "Use arc length in actor units for both the path and the phase. One cycle contains two steps. Copy root placement after sampling.",
+    "code": "import { Gait } from 'saltkit-webgl/gait'\nconst gait = new Gait(actor.root)\ngait.sample({ phase: s / 1.21404, distance: s, path: routeAt })\nactor.root.position.copy(gait.origin)\nactor.root.rotation.y = gait.heading",
+    "tradeoff": "The callback must accept distances just ahead of and behind s. Use a horizontal surface. Abrupt stride changes inside a stance can move a planted foot.",
+    "verify": "On consecutive contact frames transform a copy of leg.ground into world space. Check that it stays put and both legs report reachable. The ankle should move as the shoe rolls."
+  },
+  {
+    "id": "gait-timed-walk",
+    "title": "Start and stop on a cutscene mark",
+    "tags": [
+      "gait",
+      "start",
+      "stop",
+      "walking",
+      "cutscene",
+      "Antritt",
+      "Abbremsen",
+      "Zeitlupe",
+      "Zwischensequenz"
+    ],
+    "modules": [
+      "gait"
+    ],
+    "when": "A character must reach a fixed mark from rest. actor.root is a neutral +Z rig and seconds is elapsed clip time.",
+    "do": "Drive Gait.travel with an absolute clock. Keep the requested step count, distance and duration constant. It integrates the speed ramp and closes the last step.",
+    "code": "import { Gait } from 'saltkit-webgl/gait'\nconst gait = new Gait(actor.root)\ngait.travel({ time: seconds, steps: 8, duration: 4.8, distance: 4 })\nactor.root.position.copy(gait.origin)\nactor.root.rotation.y = gait.heading",
+    "tradeoff": "Distance is total path length here. A long distance with too few steps may exceed the rig's reach. Add steps and recheck timing.",
+    "verify": "Seek to 0, 4.8 and then back to 0. Both feet should be planted at the endpoints. Check gait.distance equals 4 at the finish and leg.error stays near zero in between."
+  },
+  {
+    "id": "gait-crowd-bake",
+    "title": "Bake a walk cycle once per crowd rig",
+    "tags": [
+      "gait",
+      "crowd",
+      "animation atlas",
+      "VAT",
+      "Menschenmenge",
+      "Fußkontakt",
+      "LOD",
+      "CPU"
+    ],
+    "modules": [
+      "gait"
+    ],
+    "when": "Many actors share a neutral template. savePose(phase, root) stores a copy of the evaluated skin for a crowd renderer.",
+    "do": "Sample the shared rig in place. Include the two heel strikes and both toe departures along with regular samples. Disable finger animation for distant characters.",
+    "code": "import { Gait } from 'saltkit-webgl/gait'\nconst gait = new Gait(template.root, { fingers: false })\nconst phases = Array.from({ length: 24 }, (_, i) => i / 24).concat(.11, .61).sort((a,b) => a-b)\nfor (const phase of phases) {\n  gait.sample({ phase }); template.root.updateMatrixWorld(true); savePose(phase, template.root)\n}\ngait.restore()",
+    "tradeoff": "The renderer must interpolate by actual phase spacing. A straight walk atlas alone cannot anchor feet on very tight curves.",
+    "verify": "Count writes to the pose atlas, then increase crowd size without increasing the number of baked poses. Inspect both shoes immediately before and after the contact boundaries."
+  },
+  {
+    "id": "gait-idle-handoff",
+    "title": "Give a stationary character a quiet weight shift",
+    "tags": [
+      "gait",
+      "idle",
+      "standing",
+      "hand pose",
+      "Ruhepose",
+      "Atmung",
+      "Hände",
+      "Gewichtsverlagerung"
+    ],
+    "modules": [
+      "gait"
+    ],
+    "when": "A standing character looks frozen. actor.root is still in its rest pose and seconds is a slow animation clock.",
+    "do": "Bind once. Keep both soles down with weight zero, pass seconds to idle and leave finger joints available to a gesture layer.",
+    "code": "import { Gait } from 'saltkit-webgl/gait'\nconst gait = new Gait(actor.root, { fingers: false })\ngait.sample({ weight: 0, idle: seconds })",
+    "tradeoff": "A changing breath clock requires a fresh pose. Skip calls for a fully frozen actor. Apply hand gestures after sampling. Call restore before returning the joints to another animator.",
+    "verify": "Compare the hip and foot transforms one second apart. The hip moves gently, the ankles remain in the same place and the chosen finger pose survives."
+  }
+]

@@ -1,0 +1,45 @@
+[
+  {
+    "id": "plume-effects-floor",
+    "title": "Layer ground mist into an existing atmospheric ray",
+    "tags": [
+      "floor mist",
+      "smoke",
+      "fog",
+      "Bodennebel",
+      "Rauch",
+      "Volumenlicht"
+    ],
+    "modules": [
+      "plume-effects",
+      "atmosphere",
+      "lens"
+    ],
+    "when": "A vent needs low drifting fog with a moving pressure front. Assume a stage and Lighting instance.",
+    "do": "Call floorMist before constructing LensPass. Start with three samples over a small region, leaving smoke and diffuse fog enabled.",
+    "code": "import {Atmosphere} from 'saltkit-webgl/atmosphere'\nimport {LensPass} from 'saltkit-webgl/lens'\nimport {floorMist} from 'saltkit-webgl/plume-effects'\nconst air = stage.own(new Atmosphere({lighting:light,flame:0,smoke:.26}))\nfloorMist(air,{steps:3,radius:5,density:.08})\nstage.pass = stage.own(new LensPass(stage.renderer,{atmosphere:air}))\nstage.use(() => air.seek(stage.time))",
+    "tradeoff": "It reuses the atmosphere target and noise volume. Extra samples on covered rays still consume GPU time. An inactive source suppresses this layer.",
+    "verify": "Compare three and six steps, lens.bytes and GPU p95. Inspect foreground depth, fog-off and a triggered burst."
+  },
+  {
+    "id": "plume-effects-streaks",
+    "title": "Animate sparks without rewriting per-particle positions",
+    "tags": [
+      "particle streaks",
+      "embers",
+      "Funken",
+      "Glut",
+      "Partikel",
+      "GPU Instanzierung"
+    ],
+    "modules": [
+      "plume-effects",
+      "particles"
+    ],
+    "when": "A moving heat source needs sparks that scrub predictably. Assume a stage and an Object3D named vent.",
+    "do": "Attach one vortexStreaks batch to the vent. Update its absolute time and current physical render height.",
+    "code": "import {vortexStreaks} from 'saltkit-webgl/plume-effects'\nconst sparks = stage.own(vortexStreaks({count:320,seed:42}))\nvent.add(sparks.mesh)\nstage.use(() => sparks.seek(stage.time,stage.dimensions.y))",
+    "tradeoff": "Additive quads are sensitive to overlap. The dynamic envelope disables frustum culling. Hide the batch when it is offscreen.",
+    "verify": "Seek twice to the same time. Check silhouettes and peak frame time when approaching the source. Lower the count if overdraw dominates."
+  }
+]

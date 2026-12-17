@@ -1,0 +1,24 @@
+[
+  {
+    "id": "assets-material-channels",
+    "title": "Check surface roughness with one adjustable comparison draw",
+    "tags": [
+      "PBR",
+      "roughness",
+      "channel",
+      "Rauheit",
+      "Materialvergleich",
+      "Textur",
+      "ARM"
+    ],
+    "modules": [
+      "material-preview",
+      "material-library"
+    ],
+    "when": "A tile looks too glossy. Isolate the packed roughness channel while retaining the lit view.",
+    "do": "Bind the preview to a material slot once. Move the split with a shared uniform and request a frame only after edits.",
+    "code": "import {materialPreview} from 'saltkit-webgl/material-preview'\nconst comparison = {value:0.5}, channel = {value:5}\nconst slot = library.slot(light, materialPreview({comparison, channel}))\nawait slot.select(id)\nmesh.material = slot.material\ncomparison.value = 0.65",
+    "tradeoff": "The comparison depends on the three maps supplied by the library. Choose source recipe for an authored surface. Dispose the slot after detaching the mesh.",
+    "verify": "Look for a grayscale roughness map to the right of the divider. Set channel.value to zero for the shaded view. The split should require no second mesh."
+  }
+]

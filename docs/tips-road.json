@@ -1,0 +1,131 @@
+[
+  {
+    "id": "road-contact",
+    "title": "Reuse one contact result per wheel",
+    "tags": [
+      "tyre grip",
+      "tire friction",
+      "Reifen",
+      "Rollwiderstand",
+      "Haftung",
+      "CPU",
+      "allocation"
+    ],
+    "modules": [
+      "road-surface"
+    ],
+    "when": "A vehicle already has world heights, but wet cobbles should feel different from dry asphalt.",
+    "do": "Use roadContact on the existing mutable wheel. Read grip along the rolling direction, side across it and rolling for resistance. Retain the wheel's own suspension data.",
+    "code": "import {roadContact,roadSurfaces} from 'saltkit-webgl/road-surface'\nconst wheel = {height:0.14, spin:8}\nconst dry = roadSurfaces.cobble.grip\nconst wet = roadContact('cobble',1,wheel)\nconst gripRatio = wet.grip / dry",
+    "tradeoff": "Presets are game tuning for a generic tyre. Apply speed and slip in the vehicle model. A reused wheel contains only its latest contact.",
+    "verify": "Check wet === wheel, height stays 0.14 and gripRatio falls below one. Compare forward and lateral force limits on ice, gravel and asphalt."
+  },
+  {
+    "id": "road-shoulder",
+    "title": "Feather an asphalt road into grass",
+    "tags": [
+      "road shoulder",
+      "offroad",
+      "Gelände",
+      "Straßenrand",
+      "Bodenhaftung",
+      "split grip",
+      "Reifen",
+      "Übergang"
+    ],
+    "modules": [
+      "road-surface"
+    ],
+    "when": "One wheel leaves the road and the whole car suddenly loses grip.",
+    "do": "Sample the XZ position of each tyre independently. Use a path with a positive inside feather. Blend physics from the numeric coefficients and use the material label for naming.",
+    "code": "import {RoadSurface} from 'saltkit-webgl/road-surface'\nconst ground = new RoadSurface({material:'grass',zones:[\n  {path:[[0,-20],[0,20],[8,40]],width:6,feather:0.6,material:'asphalt'}\n]})\nconst onRoad = ground.sample(2.2,0), verge = ground.sample(2.7,0)\nconst offRoad = ground.sample(3.2,0)",
+    "tradeoff": "The material label switches halfway. Sharp bends can change the slope direction where two segments are equally close. Use short gentle bends and keep physics independent of mesh LOD.",
+    "verify": "Check onRoad.grip > verge.grip > offRoad.grip. Drive parallel to the edge with one side on grass. The opposite wheels should retain their grip."
+  },
+  {
+    "id": "road-puddle",
+    "title": "Separate a wet road from standing water",
+    "tags": [
+      "puddle",
+      "water depth",
+      "Pfütze",
+      "Regen",
+      "Nässe",
+      "Aquaplaning",
+      "Spritzwasser"
+    ],
+    "modules": [
+      "road-surface"
+    ],
+    "when": "Rain should lower traction, while only a low patch should throw a sheet of spray.",
+    "do": "Change global wetness at weather ticks. Use a local water depth in metres and a negative lift for a shallow basin. Drive spray from wheel speed and local depth together.",
+    "code": "import {RoadSurface} from 'saltkit-webgl/road-surface'\nconst ground = new RoadSurface({zones:[\n  {circle:[1,6,1.8],feather:0.8,lift:-0.018,water:0.018}\n]})\nground.wetness = 0.45\nconst pool = ground.sample(1,6), apron = ground.sample(4,6)",
+    "tradeoff": "Water depth is authored. The sampler reaches full wetness at a 2 mm film. It does not simulate drainage or speed-dependent aquaplaning.",
+    "verify": "At the centre, pool.height + pool.water should be zero. The apron should remain damp with zero water. Change wetness and verify the basin geometry stays fixed."
+  },
+  {
+    "id": "road-ruts",
+    "title": "Shape both wheel paths in a muddy track",
+    "tags": [
+      "rut",
+      "camber",
+      "crown",
+      "Spurrillen",
+      "Wölbung",
+      "Feldweg",
+      "Matsch",
+      "Federung"
+    ],
+    "modules": [
+      "road-surface"
+    ],
+    "when": "A dirt road needs a raised centre and two physical depressions under the tyres.",
+    "do": "Set crown in metres and match ruts.spacing to the tyre centre spacing. Read the resulting height and derivatives for suspension and terrain vertices.",
+    "code": "import {RoadSurface} from 'saltkit-webgl/road-surface'\nconst ground = new RoadSurface({zones:[\n  {path:[[0,-12],[0,12]],width:4,material:'mud',crown:0.07,\n   ruts:{spacing:1.6,width:0.36,depth:0.04}}\n]})\nconst centre = ground.sample(0,0), rut = ground.sample(0.8,0)",
+    "tradeoff": "These ruts follow the authored centreline and have rounded caps. Keep the channels wide enough to sample at the maximum speed and simulation step.",
+    "verify": "Compare the two rut centres at X = ±0.8. Both should be lower than the crown and equal in height. Verify slopes point in opposite directions on either side of a rut."
+  },
+  {
+    "id": "road-grid",
+    "title": "Share one heightfield between tyres and terrain",
+    "tags": [
+      "heightfield",
+      "slope",
+      "Höhenraster",
+      "Steigung",
+      "Boden",
+      "Normalen",
+      "terrain"
+    ],
+    "modules": [
+      "road-surface"
+    ],
+    "when": "A vehicle seems to float because a render mesh and a physics plane describe different hills.",
+    "do": "Build the base slope and row-major height offsets once. Sample world XZ for mesh vertices and tyre contacts. Normalize the vector (-dx,1,-dz) for a Y-up normal.",
+    "code": "import {RoadSurface} from 'saltkit-webgl/road-surface'\nconst ground = new RoadSurface({slope:[0,0.02],grid:{\n  columns:3,rows:3,step:2,heights:[0,0,0, 0,0.3,0, 0,0,0]\n}})\nconst p = ground.sample(2,2)\nconst normalY = 1 / Math.hypot(p.dx,1,p.dz)",
+    "tradeoff": "Height offsets are copied into a Float32Array. The cubic interpolant can overshoot very sharp ridges. A coarse visual mesh still cuts across valleys.",
+    "verify": "At (2,2) expect 0.34 m including the incline. Compare numerical height differences to dx and dz just across each grid join and inspect the nearest wheel from ground level."
+  },
+  {
+    "id": "road-live-tracks",
+    "title": "Read fresh wheel impressions in soft soil",
+    "tags": [
+      "tyre marks",
+      "tire tracks",
+      "Reifenspuren",
+      "Schnee",
+      "Bodenverformung",
+      "Spuren",
+      "Fahrspur"
+    ],
+    "modules": [
+      "road-surface",
+      "trails"
+    ],
+    "when": "A second vehicle should encounter a track another vehicle just made on a level snow patch.",
+    "do": "Keep one local TrailField and add its signed displacement to the sampled height. Stamp each real wheel path once per physics tick. For slope corrections use neighbouring displacements as in docs/road-surface.md.",
+    "code": "import {RoadSurface} from 'saltkit-webgl/road-surface'\nimport {TrailField} from 'saltkit-webgl/trails'\nconst snow = new RoadSurface({material:'snow'}), out = {}\nconst marks = new TrailField({size:128,span:8,depth:0.02})\nmarks.tire(0,-2,0,2,{width:0.28})\nconst height = (x=0,z=0) => snow.sample(x,z,out).height + marks.displacement(x,z)",
+    "tradeoff": "Live impressions add field samples and storage. Avoid stamping suspension contact a second time on draw frames. Dispose the field on unload.",
+    "verify": "Compare height(0,0) with undisturbed height(1,0). Repeated reads must not deepen the track. After marks.clear() both heights should match."
+  }
+]

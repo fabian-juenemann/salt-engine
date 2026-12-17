@@ -1,0 +1,34 @@
+# Salt
+
+> Start with an interaction, then design its motion, light and sound. Use JSON for editable scenes or compose a real-time browser app from Salt and Three.js modules. Authoring tools run in Node.
+
+Target current Chrome, Edge, Firefox and Safari. Use WebGL2 for real-time 3D. A simpler Canvas 2D path is optional when WebGL2 is unavailable.
+
+## Start
+
+- [Light Studio](docs/light-studio.md) shows how to choose a look, measure an actual shot and reduce optional lighting under load. Start with `salt_light` and `salt://guide/light-studio`.
+
+- [First scene via MCP](LLMS.md) creates an animated copper dial with spatial audio, edits it, builds a site and explains how to measure it.
+- [Compose a custom player](docs/fallback.md) with WebGL2 and Canvas paths. Ask `salt_guide` for `{"id":"performance-compose"}` to build a musical instrument without a kit.
+- [Install Salt Engine](docs/install.md) (`saltkit-webgl` 2.0.1, Apache-2.0).
+- [MCP client](docs/salt-client.md) shows how to call tools and retrieve media.
+
+In the checkout, run `node engine/ai.mjs guide` or `node engine/ai.mjs mcp --project examples --root studio`. Call `salt_guide` and `salt_scene` with `{}`. Read `salt://kit/world` for current fields. Explore `flight`, `rally` and `formula` as simulation examples.
+
+## Author
+
+- [Patch and undo](docs/ai-scenes.md)
+- [Build an asset](docs/asset-recipe.md) with `salt_make` or find an existing one through `salt_assets`.
+- [Create a surface](docs/surface-recipe.md)
+- [Animate characters](docs/gait.md) or inspect clips with `salt_motion`.
+- Query `salt_guide` by exact ID before adding optional modules such as `cloud-layer` and `open-water`.
+- [Compose a score](docs/score.md)
+- [Inspect a frame](docs/project-capture.md)
+
+## Measure
+
+- Ask `salt_guide` for `{"id":"performance-discovery"}` to list installed recipes and distinguish defaults from opt-ins.
+- [Performance cheat sheet](docs/first-frame.md) pairs symptoms with experiments and guide IDs. Read `salt://guide/first-frame` or call `salt_guide` with `{"id":"first-frame"}`.
+- [Frame timing and ownership](docs/runtime.md)
+- [CPU and GPU timings](docs/render-meter.md)
+- [Shared memory budgets](docs/device-budget.md)

@@ -1,0 +1,697 @@
+[
+  {
+    "id": "weather-two-clocks",
+    "title": "Speed up dusk without speeding up gusts",
+    "tags": [
+      "time lapse",
+      "day night cycle",
+      "weather keyframes",
+      "Zeitraffer",
+      "Tag Nacht Wechsel",
+      "Böen",
+      "Sonnenuntergang",
+      "wind"
+    ],
+    "modules": [
+      "weather",
+      "lighting"
+    ],
+    "when": "A Stage named stage updates outdoor surfaces using Lighting light. Time lapse also sends leaves whipping past the camera.",
+    "do": "Register once. Drive WeatherCycle.sample with an accelerated weather time and a separate motion time in seconds. Use the same lighting instance for the sky and outdoor surfaces.",
+    "code": "import {WeatherCycle} from 'saltkit-webgl/weather'\nconst cycle = new WeatherCycle({duration: 240})\nstage.scene.add(stage.own(light.sky({clouds: true, stars: true})))\nstage.use(s => cycle.sample(4 * s.time, light, s.time))",
+    "tradeoff": "The frame object is reused. Copy any colors or vectors needed later. The moon is art directed. A cached shadow map needs its own light and invalidation updates.",
+    "verify": "Run for 60 seconds. Check that the weather phase repeats and light.uniforms.saltTime.value advances by 60 seconds. Compare leaf motion at normal and accelerated sky rates."
+  },
+  {
+    "id": "weather-lasting-snow",
+    "title": "Keep snow on the ground after the flurry",
+    "tags": [
+      "snow cover",
+      "flakes",
+      "slope mask",
+      "Schnee",
+      "Schneedecke",
+      "Schneefall",
+      "Schneeflocken",
+      "Winter"
+    ],
+    "modules": [
+      "weather",
+      "lighting"
+    ],
+    "when": "The Stage named stage samples WeatherCycle cycle into Lighting light each frame. The horizontal ground mesh should stay white when the flakes stop.",
+    "do": "Set snow to zero and retain cover on a later weather key. Bind cycle.surface once and update Snow after sampling the cycle. Use internal drawing height for the smallest visible flakes.",
+    "code": "import {Snow} from 'saltkit-webgl/weather'\nconst flakes = stage.own(new Snow({count: 1600, ground: () => 0}))\nstage.scene.add(flakes.mesh)\nground.material = light.surface(cycle.surface({color: 0x564738}))\nstage.use((s, dt) => flakes.update(dt, cycle.state.snow, cycle.state.flow, s.dimensions.y))",
+    "tradeoff": "This is a slope mask. The flake contact heights are sampled at creation. Use a matching ground function for a fixed roof or terrain. Retain ownership of the old material.",
+    "verify": "At zero snowfall with positive cover, verify flakes.mesh.visible is false while the horizontal ground stays coated. Compare a vertical wall with the same material."
+  },
+  {
+    "id": "weather-moving-front",
+    "title": "Move a shower across sheltered terrain",
+    "tags": [
+      "moving rain cell",
+      "gust",
+      "wind shadow",
+      "Regenfront",
+      "Sturmböe",
+      "Windschatten",
+      "Schutzdach",
+      "Wind",
+      "Mikroklima"
+    ],
+    "modules": [
+      "fronts",
+      "weather"
+    ],
+    "when": "A Stage named stage already samples WeatherCycle cycle. A covered doorway should stay calmer than the exposed garden while one shower passes.",
+    "do": "Build one WeatherFronts grid. Update it after the cycle, then read the local rain, windX, windZ and wave fields. Supply your own output object for each retained sample.",
+    "code": "import {WeatherFronts} from 'saltkit-webgl/fronts'\nconst front = new WeatherFronts({min: [-8,-8], max: [8,8], resolution: 33,\n  cells: [{x: -5, z: 0, radius: 4, vx: 1}],\n  shelters: [{x: 0, z: 0, width: 3, depth: 3, height: 2.5}]})\nstage.use(s => front.update(s.time, cycle.state))\nconst doorway = () => front.sample(0, 0)",
+    "tradeoff": "The default sample object is overwritten on the next query. Grid spacing blurs small shelters. Cell radii are half widths, shelter dimensions are full widths.",
+    "verify": "At simulated second 5 compare skyRain with rain under the roof, then inspect an exposed point two metres away. Check front.bytes when increasing resolution."
+  },
+  {
+    "id": "weather-rain-budget",
+    "title": "Count rain above a roof exactly once",
+    "tags": [
+      "catchment",
+      "rain map",
+      "evaporation",
+      "double interception",
+      "Dachrinne",
+      "Wasserbilanz",
+      "Verdunstung",
+      "Regenmenge",
+      "Abfluss"
+    ],
+    "modules": [
+      "fronts",
+      "runoff"
+    ],
+    "when": "A WeatherFronts grid front and RunoffField bed cover the same area. Each roof is both a shelter for local wind and a catchment for flowing water.",
+    "do": "Allocate two separate arrays once. At each solver tick, use front.force after updating the weather. It supplies above-roof rain and evaporation in metres per second. Let bed apply its catchments.",
+    "code": "const rainRates = new Float32Array(bed.depth.length)\nconst dryRates = new Float32Array(bed.depth.length)\nfunction routeRain(dt) {\n  front.force(bed, rainRates, dryRates)\n  return bed.step(dt, rainRates, dryRates)\n}",
+    "tradeoff": "Using the local under-roof rainRate here intercepts the same rain twice. Use normalized intensities separately for visible streaks. The array path samples every cell.",
+    "verify": "Under uniform rain, compare bed.balance().rainfall with rate × ground area × elapsed time. Include the roof area. Check bed.catchments[0].last during overflow."
+  },
+  {
+    "id": "weather-slanted-rain",
+    "title": "Stop windblown rain at a roof edge",
+    "tags": [
+      "rain streaks",
+      "roof leak",
+      "drizzle",
+      "shelter",
+      "schräger Regen",
+      "Dachkante",
+      "Regen durch Dach",
+      "Wind",
+      "Tropfen"
+    ],
+    "modules": [
+      "rain"
+    ],
+    "when": "Rain in a Stage named stage clips through a flat roof at Y=3. The ground is at Y=0. The roof extends two metres from its center in both X and Z.",
+    "do": "Trace each tilted path back from the ground to the roof plane when binding contacts. Refresh the binding only when the roof or tilt changes. Use the real buffer height after dynamic scaling.",
+    "code": "import {Rain} from 'saltkit-webgl/rain'\nconst roof = (x,z,tx,tz) => Math.max(Math.abs(x + 3*tx), Math.abs(z + 3*tz)) <= 2 ? 3 : 0\nconst rain = stage.own(new Rain({count: 4200, tilt: [-.15,.04], ground: roof}))\nstage.scene.add(rain.mesh)\nstage.use((s,dt) => rain.update(dt, .8, null, s.dimensions.y))",
+    "tradeoff": "The formula assumes bottom zero and a single horizontal roof. After editing rain.tilt call rain.bind(roof). Rebinding scans the seed array. It is too costly to do for every gust.",
+    "verify": "View the eave from both sides. Reverse the tilt and rebind. Contacts should stay aligned to the roof edge while the protected ground moves downwind."
+  },
+  {
+    "id": "weather-drop-rings",
+    "title": "Synchronize rain streaks and puddle rings",
+    "tags": [
+      "rain hits",
+      "splash",
+      "puddle ripple",
+      "Regentropfen",
+      "Spritzer",
+      "Pfützenringe",
+      "Wellen",
+      "Einschläge"
+    ],
+    "modules": [
+      "rain",
+      "ripples",
+      "wet"
+    ],
+    "when": "A Stage named stage has a flat Y=0 yard. An existing WetGround named wet uses the same RippleField ripples with span 8 and center [0,0].",
+    "do": "Feed Rain.update the shared field. Let the rain volume identify drops that crossed the base this frame. Add other impulses, then advance ripples once and update WetGround wet.",
+    "code": "import {Rain} from 'saltkit-webgl/rain'\nconst shower = stage.own(new Rain({min: [-4,-4], max: [4,4], count: 2600}))\nstage.scene.add(shower.mesh)\nstage.use((s,dt) => {\n  shower.update(dt,.74,ripples,s.dimensions.y)\n  ripples.update(dt); wet.update(dt,.74) })",
+    "tradeoff": "Only base-plane contacts contribute here. Use RunoffWakes on variable-depth terrain. A stalled frame has a bounded impact backlog. Keep one owner for each simulation clock.",
+    "verify": "Watch shower.impacts rise during rain. Set intensity to zero in both updates. Confirm no new impacts arrive and that ripples.uploads eventually stops while the material dries."
+  },
+  {
+    "id": "weather-film-first",
+    "title": "Darken paving before puddles fill",
+    "tags": [
+      "wet asphalt",
+      "puddles",
+      "rain sheen",
+      "road reflection",
+      "Nässe",
+      "nasser Asphalt",
+      "Pfützenbildung",
+      "Bodenreflexion",
+      "Trocknung",
+      "Pfützen",
+      "Glanz",
+      "wet shader"
+    ],
+    "modules": [
+      "wet",
+      "lighting"
+    ],
+    "when": "A Stage named stage, Lighting light, a pavement mesh and WeatherCycle cycle are ready. A single wetness slider makes the whole street look like a mirror.",
+    "do": "Give WetGround a sky exposure mask at construction. Soak the thin film quickly and let deeper water accumulate more slowly. Apply the result through light.surface once.",
+    "code": "import {WetGround} from 'saltkit-webgl/wet'\nconst wet = stage.own(new WetGround({span: 12, size: 128, soak: .9, fill: .11,\n  exposure: (x,z) => Math.abs(x) < 1 && z < 0 ? 0 : 1}))\npavement.material = light.surface(wet.surface({color: 0x686661, roughness: .8}))\nstage.use((s,dt) => wet.update(dt, cycle.state.rain))",
+    "tradeoff": "Rates are artistic. The baked mask assumes fixed cover and near-horizontal ground. Supply environment lighting for highlights. Use RunoffField for water moving between depressions.",
+    "verify": "During a steady shower check wet.film rises before wet.water fills. The strip beneath the mask should stay dry. Set rain to zero and observe how the two values recover."
+  },
+  {
+    "id": "weather-gutter",
+    "title": "Route roof runoff down an actual slope",
+    "tags": [
+      "gutter",
+      "flood",
+      "water balance",
+      "terrain drainage",
+      "Dachrinne",
+      "Wasserlauf",
+      "Gefälle",
+      "Pfützen",
+      "Gelände",
+      "Bodenversickerung",
+      "Dach",
+      "Regen vom Dach",
+      "Wasser im Gelände"
+    ],
+    "modules": [
+      "runoff"
+    ],
+    "when": "A gutter should start flowing after a short shower and feed a visible downhill puddle in a CPU simulation.",
+    "do": "Define terrain heights in metres, register catchments from highest to lowest and place an explicit drain at the low end. Run the fixed tick once per simulated thirtieth of a second.",
+    "code": "import {RunoffField} from 'saltkit-webgl/runoff'\nconst bed = new RunoffField({width: 64, height: 48, cellSize: .125,\n  terrain: Float64Array.from({length: 64*48}, (_,i) => -.002*Math.floor(i/64))})\nconst gutter = bed.catchment({bounds: [1,1,5,3], outlet: [3,3.1], film: .0001, delay: .4})\nbed.drain(3,5.9,.012,.002)\nconst tick = () => bed.step(1/30, 36/3600000)",
+    "tradeoff": "The boundary is closed. Rain input is m/s, drain rate is m³/s and gutter.last is m³ per call. Keep rain in physical units when speeding up the simulation.",
+    "verify": "After 600 ticks the 48 m² field should have received 0.0096 m³ of rain. Check bed.balance().error near zero and gutter.last above zero. The first release should follow film storage."
+  },
+  {
+    "id": "weather-leaf-drips",
+    "title": "Collect rain on a leaf before releasing a bead",
+    "tags": [
+      "leaf drip",
+      "tip reservoir",
+      "drain overflow",
+      "Tropfen",
+      "Blatt",
+      "Blätter",
+      "Wasser perlt ab",
+      "Tropfkante",
+      "Blätter im Regen",
+      "Abperlen"
+    ],
+    "modules": [
+      "runoff"
+    ],
+    "when": "Water should gather at the tip of a leaf beyond the edge of a RunoffField named bed and fall into its cell at world XZ [1,1].",
+    "do": "Use one Reservoir per visible tip or leaf cluster. Convert the intercepted rate to volume through the leaf area. Trigger a visible falling drop on release and deliver its volume to the bed.",
+    "code": "import {Reservoir} from 'saltkit-webgl/runoff'\nconst leaf = new Reservoir({area: .01, capacity: 2e-7, delay: .18, drip: 4e-8})\nfunction drip(dt) {\n  const volume = leaf.step(dt, 24/3600000)\n  if (volume > 0) bed.pour(1,1,volume)\n}",
+    "tradeoff": "This example deposits emitted water immediately. A visible fall can delay the pour until contact. Count intercepted rain only once. The threshold may release several beads together.",
+    "verify": "Before overflow, leaf.fill should grow without a pour. Check that releases are multiples of 4e-8 m³ and that leaf.input equals leaf.volume + leaf.outflow + leaf.evaporated within tolerance."
+  },
+  {
+    "id": "weather-runoff-display",
+    "title": "Reuse the terrain texture for rain and depth",
+    "tags": [
+      "terrain layer",
+      "texture upload",
+      "depth scale",
+      "one draw",
+      "Höhenraster",
+      "Wasserhöhe",
+      "Texturspeicher",
+      "Geometrie",
+      "Upload",
+      "Speicheroptimierung",
+      "iGPU"
+    ],
+    "modules": [
+      "runoff-layer",
+      "runoff",
+      "lighting"
+    ],
+    "when": "A Stage named stage, Lighting light and a RunoffField bed have an existing solver. Terrain and shallow water should share a mesh.",
+    "do": "Create one RunoffLayer and synchronize it after the solver. Use normalized local rain or a scalar. Read heightAt for contacts with the rendered triangle.",
+    "code": "import {RunoffLayer} from 'saltkit-webgl/runoff-layer'\nconst layer = stage.own(new RunoffLayer(bed, light, {maxDepth: .16, color: 0x715842}))\nstage.scene.add(layer.mesh)\nstage.use(() => layer.update(.7))\nconst displayedDepth = (x,z) => layer.heightAt(x,z) - layer.heightAt(x,z,false)",
+    "tradeoff": "The green channel quantizes and clamps visible water to maxDepth. The solver retains deeper water. Call layer.syncGround() after terrain edits. It rebuilds normals and bounds.",
+    "verify": "Freeze the solver and keep the same scalar rain value. Additional updates should return false with no increase in layer.uploads. Compare displayedDepth at a cell center with bed.depth there."
+  },
+  {
+    "id": "weather-runoff-contacts",
+    "title": "Create ripple impulses only on wet terrain",
+    "tags": [
+      "contact mask",
+      "wet impacts",
+      "depth threshold",
+      "Regeneinschlag",
+      "Wellenringe",
+      "Regen auf Gelände",
+      "Spritzwasser",
+      "Pfützentiefe"
+    ],
+    "modules": [
+      "runoff-wakes",
+      "runoff-layer",
+      "rain",
+      "ripples"
+    ],
+    "when": "A Stage named stage already updates RunoffLayer layer. Its aligned Rain volume rain uses layer.texture, depthScale set to layer.maxDepth and an onTerrain mask. A RippleField ripples drives the shader.",
+    "do": "Let RunoffWakes advance the rain volume. It checks matching visible depth, roof masks and local rain coverage before issuing an impulse. Advance the shared ripple solver once afterwards.",
+    "code": "import {RunoffWakes} from 'saltkit-webgl/runoff-wakes'\nconst wakes = new RunoffWakes(rain, layer, ripples, {minDepth: .002})\nstage.use((s,dt) => {\n  wakes.update(dt, 1, s.dimensions.y)\n  ripples.update(dt)\n})",
+    "tradeoff": "Match XZ bounds. Calling rain.update as well will advance twice. Bind the ripple normals in the material separately. RunoffLayer alone does not display rings.",
+    "verify": "Start with an empty bed and normalized rain coverage one. Confirm wakes.contacts stays zero. Flood exposed cells beyond 2 mm, synchronize the layer and verify contacts resume."
+  },
+  {
+    "id": "weather-drift",
+    "title": "Move floating debris with the last water transfer",
+    "tags": [
+      "surface current",
+      "flow direction",
+      "tracer",
+      "debris",
+      "Strömung",
+      "Treibgut",
+      "Schwimmblatt",
+      "Fließrichtung",
+      "Wasserfluss"
+    ],
+    "modules": [
+      "runoff-wakes",
+      "runoff"
+    ],
+    "when": "An existing RunoffField bed is stepped at fixed intervals. A small tracer leafPos has numeric x and z in world metres.",
+    "do": "Use the actual substep count returned by step. Convert the last signed edge transfers to m/s and reuse one output object. Integrate once per outer tick.",
+    "code": "import {runoffVelocity} from 'saltkit-webgl/runoff-wakes'\nconst v = {x: 0, z: 0, depth: 0}\nfunction advance(dt) {\n  const n = bed.step(dt); if (!n) return\n  runoffVelocity(bed, leafPos.x, leafPos.z, dt/n, v)\n  leafPos.x += dt*v.x; leafPos.z += dt*v.z }",
+    "tradeoff": "This samples the final substep as an approximation to the outer tick. Keep timesteps short. Add your own collision checks at grates and walls. Skip the velocity sample when no substep ran.",
+    "verify": "Pour water upslope. Verify travel follows a known downhill edge and falls to zero on dry or outside cells. Halve the outer tick and check for abrupt changes in drift speed."
+  },
+  {
+    "id": "weather-tread",
+    "title": "Keep tire tread continuous between updates",
+    "tags": [
+      "tire tracks",
+      "footprints",
+      "mud trail",
+      "wheel pitch",
+      "Reifenspuren",
+      "Fußspuren",
+      "Schlamm",
+      "Schnee",
+      "Spuren im Boden",
+      "Reifenprofil",
+      "Abdrücke"
+    ],
+    "modules": [
+      "trails",
+      "lighting"
+    ],
+    "when": "A Stage named stage has a flat subdivided mesh soil, Lighting light and WeatherCycle cycle. Tire patterns restart at every wheel sample.",
+    "do": "Use one TrailField for the patch. Set tire offset to cumulative path length at the start of each segment. Use stamp at foot contacts and update erosion from local weather.",
+    "code": "import {TrailField} from 'saltkit-webgl/trails'\nconst tracks = stage.own(new TrailField({size: 256, span: 6, rainLife: 8}))\nsoil.material = light.surface(tracks.surface({color: 0x5f4b39}))\ntracks.tire(-2,0,-.8,0)\ntracks.tire(-.8,0,1.3,0,{offset: 1.2}); tracks.stamp(0,1,{angle: .6})\nstage.use((s,dt) => tracks.update(dt,cycle.state.rain,cycle.state.snow))",
+    "tradeoff": "Only existing vertices can move. A coarse plane can show marks but miss grooves. Keep the field local and watch uploadBytes when moving several wheels.",
+    "verify": "Compare a single 3.3 m stroke with the two segments. Inspect the tread phase at the joint. Turn on rain and check tracks.sample(0,1) declines faster than in dry air."
+  },
+  {
+    "id": "weather-ruts",
+    "title": "Let grooves redirect runoff and erode back",
+    "tags": [
+      "water in ruts",
+      "terrain coupling",
+      "soil erosion",
+      "Fahrspuren",
+      "Erosion",
+      "Wasser in Spurrillen",
+      "Reifenabdruck",
+      "Pfützen"
+    ],
+    "modules": [
+      "trails",
+      "runoff",
+      "runoff-layer"
+    ],
+    "when": "A TrailField tracks and a RunoffField bed overlap. A RunoffLayer layer renders this bed. Wet wheels should deform the path water actually follows.",
+    "do": "Save the terrain once before stamping. After updating tracks, project them from the rest terrain and refresh the mesh only if heights changed. Then step the solver and synchronize layer data.",
+    "code": "const rest = bed.terrain.slice()\nfunction routeRuts(dt) {\n  if (tracks.applyToRunoff(bed, rest)) layer.syncGround()\n  bed.step(dt)\n  layer.update()\n}",
+    "tradeoff": "Apply once per terrain tick including the final erosion tick. Keep the rest state in a separate buffer. Avoid a second vertex depression on the same mesh. Rebuilding normals costs CPU time.",
+    "verify": "Check bed.balance().stored immediately before and after applyToRunoff. It should remain unchanged. After tracks.clear() apply again and compare bed.terrain with rest."
+  },
+  {
+    "id": "weather-ripple-budget",
+    "title": "Spend ripple channels only on visible motion",
+    "tags": [
+      "ring waves",
+      "displacement",
+      "CFL",
+      "memory",
+      "upload",
+      "RAM",
+      "Wellenhöhe",
+      "Wasserverdrängung",
+      "Speicher",
+      "Instabilität",
+      "Wellenringe",
+      "Speicheroptimierung",
+      "fixed step"
+    ],
+    "modules": [
+      "ripples"
+    ],
+    "when": "The Stage named stage needs stable local rings on a pond. A nearby floating marker or a waterline must respond to the height of the rings.",
+    "do": "Use displacement for the height and curvature channels. Use impact for an impulse and displace to shift height while preserving velocity. Schedule the solver once after all contacts.",
+    "code": "import {RippleField} from 'saltkit-webgl/ripples'\nconst rings = stage.own(new RippleField({size: 128, span: 8, hz: 30,\n  speed: .8, limit: 3, displacement: true}))\nrings.displace(0,0,.24,.012)\nrings.impact(1,0,.13,-.003)\nstage.use((s,dt) => rings.update(dt))",
+    "tradeoff": "Keep (speed / (hz × cell width))² below 0.5. More resolution at the same span reduces cell width. Two channels suffice for normal-only ripples. The step cap discards excess time.",
+    "verify": "Compare rings.data.byteLength with displacement off and on. At size 128 expect 32768 and 65536 bytes. Check rings.lost during a hitch and rings.uploads after settling."
+  },
+  {
+    "id": "weather-wave-phase",
+    "title": "Keep floating props on the rendered crest",
+    "tags": [
+      "wind waves",
+      "water height",
+      "floating object",
+      "phase drift",
+      "Wellenberge",
+      "Treibgut",
+      "Schwimmkörper",
+      "Windrichtung",
+      "Wasserstand",
+      "WaterWaves"
+    ],
+    "modules": [
+      "caustics",
+      "ripples",
+      "water"
+    ],
+    "when": "A Stage named stage has a four-channel RippleField rings and a marker at world XZ [1,2]. The undisturbed level is Y=0.",
+    "do": "Give WaterSurface and any Waterline or Caustics the same WaterWaves instance. After ripple updates, use absolute simulation seconds. Reuse a Vector4 to read height from its z component.",
+    "code": "import {Vector4} from 'three'\nimport {WaterWaves} from 'saltkit-webgl/caustics'\nconst waves = new WaterWaves({spectrum: 'wind', wind: [1,.2], ripples: rings})\nconst sample = new Vector4()\nstage.use(s => { marker.position.y = waves.setTime(s.time).sample(1,2,sample).z })",
+    "tradeoff": "If Caustics.update already sets wave time, sample after it and omit setTime. setWind takes a nonzero direction and rebuilds the spectrum. Avoid feeding every gust into it.",
+    "verify": "With the ripple grid frozen, sample times 5, 6 and 5 again. Both height readings at 5 should match. Compare marker and surface near the camera for mesh interpolation error."
+  },
+  {
+    "id": "weather-refraction",
+    "title": "Keep refraction sharp on a modest water budget",
+    "tags": [
+      "Snell",
+      "refraction",
+      "Fresnel",
+      "total internal reflection",
+      "iGPU",
+      "render target",
+      "Wasserbrechung",
+      "Lichtbrechung",
+      "Totalreflexion",
+      "Spiegelung",
+      "Speicher",
+      "Wasserreflexion",
+      "RAM",
+      "Shader"
+    ],
+    "modules": [
+      "water",
+      "caustics"
+    ],
+    "when": "A Stage named stage has a perspective camera, Lighting light and WaterWaves waves. A rectangular pool with level Y=0 needs views above and below the water.",
+    "do": "Size the air and submerged captures independently of the canvas. Enclose the room, retain depth correction for submerged props and schedule water.capture after world and wave updates.",
+    "code": "import {WaterSurface} from 'saltkit-webgl/water'\nconst water = stage.own(new WaterSurface(light, {waves, bounds: [-3,-5,3,5],\n  room: [-5,-8,5,8], depth: 2, ior: 1.333, width: 640, height: 360,\n  wetWidth: 320, wetHeight: 544, grid: 112, maxBytes: 5*1024*1024}))\nstage.scene.add(water.mesh)\nstage.use(s => water.capture(s.renderer,s.scene,s.camera))",
+    "tradeoff": "Static captured content is assumed. Animated lights and geometry need epochs. The byte limit covers water mesh and targets only. These views approximate one interface in a box.",
+    "verify": "Read water.bytes. From below, compare an upward view with an oblique ray beyond the critical angle. Halve capture dimensions and inspect edge leaks and the position of a submerged step."
+  },
+  {
+    "id": "weather-capture-reuse",
+    "title": "Redraw only the water views that changed",
+    "tags": [
+      "cached reflection",
+      "off-axis transmission",
+      "stale mirror",
+      "epoch",
+      "GPU time",
+      "Spiegelung veraltet",
+      "Ansichtscache",
+      "erneut zeichnen",
+      "Grafikverlust",
+      "Reflexion",
+      "cache",
+      "Spiegelungen",
+      "FPS"
+    ],
+    "modules": [
+      "water"
+    ],
+    "when": "A Stage named stage already has a WaterSurface water. The room stays still during head turns but underwater props move. This callback replaces the existing capture callback.",
+    "do": "Track air and submerged content separately. Increment the matching counter after a visible change. Register capture after pose, lighting and simulation. Let water detect the camera movement.",
+    "code": "let airVersion = 0, subVersion = 0\nconst relight = () => { airVersion++; subVersion++ }\nconst moveFish = () => { subVersion++ }\nstage.use(s => water.capture(s.renderer,s.scene,s.camera,airVersion,subVersion))",
+    "tradeoff": "Call relight and moveFish from the respective change events. Passing the frame number defeats cache reuse. On graphics restoration call water.invalidate() and refresh any caustic cache.",
+    "verify": "Keep the eye above water and rotate without translating. With a static bed and fixed far plane, water.wet.count should remain stable. Call moveFish once with water in view and confirm water.wet.count increases."
+  },
+  {
+    "id": "weather-caustic-map",
+    "title": "Project moving caustics on steps and walls",
+    "tags": [
+      "caustics",
+      "Snell",
+      "depth slices",
+      "underwater shadow",
+      "Kaustik",
+      "Lichtmuster",
+      "Lichtbrechung",
+      "Unterwasserschatten",
+      "Shader",
+      "iGPU",
+      "caustic map"
+    ],
+    "modules": [
+      "caustics",
+      "water",
+      "lighting"
+    ],
+    "when": "A Stage named stage contains a WaterSurface water with default absorption, Lighting light and a pool floor mesh. Sunlight should focus at different depths.",
+    "do": "Share volume and waves. Bind the submerged direct-light term inside water.surface for eye attenuation. Update the projector after ripples and sun shadows, before the water capture callback.",
+    "code": "import {SmoothCaustics} from 'saltkit-webgl/caustics'\nconst {waves, bounds, depth, level, ior} = water\nconst focus = stage.own(new SmoothCaustics(light, {waves, bounds, depth, level, ior,\n  size: 320, grid: 96, layers: 2, interval: 1/30, waterline: true}))\nfloor.material = light.surface(water.surface(focus.surface({roughness: .48})))\nstage.use(s => focus.update(s.renderer, s.time))",
+    "tradeoff": "Add focus.count to a nondecreasing underwater content epoch. interval throttles map refreshes under steady light. It leaves display FPS open. Moving shadows can force extra work.",
+    "verify": "Compare focus.bytes, focus.count and GPU frame time with interval zero. Watch for sliding patches on steps and bright seams on partially wet walls during camera motion."
+  },
+  {
+    "id": "weather-ocean-light",
+    "title": "Add water density and shafts without a mirror camera",
+    "tags": [
+      "ocean",
+      "volumetric light",
+      "sunbeams",
+      "absorption",
+      "scatter",
+      "Unterwasser",
+      "Lichtstrahlen",
+      "Wasserdichte",
+      "Lichtkegel",
+      "Dämpfung",
+      "Nebel",
+      "GPU"
+    ],
+    "modules": [
+      "underwater",
+      "lens",
+      "lighting"
+    ],
+    "when": "A perspective Stage named stage stays below Y=0 in an ocean. Lighting light has zero haze and shades a mesh named seabed. No lens pass is installed.",
+    "do": "Use a reduced-resolution scattering pass. Let sea.surface handle the receiver light and absorption. Drive the moving light pattern with absolute seconds. Keep the main scene resolution independent.",
+    "code": "import {Underwater} from 'saltkit-webgl/underwater'\nimport {LensPass} from 'saltkit-webgl/lens'\nconst sea = stage.own(new Underwater({depth: 12, range: 19, steps: 8, strength: .05}))\nseabed.material = light.surface(sea.surface({color: 0x948469}))\nstage.pass = stage.own(new LensPass(stage.renderer,{atmosphere: sea, scale: .34}))\nstage.use(s => sea.seek(s.time))",
+    "tradeoff": "This is single scattering. Each extra step spends GPU time per wet sample. Stacking water.surface on the same material attenuates the eye path twice. Combine options if a lens already exists.",
+    "verify": "Drift past a foreground rock. Look for shaft parallax and halos at its edges. Set sea.strength to zero. The shafts should vanish while distant objects still lose contrast."
+  },
+  {
+    "id": "weather-split-view",
+    "title": "Blend a rolling waterline through the camera",
+    "tags": [
+      "split view",
+      "lens crossing",
+      "near plane",
+      "Wasserlinie",
+      "Auftauchen",
+      "Eintauchen",
+      "Kameraschnitt",
+      "Sprung",
+      "Flackern"
+    ],
+    "modules": [
+      "waterline",
+      "water"
+    ],
+    "when": "A Stage named stage already updates the waves of WaterSurface water. A binary underwater flag causes the whole frame to flash during a slow dive.",
+    "do": "Create one Waterline per view. Update after the final camera pose, projection and wave time. Use line.fraction for a continuous mix or the saltUnder shader function for individual pixels.",
+    "code": "import {Waterline} from 'saltkit-webgl/waterline'\nconst line = new Waterline(water)\nlet cut = true\nstage.use((s,dt) => {\n  line.update(s.camera, dt, cut); cut = false\n})",
+    "tradeoff": "Set cut back to true on teleports. The fraction measures wet near-plane area. Compute optical distance separately. line.eye is positive in air and Swim.eyeDepth uses the opposite sign.",
+    "verify": "Roll the camera and pause halfway through the surface. Check line.fraction lies between zero and one and line.sample(.5,.1) differs from line.sample(.5,.9). Teleport dry without a lingering wet frame."
+  },
+  {
+    "id": "weather-pool-shafts",
+    "title": "Align refracted light shafts with the pool floor",
+    "tags": [
+      "god rays",
+      "caustic beams",
+      "colored light",
+      "underwater volume",
+      "Lichtschächte",
+      "Volumenlicht",
+      "Schwimmbecken",
+      "Sonnenstrahlen",
+      "farbiges Licht",
+      "Caustics",
+      "Underwater"
+    ],
+    "modules": [
+      "underwater",
+      "lens",
+      "waterline",
+      "caustics",
+      "water"
+    ],
+    "when": "A perspective Stage named stage already updates a matching Caustics focus, Waterline line and WaterSurface water. An Atmosphere air handles the dry room. No lens has been installed.",
+    "do": "Give Underwater the existing projector and line. Keep the shared grid, sun, extinction and bounds. Continue updating air, focus and line before the main draw. Use water.surface(focus.surface()) on wet receivers.",
+    "code": "import {Underwater} from 'saltkit-webgl/underwater'\nimport {LensPass} from 'saltkit-webgl/lens'\nconst shafts = stage.own(new Underwater({air, line, focus, steps: 8, range: 12}))\nstage.pass = stage.own(new LensPass(stage.renderer, {atmosphere: shafts, scale: .35}))",
+    "tradeoff": "focus supplies the pattern, energy, direction and absorption. Passing them again raises an error. The caller owns all borrowed components. shafts.bytes excludes the shared grid and lens targets.",
+    "verify": "Move an overhead shade and refresh the projection. Check whether the dark lane on the floor and the gap in the shafts move together. On surfacing check that only the dry atmosphere remains."
+  },
+  {
+    "id": "weather-swim-crossing",
+    "title": "Trigger one event on a real dive",
+    "tags": [
+      "swim control",
+      "wade",
+      "crossing",
+      "dive key",
+      "camera hysteresis",
+      "Schwimmen",
+      "Tauchen",
+      "Waten",
+      "Wasserwechsel",
+      "Raumklang",
+      "Blasen"
+    ],
+    "modules": [
+      "swim",
+      "walk",
+      "input"
+    ],
+    "when": "A Stage named stage uses an unparented Y-up camera, Input input and a WalkWorld world with deck, stairs, walls and a bottom at Y=-2.35. setMuffled(boolean) changes the audio mix.",
+    "do": "Use one Swim controller for both walking and diving. Bind the dive action and sample input once. Initialize the mix from the starting pose, then use onCross for hysteretic changes.",
+    "code": "import {Swim} from 'saltkit-webgl/swim'\ninput.bind('dive', ['KeyC','PadButton2'])\nconst swimmer = stage.own(new Swim(stage.camera, {world, level: 0,\n  bounds: {minX:-4,maxX:4,minZ:-7,maxZ:7}, onCross: setMuffled}))\nsetMuffled(swimmer.underwater)\nstage.start(dt => swimmer.update(input.frame(),dt))",
+    "tradeoff": "The bounds mask controls water presence. WalkWorld supplies solid walls. A teleport seeds crossing state silently. In an existing loop insert the update there to preserve the step function.",
+    "verify": "Walk down, dive, release and rise. Count one onCross for each actual crossing. Slight bobbing should not chatter. Verify the mode returns to dry beyond the pool."
+  },
+  {
+    "id": "weather-breath",
+    "title": "Pool short bubble plumes at the swimmer",
+    "tags": [
+      "breath",
+      "air plume",
+      "bubble pool",
+      "particle budget",
+      "Atemluft",
+      "Luftblasen",
+      "Blasenschwall",
+      "Taucher",
+      "Unterwasserpartikel"
+    ],
+    "modules": [
+      "bubbles"
+    ],
+    "when": "A Stage named stage shows an underwater swimmer below a calm level at Y=0. Breaths should rise from the mouth without creating a mesh for every bubble.",
+    "do": "Allocate one BubbleWake, add its mesh and call breathe with a world-space mouth position at each exhale. Always advance the wake with simulation seconds and the current internal height.",
+    "code": "import {BubbleWake} from 'saltkit-webgl/bubbles'\nconst wake = stage.own(new BubbleWake({groups: 4, particles: 24, level: 0, life: 3}))\nstage.scene.add(wake.mesh)\nconst breathe = mouth => wake.emit(mouth)\nstage.use((s,dt) => wake.update(dt,s.dimensions.y))",
+    "tradeoff": "emit returns false at or above the calm surface or when the pool is full. Skip the associated sound on rejection. Fast continuous emission can exhaust all groups. The pool is independent of any wave solver.",
+    "verify": "Issue five underwater breaths simultaneously. Check four successes and one rejection. After three simulated seconds without another breath verify wake.active is zero and wake.mesh.visible is false."
+  },
+  {
+    "id": "weather-lens-beads",
+    "title": "Protect the subject behind a rain-streaked lens",
+    "tags": [
+      "droplets",
+      "lens distortion",
+      "windshield",
+      "bodycam",
+      "VRAM",
+      "Tropfen",
+      "Windschutzscheibe",
+      "Objektiv",
+      "Regen auf Kamera",
+      "Verzeichnung",
+      "Speicher"
+    ],
+    "modules": [
+      "droplets",
+      "lens"
+    ],
+    "when": "A Stage named stage is adding a LensPass to a moving camera. WeatherCycle cycle is current. The subject in the center must stay readable during rain.",
+    "do": "Build one low-resolution droplet field into the lens pass. Update with normalized rain and current drawing dimensions. Feed camera roll in radians and local acceleration in g when available.",
+    "code": "import {Droplets} from 'saltkit-webgl/droplets'\nimport {LensPass} from 'saltkit-webgl/lens'\nconst beads = stage.own(new Droplets({low: true, centerProtection: .97}))\nstage.pass = stage.own(new LensPass(stage.renderer, {droplets: beads}))\nstage.use((s,dt) => beads.update(dt,{rain: cycle.state.rain,\n  width: s.dimensions.x, height: s.dimensions.y}))",
+    "tradeoff": "If a lens already exists, merge the options during construction. The low preset reduces both bead count and field resolution. Zero rain lets beads drain. Use clear() to remove them on a cut.",
+    "verify": "Call beads.splash(.18,.75,1) and inspect the upper left after the next update. Compare beads.report().uploadBytes across profiles. Verify beads.report().standaloneDraws stays zero."
+  },
+  {
+    "id": "weather-spray",
+    "title": "Thin out distant spray without rebuilding particles",
+    "tags": [
+      "particle budget",
+      "overdraw",
+      "spray",
+      "mist",
+      "burst",
+      "Partikel",
+      "Sprühnebel",
+      "Gischt",
+      "Überzeichnung",
+      "iGPU",
+      "Bildrate",
+      "fill rate",
+      "GPU-Zeit"
+    ],
+    "modules": [
+      "particles"
+    ],
+    "when": "A Stage named stage shows spray at a nearby waterfall. Dense transparent particles become expensive when the camera moves through the plume.",
+    "do": "Allocate a fixed pool once. Use density to adjust the submitted instance count in a quality transition. Trigger a burst at the splash and advance with actual drawing height.",
+    "code": "import {ParticleCloud} from 'saltkit-webgl/particles'\nconst spray = stage.own(new ParticleCloud({count: 320, burst: true, emissive: false,\n  start: 0xd8f5ff, end: 0x7dbad1, power: 1, life: [.18,.62], size: [.005,.028]}))\nstage.scene.add(spray.mesh)\nspray.density(.5).trigger()\nstage.use((s,dt) => spray.advance(dt,s.dimensions.y))",
+    "tradeoff": "Density changes draw workload but retains the allocated buffer. Adjust gradually to avoid a visible step. After changing wind call spray.bounds() to refresh culling.",
+    "verify": "Check spray.mesh.geometry.instanceCount is 160. Compare GPU time with density 1 during identical close passes. After spray.duration verify spray.mesh.visible is false."
+  },
+  {
+    "id": "weather-noise-volume",
+    "title": "Share a small turbulence texture between weather passes",
+    "tags": [
+      "3D noise",
+      "fog",
+      "smoke",
+      "memory budget",
+      "turbulence",
+      "Volumenrauschen",
+      "Rauch",
+      "Bodennebel",
+      "Dunst",
+      "RAM",
+      "Texturspeicher",
+      "iGPU",
+      "Speicheroptimierung",
+      "Shader"
+    ],
+    "modules": [
+      "turbulence",
+      "atmosphere",
+      "lens"
+    ],
+    "when": "A Stage named stage with Lighting light needs a bank of drifting mist. Several weather presets on one renderer could otherwise allocate duplicate volume textures.",
+    "do": "Generate periodic RGBA noise once at startup. Pass it to each Atmosphere via noise. Attach the active atmosphere through LensPass and seek with absolute seconds.",
+    "code": "import {turbulenceVolume} from 'saltkit-webgl/turbulence'\nimport {Atmosphere} from 'saltkit-webgl/atmosphere'\nconst noise = stage.own(turbulenceVolume(32, 741))\nconst mist = stage.own(new Atmosphere({lighting: light, noise, flame: 0,\n  smoke: .65, density: .024, wind: [.28,0,.06], steps: 16}))\nstage.use(s => mist.seek(s.time))",
+    "tradeoff": "Pass mist as the atmosphere option when constructing the lens. Smoke is a local plume. Volume payload grows with the cube of side length. Keep noise alive until all borrowers have been disposed.",
+    "verify": "Confirm mist.noise === noise, mist.ownsNoise is false and noise.image.data.byteLength equals 131072. Compare with size 48 while looking for tiling or banding in the moving plume."
+  }
+]
