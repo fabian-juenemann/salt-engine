@@ -19,12 +19,16 @@ const quantize=x=>Math.round(clamp(x)*255);
 const uniform=value=>({value});
 const solarX=.53,solarY=.0013;
 
+// Default normalized radius where the Gaia S-warp starts (~9.2 kpc, outside the solar circle 0.53;
+// Romero-Gomez et al. 2019; Poggio et al. 2020).
+export const DEFAULT_WARP_ONSET=.60;
+
 // Shared analytical Gaia-style S-warp + gentle outer Great Wave ripple.
 // Must stay identical to GLSL warpHeight(vec2 xz) below.
-export function warpHeight(x,z){
+export function warpHeight(x,z,onset=DEFAULT_WARP_ONSET){
   const r=sqrt(x*x+z*z);
-  if(r<.28)return 0;
-  const t=smooth(.28,.93,r);
+  if(r<onset)return 0;
+  const t=smooth(onset,max(onset+.05,.93),r);
   const sinPhi=z/max(r,1e-5);
   const sWarp=.118*t*(.42+.58*t)*sinPhi;
   const ripple=.012*sin((r-.48)*20)*smooth(.44,.92,r)*(.35+.65*abs(sinPhi));
@@ -167,7 +171,7 @@ function cirrus(seed,lean){
   return texture;
 }
 
-function population(seed,lean,survey){
+function population(seed,lean,survey,warpOnset=DEFAULT_WARP_ONSET){
   const next=random(seed^0xc9482c),global=lean?23400:58500,local=lean?900:2300;
   const layers=5,count=global+layers*local;
   const positions=new Float32Array(3*count),properties=new Uint8Array(4*count);
@@ -179,7 +183,7 @@ function population(seed,lean,survey){
     if(nearby){
       const size=.105*.225**(layer-1);
       x=solarX+size*bell();z=size*bell();
-      y=warpHeight(x,z)+solarY+min(.022,size)*bell();
+      y=warpHeight(x,z,warpOnset)+solarY+min(.022,size)*bell();
       young=next()<.18;
     }else{
       young=next()<.51;
@@ -191,12 +195,12 @@ function population(seed,lean,survey){
           if(data[j]>.2+next()*94)break;
         }
         if(x*x+z*z>=1||!data[j]){x*=.43;z*=.43;young=false;}
-        y=warpHeight(x,z)+(data[j+3]/255-.5)*.064+.015*bell();
+        y=warpHeight(x,z,warpOnset)+(data[j+3]/255-.5)*.064+.015*bell();
       }else{
         const theta=TAU*next(),r=.983*sqrt(next())*(.42+.58*next());
         x=r*cos(theta);z=r*sin(theta);
         const isHalo=next()<.14;
-        y=(isHalo?0:warpHeight(x,z)*.88)+bell()*(isHalo?.089:.030);
+        y=(isHalo?0:warpHeight(x,z,warpOnset)*.88)+bell()*(isHalo?.089:.030);
       }
     }
     const p=i*3,a=i*4;
@@ -235,7 +239,7 @@ const medium=`
 uniform sampler2D uLanes;
 uniform highp sampler3D uCloud;
 uniform vec3 uEye;
-uniform float uAtlas,uNear,uInside;
+uniform float uAtlas,uNear,uInside,uWarpOnset;
 const vec3 sunLocation=vec3(.53,.0013,0.);
 // Slightly warmer russet-umber dust reddening to match ESA Gaia edge-on dust lanes.
 const vec3 reddening=vec3(1.,1.54,2.30);
@@ -243,8 +247,8 @@ float sq(float x){return x*x;}
 float peak(float y){return 1./sq(1.+y*y);}
 float warpHeight(vec2 xz){
   float r=length(xz);
-  if(r<.28)return 0.;
-  float t=smoothstep(.28,.93,r);
+  if(r<uWarpOnset)return 0.;
+  float t=smoothstep(uWarpOnset,max(uWarpOnset+.05,.93),r);
   float sinPhi=xz.y/max(r,.00001);
   float sWarp=.118*t*(.42+.58*t)*sinPhi;
   float ripple=.012*sin((r-.48)*20.)*smoothstep(.44,.92,r)*(.35+.65*abs(sinPhi));
@@ -495,15 +499,16 @@ function configure(object,name,order){
   return object;
 }
 
-export function buildGalaxy({scene,lean=false,seed=173}={}){
+export function buildGalaxy({scene,lean=false,seed=173,warpOnset=DEFAULT_WARP_ONSET}={}){
   if(!Number.isSafeInteger(seed))throw RangeError('Galaxy seed must be a safe integer');
+  if(!Number.isFinite(warpOnset)||warpOnset<0||warpOnset>.9)throw RangeError('Galaxy warpOnset must be in [0, 0.9]');
   const root=new Group(),sun=new Vector3(solarX,solarY,0);
   root.name='Milky Way (warped)';root.userData.noBake=true;
   const lanes=nursery(seed,lean?448:768),cloud=cirrus(seed,lean);
-  const field=population(seed,lean,lanes),eye=new Vector3(),viewport=new Vector4();
+  const field=population(seed,lean,lanes,warpOnset),eye=new Vector3(),viewport=new Vector4();
   const common={
     uEye:uniform(eye),uLanes:uniform(lanes),uCloud:uniform(cloud),
-    uAtlas:uniform(lanes.image.width),uNear:uniform(0),uInside:uniform(0)
+    uAtlas:uniform(lanes.image.width),uNear:uniform(0),uInside:uniform(0),uWarpOnset:uniform(warpOnset)
   };
   const uVolume=uniform(1),uStars=uniform(1),uStarDust=uniform(1),uQuality=uniform(1),uPointScale=uniform(1);
   const minSamples=lean?12:18,maxSamples=lean?22:38;
@@ -597,7 +602,7 @@ export function buildGalaxy({scene,lean=false,seed=173}={}){
     const a=factor(opacity),b=factor(body),c=factor(points);
     time=seconds;volume.material=surface;
     camera.getWorldPosition(eye);root.worldToLocal(eye);
-    const vertical=max(abs(eye.y-warpHeight(eye.x,eye.z)),sqrt(eye.x*eye.x+eye.z*eye.z)-1);
+    const vertical=max(abs(eye.y-warpHeight(eye.x,eye.z,warpOnset)),sqrt(eye.x*eye.x+eye.z*eye.z)-1);
     common.uNear.value=1-smooth(.022,.103,vertical);
     common.uInside.value=1-smooth(.031,.437,vertical);
     uQuality.value=quality;

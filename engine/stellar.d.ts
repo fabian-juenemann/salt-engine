@@ -1,4 +1,6 @@
-import type { Camera, Color, Group, Mesh, ShaderMaterial, SphereGeometry, Vector4 } from 'three';
+import type { Camera, Color, Group, Mesh, ShaderMaterial, SphereGeometry, Vector3, Vector4 } from 'three';
+
+export type StarFilterMode = 'true' | 'halpha' | 'coronagraph';
 
 export interface StarPhysicsEstimate {
   bpRp: number;
@@ -26,16 +28,32 @@ export interface StarArchetypeSpec {
 }
 
 export interface StarAsset {
-  group: Group;
+  root: Group;
+  group?: Group;
   body: Mesh;
   bodyMat: ShaderMaterial;
   corona: Mesh;
   coronaMat: ShaderMaterial;
-  loops?: Group | null;
+  loops?: Mesh | Group | null;
+  glint?: Mesh;
+  glintMat?: ShaderMaterial;
+  loopsMat?: ShaderMaterial;
+  readonly profile: StarPhysicsEstimate;
+  readonly baseRadius: number;
+  applyProfile(profile: StarPhysicsEstimate, options?: Record<string, unknown>): StarPhysicsEstimate;
   applyCase(rc: Record<string, unknown>, options?: Record<string, unknown>): StarPhysicsEstimate;
+  setBpRp(bpRp: number, options?: Record<string, unknown>): StarPhysicsEstimate;
   setRadius(radius: number): void;
-  setRenderOrder(bodyOrder: number, coronaOrder: number): void;
-  update(time: number, camera: Camera, viewportHeight: number): void;
+  setRenderOrder(bodyOrder: number, coronaOrder?: number): void;
+  setPulsation(amp: number, phase: number, options?: { nonRadial?: number; tempShift?: number }): void;
+  setTidalWorldDir(amp: number, worldDir?: Vector3 | null): void;
+  setHotspotWorldDir(strength: number, worldDir?: Vector3 | null): void;
+  setFlare(strength: number, options?: { wave?: number; dir?: Vector3 | null; erupt?: number }): void;
+  setErupt(val: number): void;
+  setCmePhase(phase: number, dir?: Vector3 | null): void;
+  setOverrides(next: Record<string, unknown>): void;
+  refreshFilter(): void;
+  update(time: number, camera: Camera, viewportHeight?: number): void;
   [key: string]: unknown;
 }
 
@@ -47,12 +65,21 @@ export function getSharedStarResources(lean?: boolean): { sphere: SphereGeometry
 export const STAR_ARCHETYPES: Record<string, StarArchetypeSpec>;
 export const ARCHETYPE_NAMES: string[];
 export function buildStarspotArray(seed: number, count?: number, options?: Record<string, unknown>): Vector4[];
-export function sampleSpectralRamp(bpRp: number): { core: Color; mid: Color; limb: Color; [key: string]: unknown };
+export function sampleSpectralRamp(bpRp: number): { swatch: string; [key: string]: unknown };
+/** Convert a Gaia BP-RP colour index to a Harre & Heller calibrated sRGB hex swatch. */
+export function bpRpToHex(bpRp: number): string;
 export function estimateStarPhysics(
   rc: Record<string, unknown>,
   options?: { bpRpOverride?: number | null; absGOverride?: number }
 ): StarPhysicsEstimate;
 export function classifyStarProfile(rc: Record<string, unknown>, options?: Record<string, unknown>): StarPhysicsEstimate;
+export function getGlobalStarFilter(): StarFilterMode;
+export function setGlobalStarFilter(mode: StarFilterMode): void;
+export function onStarFilterChange(cb: (mode: StarFilterMode) => void): () => void;
+export function applyCanonicalSun(
+  asset: StarAsset | null | undefined,
+  options?: { near?: number; filter?: StarFilterMode | null }
+): void;
 export function makeStarAsset(options?: Record<string, unknown>): StarAsset;
 export function makeMassTransferStream(lean: boolean, track: <T>(resource: T) => T): { mesh: Mesh; [key: string]: unknown };
 export function makeShockShell(lean: boolean, track: <T>(resource: T) => T): { mesh: Mesh; [key: string]: unknown };

@@ -118,7 +118,7 @@ export function analyzeLightFrame(rgba, width, height, options = {}) {
     throw new TypeError('Expected options object');
   }
 
-  const { stride, subject, exclude } = options;
+  const { stride, subject, roi, exclude } = options;
   let stepX = 1;
   let stepY = 1;
   if (stride !== undefined) {
@@ -144,9 +144,10 @@ export function analyzeLightFrame(rgba, width, height, options = {}) {
     }
   }
 
+  const region = subject !== undefined && subject !== null ? subject : roi;
   let hasSub = false, sx0 = 0, sx1 = 0, sy0 = 0, sy1 = 0;
-  if (subject !== undefined && subject !== null) {
-    [sx0, sx1, sy0, sy1] = parseRect(subject, width, height, 'subject');
+  if (region !== undefined && region !== null) {
+    [sx0, sx1, sy0, sy1] = parseRect(region, width, height, subject !== undefined && subject !== null ? 'subject' : 'roi');
     hasSub = true;
   }
 
@@ -219,7 +220,7 @@ export function analyzeLightFrame(rgba, width, height, options = {}) {
   }
 
   if (!hasSub) {
-    return { frame: summarize(bg), subject: null, background: null, contrastEV: null };
+    return { frame: summarize(bg), subject: null, roi: null, background: null, contrastEV: null };
   }
 
   const subjectRow = summarize(sub);
@@ -236,5 +237,5 @@ export function analyzeLightFrame(rgba, width, height, options = {}) {
   const contrastEV = subjectRow.samples > 0 && backgroundRow.samples > 0
     ? Math.log2(Math.max(subjectRow.linearMean, EV_FLOOR) / Math.max(backgroundRow.linearMean, EV_FLOOR))
     : null;
-  return { frame: summarize(bg), subject: subjectRow, background: backgroundRow, contrastEV };
+  return { frame: summarize(bg), subject: subjectRow, roi: roi !== undefined && roi !== null ? subjectRow : null, background: backgroundRow, contrastEV };
 }

@@ -62,3 +62,23 @@ export class AudioStartup<T=unknown> {
   reset(reason?:unknown):void;
   dispose():void;
 }
+
+export interface ClipLoudnessEntry {
+  lufs:number;
+  truePeakDb?:number;
+}
+export interface TrimMapOptions {
+  /** Target integrated loudness in LUFS (default -17.5). */
+  targetLufs?:number;
+  /** Maximum upward trim in dB (default 8). */
+  maxBoostDb?:number;
+  /** Maximum downward trim in dB (default -12). */
+  maxCutDb?:number;
+  /** True-peak ceiling in dBTP enforced when truePeakDb is supplied (default -1). */
+  truePeakCeilingDb?:number;
+}
+/** Build a `{ [key]: trimDb }` map compatible with `Mixer.setVoiceTrims()`. */
+export function buildTrimMap(
+  levels:Record<string,number | ClipLoudnessEntry> | ReadonlyMap<string,number | ClipLoudnessEntry>,
+  options?:TrimMapOptions
+):Record<string,number>;

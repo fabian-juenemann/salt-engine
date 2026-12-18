@@ -88,6 +88,8 @@ export interface MixerOptions {
   limiterLookahead?:number;
   /** Limiter release time in seconds (default 0.06). */
   limiterRelease?:number;
+  /** Optional per-clip loudness trims in dB (clamped to [-24, +24] dB). */
+  voiceTrims?:Record<string,number> | ReadonlyMap<string,number>;
   /** Return 0 for clear or 1 for fully obstructed. Vectors are borrowed for this call. */
   obstruction?:(listener:Vector3,source:Vector3,voice:Voice)=>number | void;
   maxProbes?:number;
@@ -110,6 +112,10 @@ export interface MixerReport {
   masterDisconnected:boolean;
   limiter:{ceilingDb:number; workletActive:boolean} | null;
 }
+
+export const TRUE_PEAK_LIMITER_PRESET:Readonly<{
+  thresholdDb:number;kneeDb:number;ratio:number;attack:number;release:number;makeupDb:number;
+}>;
 
 export class Mixer {
   constructor(options?:MixerOptions);
@@ -135,6 +141,12 @@ export class Mixer {
   unload(key:string):this;
   bus(group:string):GainNode;
   fade(group:string,level:number,seconds?:number):this;
+  /** Register per-clip loudness trims in dB (clamped to [-24, +24] dB). */
+  setVoiceTrims(trims:Record<string,number> | ReadonlyMap<string,number> | null):this;
+  /** Return the registered loudness trim in dB for `key` (0 if unset). */
+  getVoiceTrim(key:string):number;
+  /** Smoothly duck music ahead of an incoming speech cue; releases after `hold` if speech does not start. */
+  preDuck(seconds?:number,options?:{level?:number;hold?:number}):this;
   environment(wet:number,seconds?:number):this;
   play(key:string,options?:PlayOptions):Voice | null;
   crossfade(key:string,seconds?:number,options?:Omit<PlayOptions,'fade'>):Voice | null;

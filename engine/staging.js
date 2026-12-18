@@ -89,7 +89,7 @@ function stageModes(stage, options) {
 
 // Rig methods that load engine/rig-inspect.js on their first call. Nothing is imported or allocated before.
 const INSPECT_METHODS = /* @__PURE__ */ Object.freeze(['inspect', 'tune', 'audit', 'shaderHealth', 'lightMeter', 'sightlines',
-  'scaleAudit', 'memoryGuard', 'spatialMap', 'materialSwatch', 'posePreview']);
+  'scaleAudit', 'memoryGuard', 'spatialMap', 'materialSwatch', 'posePreview', 'touchTargets', 'offscreenControls']);
 const wantsQa = () => {
   try { return new URLSearchParams(globalThis.location?.search ?? '').get('qa') === '1'; } catch { return false; }
 };

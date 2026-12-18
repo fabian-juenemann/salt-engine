@@ -123,8 +123,14 @@ export function buildBlackHoleStage(lean, track) {
         return col;
       }
 
-      // Accretion disc emission at equatorial crossing point p (r_s = 1.0, ISCO ~ 1.75).
-      vec3 sampleDisc(vec3 p, vec3 rd) {
+      // Accretion disc emission at equatorial crossing point p (r_s = 1.0, M = 0.5).
+      // Illustrative inner edge ~1.5-2 r_s; note the Schwarzschild ISCO is 3 r_s, a smaller inner
+      // edge implies a spinning (Kerr) hole. Uses the Schwarzschild redshift factor of a circular
+      // equatorial emitter: g = sqrt(1 - 3M/r) / (1 - Omega * lambda), Omega = sqrt(M / r^3),
+      // with lambda = -hVec.y (photon angular momentum about +y, sign flipped because rays are
+      // traced backwards from the camera; disc rotates about +y so the approaching side brightens).
+      // Liouville intensity I_obs = g^3 * I_em and colour temperature T_obs = g * T_em.
+      vec3 sampleDisc(vec3 p, float lam) {
         float r = length(p.xz);
         if (r < 1.52 || r > 6.6) return vec3(0.0);
         float inner = smoothstep(1.52, 2.02, r);
@@ -139,13 +145,12 @@ export function buildBlackHoleStage(lean, track) {
         float streaks = 0.30 + 1.05 * fbm2(vec2(phi * 3.2, r * 4.2 + n1));
         float dens = radial * rings * streaks;
 
-        // Relativistic Doppler beaming
-        vec3 vel = vec3(-p.z, 0.0, p.x) * invR;
-        float beta = clamp(sqrt(0.46 * invR), 0.05, 0.54);
-        float dop = 1.0 / clamp(1.0 - beta * dot(vel, rd), 0.45, 1.72);
-        float beam = dop * dop;
+        // Relativistic Doppler beaming + gravitational redshift (I_obs ~ g^3, T_obs ~ g)
+        float Om = sqrt(0.5 * invR * invR * invR);
+        float g = sqrt(max(0.0, 1.0 - 1.5 * invR)) / clamp(1.0 - Om * lam, 0.40, 2.2);
+        float beam = min(g * g * g, 3.0) * 1.35;
 
-        float temp = clamp(1.12 - (r - 1.55) * 0.24 + (beam - 1.0) * 0.32, 0.0, 1.35);
+        float temp = clamp(1.12 - (r - 1.55) * 0.24 + (g - 1.0) * 0.55, 0.0, 1.35);
         vec3 col = mix(vec3(0.56, 0.13, 0.03), vec3(1.22, 0.56, 0.18), smoothstep(0.0, 0.52, temp));
         col = mix(col, vec3(1.62, 1.30, 0.94), smoothstep(0.52, 1.25, temp));
         return col * dens * beam * 1.9;
@@ -178,6 +183,7 @@ export function buildBlackHoleStage(lean, track) {
         vec3 rd = normalize(fwd * 1.88 + r2 * sc.x + u2 * sc.y);
 
         vec3 hVec = cross(ro, rd);
+        float lam = -hVec.y;
         float h2 = dot(hVec, hVec);
         float impact = sqrt(h2);
 
@@ -234,7 +240,7 @@ export function buildBlackHoleStage(lean, track) {
           if (uAccreting > 0.5 && p.y * pNext.y <= 0.0) {
             float f = abs(p.y) / max(0.0001, abs(p.y - pNext.y));
             vec3 hit = mix(p, pNext, f);
-            vec3 dCol = sampleDisc(hit, v);
+            vec3 dCol = sampleDisc(hit, lam);
             float lum = max(dCol.r, max(dCol.g, dCol.b));
             accum += dCol * trans;
             trans *= exp(-clamp(lum * 0.62, 0.0, 2.4));
@@ -284,20 +290,18 @@ export function buildBlackHoleStage(lean, track) {
           }
         }
 
-        // Soft ambient photon ring & Einstein-ring lensing shimmer for dormant BHs
-        if (!swallowed && uAccreting < 0.5) {
-          float behind = clamp(dot(normalize(compPos), fwd), 0.0, 1.0);
-          float ein = exp(-pow((minR - 1.50) * 4.4, 2.0)) * (0.28 + 0.34 * behind * behind);
-          float einOuter = exp(-pow((minR - 1.88) * 3.1, 2.0)) * 0.11;
-          vec3 einCol = mix(vec3(0.70, 0.84, 1.0), uCompCol, 0.25 + 0.45 * behind);
-          accum += einCol * (ein + einOuter);
-        }
+        // Dormant BHs emit nothing: gravitational lensing conserves surface brightness, so the only light near
+        // the shadow is lensed background sky and the lensed companion (both already traced above). No analytic
+        // Einstein glow is added; a companion Einstein ring appears only when the geodesics actually produce it.
         if (!swallowed) {
+          float horizonAA = smoothstep(1.00, 1.09, minR);
           float pr = exp(-pow((minR - 1.50) * 6.2, 2.0));
           float prSharp = exp(-pow((minR - 1.50) * 18.0, 2.0)) * 0.65;
-          float horizonAA = smoothstep(1.00, 1.09, minR);
-          vec3 ringCol = mix(vec3(0.76, 0.88, 1.0) * 0.48, vec3(1.55, 1.06, 0.58) * 0.95, uAccreting);
-          accum += ringCol * (pr + prSharp) * horizonAA;
+          // Dormant: a hairline photon-ring cue at roughly sky-average brightness (stacked, demagnified sky images
+          // at 1.5 r_s that the coarse march under-samples). Accreting: lensed disc light piles up there.
+          vec3 ringCol = mix(vec3(0.72, 0.80, 0.94) * 0.10, vec3(1.55, 1.06, 0.58) * 0.95, uAccreting);
+          float ringShape = mix(prSharp * 1.4 + pr * 0.15, pr + prSharp, uAccreting);
+          accum += ringCol * ringShape * horizonAA;
           if (uAccreting > 0.5) {
             float haze = exp(-pow(max(0.0, impact - 2.6) * 0.45, 2.0)) * 0.075;
             accum += vec3(0.95, 0.44, 0.14) * haze;

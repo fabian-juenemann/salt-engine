@@ -1014,3 +1014,75 @@ export function qaLateCompiles(rig, { limit = 8 } = {}) {
     'Each stalls a frame; warm them with rig.warmup({ scenes: [...] }) or rig.warmup({ photo: true }).');
   return names;
 }
+
+const DEFAULT_CONTROL_SELECTOR = 'button, a[href], input:not([type="hidden"]), select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])';
+
+function collectVisibleControls(selector = DEFAULT_CONTROL_SELECTOR) {
+  if (typeof document === 'undefined' || typeof window === 'undefined') return [];
+  const out = [];
+  for (const el of document.querySelectorAll(selector)) {
+    if (el.hidden || el.disabled || el.closest('[hidden], [inert], dialog:not([open])')) continue;
+    const st = window.getComputedStyle(el);
+    if (st.display === 'none' || st.visibility === 'hidden' || st.pointerEvents === 'none') continue;
+    const rect = el.getBoundingClientRect();
+    if (rect.width <= 0 || rect.height <= 0) continue;
+    out.push({ el, rect });
+  }
+  return out;
+}
+
+/**
+ * Audit visible interactive DOM controls whose width or height is smaller than `min` CSS px
+ * (WCAG 2.2 AA minimum target size is 24 px; recommended mobile tap target is 32-44 px).
+ */
+export function touchTargets(_rig, { min = 24, selector = DEFAULT_CONTROL_SELECTOR } = {}) {
+  if (!Number.isFinite(min) || min <= 0) throw RangeError('touchTargets() min must be positive');
+  const items = collectVisibleControls(selector);
+  const tooSmall = [];
+  for (const { el, rect } of items) {
+    if (rect.width + 0.5 < min || rect.height + 0.5 < min) {
+      tooSmall.push({
+        tag: el.tagName.toLowerCase(),
+        id: el.id || null,
+        text: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 48),
+        width: Math.round(rect.width * 10) / 10,
+        height: Math.round(rect.height * 10) / 10
+      });
+    }
+  }
+  return { ok: tooSmall.length === 0, min, checked: items.length, tooSmall };
+}
+
+/**
+ * Audit visible interactive DOM controls that extend outside the current viewport bounds
+ * (ignoring items intentionally clipped inside horizontally scrollable containers).
+ */
+export function offscreenControls(_rig, { selector = DEFAULT_CONTROL_SELECTOR, margin = 1 } = {}) {
+  if (typeof window === 'undefined') return { ok: true, viewport: { width: 0, height: 0 }, checked: 0, offscreen: [] };
+  const vw = window.innerWidth, vh = window.innerHeight;
+  const items = collectVisibleControls(selector);
+  const offscreen = [];
+  for (const { el, rect } of items) {
+    if (rect.right > vw + margin || rect.left < -margin || rect.bottom > vh + margin || rect.top < -margin) {
+      let clippedInScroll = false;
+      for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+        const pst = window.getComputedStyle(p);
+        if ((pst.overflowX === 'auto' || pst.overflowX === 'scroll') && p.scrollWidth > p.clientWidth + 1) {
+          const pr = p.getBoundingClientRect();
+          if (pr.left >= -margin && pr.right <= vw + margin) { clippedInScroll = true; break; }
+        }
+      }
+      if (clippedInScroll) continue;
+      offscreen.push({
+        tag: el.tagName.toLowerCase(),
+        id: el.id || null,
+        text: (el.getAttribute('aria-label') || el.textContent || '').trim().slice(0, 48),
+        left: Math.round(rect.left),
+        top: Math.round(rect.top),
+        right: Math.round(rect.right),
+        bottom: Math.round(rect.bottom)
+      });
+    }
+  }
+  return { ok: offscreen.length === 0, viewport: { width: vw, height: vh }, checked: items.length, offscreen };
+}

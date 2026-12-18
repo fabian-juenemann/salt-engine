@@ -70,3 +70,10 @@ export function createCodeModeMcpTools(options?: { library?: any; catalogRoot?: 
   inputSchema: Record<string, any>;
   run(input: any): Promise<any>;
 }>;
+
+/** Fair FIFO file-based GPU lock with instant dead-PID pruning (ESRCH). */
+export function withGpuLock<T>(
+  lockDir: string,
+  fn: () => Promise<T> | T,
+  options?: { timeoutMs?: number; pollMs?: number; signal?: AbortSignal | null }
+): Promise<T>;

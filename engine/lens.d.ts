@@ -376,6 +376,13 @@ export class LensPass {
   /** Convert a pointer position to undistorted NDC before raycasting. */
   sourceNDC(ndc:Readonly<{x:number;y:number}>,out?:Vector2):Vector2;
   focusAt(camera:PerspectiveCamera,position:Readonly<{x:number;y:number;z:number}>):this;
+  /** Snap the next settle() call directly to the current target values (also invoked by cut()). */
+  snap():this;
+  /**
+   * Exponentially adapt bloom, exposure, threshold, sharpness and grade toward the caller's target.
+   * Callers MUST write absolute values to those fields every frame before calling settle(dt).
+   */
+  settle(dt:number,options?:{rate?:number}):this;
   /** Invalidate shutter, scene history and exposure before the next render; also prepass.cut() (no velocity across a cut). */
   cut():this;
   resize(width:number,height:number):void;

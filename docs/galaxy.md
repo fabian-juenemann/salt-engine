@@ -159,3 +159,12 @@ rendering costs and can have different frame times.
 Both paths draw the stars at output resolution. The lean field is a
 box-filtered version of the same three-dimensional turbulence. Fine
 wisps are softer. The atlas and number of light sources also differ.
+
+## Warped disc (`saltkit-webgl/galaxy-warped`)
+
+`buildGalaxy({ scene, lean, seed, warpOnset = 0.60 })` in
+`saltkit-webgl/galaxy-warped` adds the analytical Gaia S-warp shared between JS
+`warpHeight(x, z, onset)` and the GLSL `uWarpOnset` uniform. `DEFAULT_WARP_ONSET`
+is `0.60` (`~9.2 kpc`, outside the solar circle at `0.53`), keeping the inner
+disc and solar neighbourhood flat in agreement with Romero-Gomez et al. (2019)
+and Poggio et al. (2020).

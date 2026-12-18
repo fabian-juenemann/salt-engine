@@ -105,3 +105,28 @@ Keep `soundWalls` to simple occluder meshes with current world matrices. Vectors
 For long tracks, `voice.mediaTime` exposes current playback seconds while the stream is active. For decoded buffers or ended voices it returns `null`. See [Rhythm](rhythm.md) for beat scheduling and analyser taps, and [Acoustics](acoustics.md) for an optional BVH and door callback. [Synthesis](synthesis.md) creates procedural PCM, [Room](room.md) adds material-dependent shared reverb and [Soundscape](soundscape.md) manages weather, footsteps and directional emitters.
 
 For the scheduler and cancellation tests run `node --test spec/audio.test.mjs`. Run `node tools/check-audio.mjs` for actual offline rendering and a headless Chrome activation, local WAV stream, pause, crossfade and cleanup test.
+
+## Voice loudness trims, pre-duck and mobile safety (v2.1.0)
+
+- **Loudness targets (AES TD1004):** Keep raw speech clips near `-23 LUFS` and
+  target `-16` to `-20 LUFS` delivered integrated loudness with true peaks at or
+  below `-1.0 dBTP`.
+- **Per-clip trim map:** Convert offline BS.1770 measurements (`{ [key]: { lufs, truePeakDb } }`)
+  with `buildTrimMap(levels, { targetLufs: -17.5, maxBoostDb: 8, truePeakCeilingDb: -1 })`
+  from `saltkit-webgl/audio-preparation`, then pass the result to
+  `mixer.setVoiceTrims(trims)` (or the `voiceTrims` constructor option). Trims
+  are clamped to `[-24, +24] dB` and applied cleanly without altering `Mixer`'s
+  existing routing or stream pool.
+- **Pre-duck & limiter preset:** Call `mixer.preDuck(0.08)` just before a
+  spoken cue to pull music down ahead of the first syllable (it releases
+  automatically if no speech voice starts). `TRUE_PEAK_LIMITER_PRESET` exports
+  the measured voice-bus fallback compressor parameters (`-6 dB`, `2 dB` knee,
+  `20:1`, `1 ms / 150 ms`, `+3.06 dB` makeup) when a project adds a dedicated
+  speech bus limiter.
+- **iOS / Safari verification matrix:** Whenever routing `HTMLAudioElement`
+  through Web Audio (`MediaElementAudioSourceNode`), gate on same-origin URLs
+  (no cross-origin HTTP 302 redirects) and `ctx.state === 'running'`, pause
+  routed elements on `statechange` (`suspended` / `interrupted`), resume on
+  `pointerdown`, and verify on real iOS/iPadOS hardware: hardware mute switch
+  ON, phone call or Siri interruption mid-cue, app switch and return, playback
+  rate `1.25x`, seek, and background tab pause.

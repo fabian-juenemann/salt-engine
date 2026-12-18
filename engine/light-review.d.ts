@@ -5,7 +5,7 @@ export interface LightRegion {
   p95:number;p99:number;black:number;white:number;linearMean:number;saturation:number;
 }
 export interface LightMetrics {
-  frame:LightRegion;subject:LightRegion|null;background:LightRegion|null;contrastEV:number|null;
+  frame:LightRegion;subject:LightRegion|null;roi:LightRegion|null;background:LightRegion|null;contrastEV:number|null;
 }
-export interface LightReviewOptions {subject?:LightRect|null;exclude?:readonly LightRect[];stride?:number}
+export interface LightReviewOptions {subject?:LightRect|null;roi?:LightRect|null;exclude?:readonly LightRect[];stride?:number}
 export function analyzeLightFrame(rgba:Uint8Array|Uint8ClampedArray,width:number,height:number,options?:LightReviewOptions):LightMetrics;

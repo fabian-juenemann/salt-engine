@@ -82,3 +82,14 @@ In `checks/upload-queue-drain.json`, three production queue cycles each returned
 | GPU process private MiB | 223.5 | 594.7 | 582.7 | 346.4 | 214.1 | 214.2 |
 
 The separate native controls in `checks/upload-queue-staging.json` updated 24 RGBA8 textures with 11 mip levels four times per session. A one-pixel tag verified each of the 384 updates after a GPU fence. The bitmap arms closed each temporary ImageBitmap after upload. Reusing the same 24 storage allocations left GPU process private bytes at 391.2 MiB for arrays and 381.1 MiB for bitmaps five seconds after release. Fresh allocations per batch ended at 219.5 and 215.1 MiB. A separate reused-array run still showed 379.4 MiB after 20 seconds against a 201.3 MiB warm baseline. These observations depend on the driver and browser. Process counters alone cannot identify a leak or predict the memory cost on another machine.
+
+## Off-thread bitmap decode (`uploadDecoded`)
+
+Use `await uploads.uploadDecoded(texture, { signal })` to decode `HTMLImageElement` textures (including `CubeTexture` 6-face arrays) off the main thread via `createImageBitmap` before calling `renderer.initTexture(texture)`. The original `<img>` reference is always restored in a `finally` block (preserving WebGL context-restore) and every temporary `ImageBitmap` is immediately closed so no extra CPU copy stays resident. It returns `true` when the bitmap upload ran and `false` when the caller should fall back to direct `upload([texture])`.
+
+| Browser | `flipY: false` (e.g. cubemaps) | `flipY: true` (e.g. equirectangular) |
+| --- | --- | --- |
+| Chromium / Edge (modern) | `ImageBitmap` off-thread | `ImageBitmap` (`imageOrientation: 'flipY'`) |
+| Firefox (modern) | `ImageBitmap` off-thread | Verified via `probeBitmapFlipY()`; `<img>` fallback if ignored |
+| Safari 17+ | `ImageBitmap` off-thread | Verified via `probeBitmapFlipY()` |
+| Safari 15-16 / older engines | `ImageBitmap` off-thread | `probeBitmapFlipY()` returns `false`; stays on `<img>` path |

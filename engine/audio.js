@@ -25,6 +25,11 @@ function glide(param,value,now,seconds=0,hold=0){
 
 function dbToGain(db){return 10**(db/20)}
 
+/** Measured voice-bus true-peak compressor preset (-6 dB, 2 dB knee, 20:1, 1 ms / 150 ms, +3.06 dB makeup). */
+export const TRUE_PEAK_LIMITER_PRESET=Object.freeze({
+  thresholdDb:-6,kneeDb:2,ratio:20,attack:.001,release:.15,makeupDb:3.06
+});
+
 function makeLimiterCurve(ceiling,samples=4096){
   const curve=new Float32Array(samples),knee=ceiling*.88,head=Math.max(1e-5,ceiling-knee);
   for(let i=0;i<samples;i++){
@@ -525,7 +530,7 @@ export class Mixer{
     const {context,output,maxVoices=48,maxStreams=4,volume=1,scaledGroups=['sfx','world'],
       wetGroups=['sfx','world'],duck=.28,attack=.035,hold=.12,release=.32,
       limiter=true,limiterCeiling=-1,limiterLookahead=.005,limiterRelease=.06,
-      obstruction,maxProbes=3,probeInterval=.1,onError=console.warn}=options;
+      voiceTrims=null,obstruction,maxProbes=3,probeInterval=.1,onError=console.warn}=options;
     this.maxVoices=count(maxVoices);this.maxStreams=count(maxStreams,0);
     this.duck=clamp(finite(duck));this.attack=finite(attack);this.hold=finite(hold);this.release=finite(release);
     this.obstruction=obstruction;this.maxProbes=count(maxProbes,0);this.probeInterval=finite(probeInterval);
@@ -592,7 +597,8 @@ export class Mixer{
     }
     this.music=c.createGain();this.music.connect(this.master);
     this.groups=new Map();this.voices=new Set();this.spatial=[];this.scale=1;this._warnedMissing=new Set();
-    this._streamPool=[];
+    this._streamPool=[];this._voiceTrims=new Map();this._preDuckTimer=null;
+    if(voiceTrims)this.setVoiceTrims(voiceTrims);
     this.origin=new Vector3();this.forward=new Vector3();this.up=new Vector3();
     this.streams=this.speaking=this.cursor=this.probes=0;this.closed=this.muted=this.paused=false;
     this.gesture=()=>{
@@ -717,10 +723,38 @@ export class Mixer{
   }
   tap(name,g){return name==='music'?this.music:g}
   say(delta,holdDelay=0){
+    if(this._preDuckTimer){clearTimeout(this._preDuckTimer);this._preDuckTimer=null}
     this.speaking+=delta;
     const t=this.context.currentTime;
     if(!this.speaking)glide(this.music.gain,1,t,this.release,this.hold+holdDelay);
     else if(this.speaking===1&&delta>0)glide(this.music.gain,this.duck,t,this.attack,holdDelay)
+  }
+  /** Register per-clip loudness trims in dB (clamped to [-24, +24] dB). Accepts a plain object or Map. */
+  setVoiceTrims(trims){
+    this.check();
+    this._voiceTrims.clear();
+    const entries=trims instanceof Map?trims.entries():Object.entries(trims??{});
+    for(const [k,db] of entries){
+      if(Number.isFinite(db))this._voiceTrims.set(String(k),clamp(db,-24,24));
+    }
+    return this
+  }
+  /** Return the registered loudness trim in dB for `key` (0 if unset). */
+  getVoiceTrim(key){return this._voiceTrims.get(String(key))??0}
+  /** Duck music ahead of an incoming speech cue; releases after `hold` if no speech voice starts. */
+  preDuck(seconds=.08,{level=this.duck,hold=Math.max(this.hold,.35)}={}){
+    this.check();
+    if(this._preDuckTimer){clearTimeout(this._preDuckTimer);this._preDuckTimer=null}
+    const t=this.context.currentTime;
+    glide(this.music.gain,clamp(finite(level)),t,finite(seconds));
+    if(!this.offline&&!this.speaking){
+      const waitMs=Math.max(10,Math.round((finite(seconds)+finite(hold))*1000));
+      this._preDuckTimer=setTimeout(()=>{
+        this._preDuckTimer=null;
+        if(!this.closed&&!this.speaking)glide(this.music.gain,1,this.context.currentTime,this.release);
+      },waitMs);
+    }
+    return this
   }
   volume(value,seconds=.015){
     this.check();this.level=finite(value);
@@ -784,7 +818,10 @@ export class Mixer{
     if(!this.offline&&!this.paused&&this.context.state==='suspended'){
       try{this.context.resume?.().catch(()=>{})}catch{}
     }
-    const opts0=o.speaker?{...o,speech:o.speech??true}:o;
+    const trimDb=Number.isFinite(o.trimDb)?clamp(o.trimDb,-24,24):this.getVoiceTrim(key);
+    const trimmedVol=trimDb!==0?(o.volume??1)*dbToGain(trimDb):o.volume;
+    const optsBase=trimmedVol!==o.volume?{...o,volume:trimmedVol}:o;
+    const opts0=optsBase.speaker?{...optsBase,speech:optsBase.speech??true}:optsBase;
     if(pendingJob){
       const opts={...opts0};
       const v=new Voice(this,key,null,opts,swap);
@@ -898,6 +935,7 @@ export class Mixer{
   }
   dispose(){
     if(this.closed)return;
+    if(this._preDuckTimer){clearTimeout(this._preDuckTimer);this._preDuckTimer=null}
     this.arm(null);this.closed=true;
     if(typeof globalThis!=='undefined')globalThis.__saltMixers?.delete(this);
     if(!this.offline)this.context.removeEventListener('statechange',this.state);

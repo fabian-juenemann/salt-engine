@@ -363,3 +363,19 @@ export interface QaLateCompileOptions {
  * compiled are not late. Returns those names, empty when there are none or before the first warmup. The rig calls it a moment after its program count grows.
  */
 export function qaLateCompiles(rig: InspectRig, options?: QaLateCompileOptions): string[];
+
+export interface TouchTargetReport {
+  ok: boolean;
+  min: number;
+  checked: number;
+  tooSmall: Array<{ tag: string; id: string | null; text: string; width: number; height: number }>;
+}
+export function touchTargets(rig: InspectRig, options?: { min?: number; selector?: string }): TouchTargetReport;
+
+export interface OffscreenControlsReport {
+  ok: boolean;
+  viewport: { width: number; height: number };
+  checked: number;
+  offscreen: Array<{ tag: string; id: string | null; text: string; left: number; top: number; right: number; bottom: number }>;
+}
+export function offscreenControls(rig: InspectRig, options?: { selector?: string; margin?: number }): OffscreenControlsReport;

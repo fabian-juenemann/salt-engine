@@ -4,6 +4,7 @@
 // near-camera meshes, green deciduous trees in winter, stacked color casts, dry rain,
 // missing loading screens, broken WebGL programs, and uncaptured scene states.
 import { Color, Euler, Quaternion, Vector3 } from 'three';
+import { getShaderPatchMisses } from './shader-patch.js';
 
 const _qA = new Quaternion();
 const _qB = new Quaternion();
@@ -523,6 +524,64 @@ export function auditCaptureManifest(requiredStates = [], capturedStates = [], {
   return issues;
 }
 
+/** Report any shader patch anchors recorded as missed (0 or >= 2 matches) by shader-patch.js. */
+export function auditShaderPatches() {
+  const misses = getShaderPatchMisses();
+  return misses.map(m => ({
+    code: 'SHADER_PATCH_MISS',
+    severity: 'error',
+    target: `${m.scope}:${m.what}`,
+    message: `Shader patch anchor failed (expected 1 match, found ${m.count}): "${m.anchor}"`
+  }));
+}
+
+/**
+ * Flag white-clipped frames or luma outliers compared against the median of peer shots.
+ * Each entry accepts `{ name, metrics }` (from `analyzeLightFrame`) or `{ name, mean, white }`.
+ */
+export function auditLightOutliers(
+  frames = [],
+  { maxWhite = 0.08, lumaRatio = 2.5, maxMean = 0.85, minBaseline = 0.02, useSubject = true } = {}
+) {
+  if (!Array.isArray(frames) || !frames.length) return [];
+  const rows = [];
+  for (let i = 0; i < frames.length; i++) {
+    const f = frames[i];
+    if (!f) continue;
+    const reg = f.metrics ? (useSubject ? (f.metrics.roi ?? f.metrics.subject ?? f.metrics.frame) : f.metrics.frame) : f;
+    if (!reg || !Number.isFinite(reg.mean)) continue;
+    rows.push({
+      name: String(f.name ?? `frame-${i}`),
+      mean: reg.mean,
+      white: Number.isFinite(reg.white) ? reg.white : 0
+    });
+  }
+  if (!rows.length) return [];
+  const sorted = rows.map(r => r.mean).sort((a, b) => a - b);
+  const mid = sorted.length >> 1;
+  const median = sorted.length % 2 ? sorted[mid] : 0.5 * (sorted[mid - 1] + sorted[mid]);
+  const base = Math.max(median, minBaseline);
+  const issues = [];
+  for (const r of rows) {
+    if (r.white > maxWhite || r.mean > maxMean) {
+      issues.push({
+        code: 'LIGHT_CLIP',
+        severity: 'warning',
+        target: r.name,
+        message: `Frame "${r.name}" is over-exposed (mean=${(r.mean * 255).toFixed(1)}, white=${(r.white * 100).toFixed(1)}%).`
+      });
+    } else if (rows.length >= 3 && r.mean > base * lumaRatio) {
+      issues.push({
+        code: 'LIGHT_OUTLIER',
+        severity: 'warning',
+        target: r.name,
+        message: `Frame "${r.name}" mean luma ${(r.mean * 255).toFixed(1)} exceeds ${(lumaRatio).toFixed(1)}x peer median ${(median * 255).toFixed(1)}.`
+      });
+    }
+  }
+  return issues;
+}
+
 /** Single-call combined QC audit returning { ok, errors, warnings, issues, visionChecklist, summary }. */
 export function runSceneQC({
   scene = null,
@@ -535,9 +594,12 @@ export function runSceneQC({
   cloth = null,
   colliders = null,
   requiredStates = null,
-  capturedStates = null
+  capturedStates = null,
+  lightFrames = null,
+  lightOptions = undefined
 } = {}) {
   const issues = [];
+  issues.push(...auditShaderPatches());
   if (renderer) issues.push(...auditShaderHealth(renderer));
   if (restPoseA && restPoseB) issues.push(...auditBoneDrift(restPoseA, restPoseB, { dt }));
   if (scene && camera) issues.push(...auditNearCameraMeshes(scene, camera));
@@ -545,6 +607,7 @@ export function runSceneQC({
   const wl = scene || state ? auditWorldLogic(scene, state) : { issues: [], visionChecklist: [] };
   issues.push(...wl.issues);
   if (Array.isArray(requiredStates)) issues.push(...auditCaptureManifest(requiredStates, capturedStates || []));
+  if (Array.isArray(lightFrames)) issues.push(...auditLightOutliers(lightFrames, lightOptions));
 
   const errors = issues.filter(i => i.severity === 'error');
   const warnings = issues.filter(i => i.severity === 'warning');

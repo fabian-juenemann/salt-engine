@@ -211,3 +211,25 @@ export class AudioStartup{
   }
   dispose(){this.#closed=true;this.reset();this.#options=null}
 }
+
+/**
+ * Convert measured per-clip BS.1770 LUFS (and optional true-peak dBTP) records into a
+ * trim map in dB directly consumable by `Mixer.setVoiceTrims()`. Each clip is clamped to
+ * `[maxCutDb, maxBoostDb]` and further capped so `truePeakDb + trimDb <= truePeakCeilingDb`.
+ */
+export function buildTrimMap(levels,{targetLufs=-17.5,maxBoostDb=8,maxCutDb=-12,truePeakCeilingDb=-1}={}){
+  if(!levels||typeof levels!=='object')throw TypeError('Expected a clip level map or object');
+  if(![targetLufs,maxBoostDb,maxCutDb,truePeakCeilingDb].every(Number.isFinite))throw RangeError('Invalid trim-map target');
+  const out={};
+  const entries=levels instanceof Map?levels.entries():Object.entries(levels);
+  for(const [rawKey,info] of entries){
+    const lufs=typeof info==='number'?info:info?.lufs;
+    if(!Number.isFinite(lufs))continue;
+    let trim=targetLufs-lufs;
+    const tp=typeof info==='object'&&info!==null?info.truePeakDb:undefined;
+    if(Number.isFinite(tp))trim=Math.min(trim,truePeakCeilingDb-tp);
+    trim=Math.max(maxCutDb,Math.min(maxBoostDb,trim));
+    out[String(rawKey)]=Math.round(trim*100)/100;
+  }
+  return out;
+}

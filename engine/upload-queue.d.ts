@@ -19,6 +19,9 @@ export interface UploadPrepareOptions extends UploadBatchOptions {
   /** Compile for the pass's main WebGLRenderTarget, or the current target. Pass null for the screen. */
   target?: WebGLRenderTarget|null;
 }
+/** Probe whether createImageBitmap() honours `imageOrientation: 'flipY'` (false on Safari < 17). */
+export function probeBitmapFlipY(): Promise<boolean>;
+
 export class UploadQueue<C extends Camera = PerspectiveCamera> {
   constructor(stage: Stage<WebGLRenderer, C>, options?: UploadQueueOptions);
   readonly pending: number;
@@ -26,5 +29,7 @@ export class UploadQueue<C extends Camera = PerspectiveCamera> {
   /** Resolves on CPU submission. Resources remain owned by the caller. */
   upload(textures: Iterable<Texture>, options?: UploadBatchOptions): Promise<void>;
   prepare(root: Object3D, options?: UploadPrepareOptions): Promise<void>;
+  /** Decode HTMLImageElement source(s) off-thread, upload, restore originals, and close bitmaps. */
+  uploadDecoded(texture: Texture, options?: UploadBatchOptions): Promise<boolean>;
   dispose(): void;
 }

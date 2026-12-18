@@ -2,6 +2,39 @@ import {resourceTextures,textureBytes} from './lifetime.js';
 import {compileForTarget,passTarget} from './context.js';
 import {MiB} from './math.js';
 
+let _flipYProbe=null;
+/**
+ * Probe whether createImageBitmap() honours `imageOrientation: 'flipY'` on this browser.
+ * Safari < 17 and older engines silently ignore the option, so callers must keep flipY
+ * textures on the <img> upload path when this resolves false.
+ */
+export function probeBitmapFlipY(){
+  if(_flipYProbe)return _flipYProbe;
+  _flipYProbe=(async()=>{
+    if(typeof createImageBitmap!=='function')return false;
+    try{
+      const makeCanvas=()=>{
+        if(typeof OffscreenCanvas==='function')return new OffscreenCanvas(1,2);
+        if(typeof document!=='undefined'){const c=document.createElement('canvas');c.width=1;c.height=2;return c}
+        return null;
+      };
+      const src=makeCanvas(),dst=makeCanvas();
+      if(!src||!dst)return false;
+      const sctx=src.getContext('2d'),dctx=dst.getContext('2d');
+      if(!sctx||!dctx)return false;
+      sctx.fillStyle='#ff0000';sctx.fillRect(0,0,1,1);
+      sctx.fillStyle='#0000ff';sctx.fillRect(0,1,1,1);
+      const bmp=await createImageBitmap(src,{imageOrientation:'flipY'});
+      try{
+        dctx.drawImage(bmp,0,0);
+        const px=dctx.getImageData(0,0,1,1).data;
+        return px[2]>px[0];
+      }finally{bmp.close()}
+    }catch{return false}
+  })();
+  return _flipYProbe;
+}
+
 // One admission budget across all producers. Work runs before drawing on the
 // Stage clock. Only the currently pending texture objects are shared.
 export class UploadQueue{
@@ -23,6 +56,42 @@ export class UploadQueue{
   }
   prepare(root,{camera,scene,signal,target}={}){
     return this._add({root,camera,scene,signal,target})
+  }
+  /**
+   * Decode HTMLImageElement source(s) off-thread via createImageBitmap, upload once with
+   * renderer.initTexture(), restore the original <img> reference(s) for WebGL context-restore,
+   * and close every bitmap. Returns true if the bitmap upload ran, false if skipped/fallback.
+   */
+  async uploadDecoded(texture,{signal}={}){
+    if(this.disposed||this.stage.disposed||this.stage.lost||!texture?.isTexture||typeof createImageBitmap!=='function')return false;
+    signal?.throwIfAborted();
+    if(texture.flipY&&!(await probeBitmapFlipY()))return false;
+    signal?.throwIfAborted();
+    const isArr=Array.isArray(texture.image);
+    const src=isArr?texture.image.slice():[texture.image];
+    if(!src.length||!src.every(im=>typeof HTMLImageElement!=='undefined'&&im instanceof HTMLImageElement&&im.naturalWidth>0))return false;
+    const renderer=this.stage.renderer;
+    const props=renderer.properties?.get?.(texture);
+    if(props&&props.__version===texture.version)return false;
+    let bmps;
+    try{
+      const opts={imageOrientation:texture.flipY?'flipY':'from-image',premultiplyAlpha:texture.premultiplyAlpha?'premultiply':'none',colorSpaceConversion:'none'};
+      bmps=await Promise.all(src.map(im=>createImageBitmap(im,opts)));
+    }catch{return false}
+    const swapped=isArr?!Array.isArray(texture.image)||texture.image.length!==src.length||texture.image.some((im,i)=>im!==src[i]):texture.image!==src[0];
+    if(this.disposed||this.stage.disposed||this.stage.lost||signal?.aborted||swapped||(props&&props.__version===texture.version)){
+      for(const b of bmps)b.close();
+      return false;
+    }
+    const prev=texture.image;
+    try{
+      texture.image=isArr?bmps:bmps[0];
+      renderer.initTexture(texture);
+      return true;
+    }finally{
+      texture.image=prev;
+      for(const b of bmps)b.close();
+    }
   }
   _add(job){
     return new Promise((resolve,reject)=>{

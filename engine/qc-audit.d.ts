@@ -79,6 +79,27 @@ export interface SceneQCOptions {
   colliders?: readonly ClothColliderSphere[] | null;
   requiredStates?: readonly string[] | null;
   capturedStates?: ReadonlyArray<string | CapturedStateInfo> | null;
+  lightFrames?: ReadonlyArray<LightOutlierFrame> | null;
+  lightOptions?: LightOutlierOptions;
+}
+
+export interface LightOutlierFrame {
+  name?: string;
+  mean?: number;
+  white?: number;
+  metrics?: {
+    frame: { mean: number; white: number };
+    subject?: { mean: number; white: number } | null;
+    roi?: { mean: number; white: number } | null;
+  };
+}
+
+export interface LightOutlierOptions {
+  maxWhite?: number;
+  lumaRatio?: number;
+  maxMean?: number;
+  minBaseline?: number;
+  useSubject?: boolean;
 }
 
 export interface SceneQCResult {
@@ -107,6 +128,8 @@ export function auditClothInterpenetration(
   options?: { tolerance?: number }
 ): QCIssue[];
 export function auditShaderHealth(renderer: WebGLRenderer): QCIssue[];
+export function auditShaderPatches(): QCIssue[];
+export function auditLightOutliers(frames: ReadonlyArray<LightOutlierFrame>, options?: LightOutlierOptions): QCIssue[];
 export function auditWorldLogic(scene: Object3D | null | undefined, state?: WorldLogicState): { issues: QCIssue[]; visionChecklist: string[] };
 export function auditCaptureManifest(
   requiredStates: readonly string[],

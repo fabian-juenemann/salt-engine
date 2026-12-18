@@ -178,42 +178,34 @@ function buildGeodesicSphere(detail) {
 }
 
 // Distributed magnetic prominence belts: [x, y, z, span, rise, angle, count, eruptFlag]
-// Balanced around the full 360° limb (especially X/Y meridian so front-on views show rich arches!).
+// Physically restrained active-region arcades (shown ONLY in H-alpha 656.3 nm & Coronagraph modes;
+// broadband visible True Color hides optically thin prominences because they are ~10^-3..10^-6 of photosphere).
 const BELTS_SOLAR = [
-  [ 0.94,  0.14,  0.22, 0.125, 0.165,  0.28, 22, 0],
-  [ 0.92, -0.22, -0.18, 0.105, 0.135, -0.64, 16, 0],
-  [-0.93,  0.24,  0.16, 0.118, 0.155,  0.52, 20, 0],
-  [-0.90, -0.32,  0.14, 0.095, 0.120, -0.42, 14, 0],
-  [ 0.52,  0.80, -0.14, 0.088, 0.115,  1.12, 12, 0],
-  [-0.58,  0.76,  0.12, 0.082, 0.108, -0.95, 11, 0],
-  [ 0.44, -0.85,  0.12, 0.092, 0.118,  0.78, 12, 0],
-  [-0.48, -0.82, -0.16, 0.078, 0.098, -1.08, 10, 0],
-  [ 0.28,  0.34,  0.88, 0.072, 0.078,  0.40,  9, 0],
-  [-0.36, -0.26,  0.86, 0.076, 0.082, -0.58,  9, 0],
-  [ 0.86,  0.46,  0.08, 0.092, 0.128,  0.94, 13, 0],
-  [-0.84, -0.06, -0.48, 0.086, 0.112, -0.24, 10, 0],
-  [ 0.78, -0.56,  0.18, 0.084, 0.108,  1.24, 11, 0],
-  [-0.76,  0.58, -0.20, 0.088, 0.118, -0.76, 11, 0]
+  [ 0.94,  0.18,  0.16, 0.115, 0.138,  0.28, 16, 0],
+  [ 0.92, -0.28, -0.14, 0.098, 0.112, -0.56, 13, 0],
+  [-0.93,  0.26,  0.14, 0.112, 0.132,  0.50, 15, 0],
+  [-0.90, -0.32,  0.12, 0.092, 0.102, -0.44, 12, 0],
+  [ 0.62,  0.74, -0.10, 0.088, 0.095,  0.88, 10, 0],
+  [-0.58, -0.76,  0.12, 0.086, 0.092, -0.82, 10, 0],
+  [ 0.42,  0.30,  0.85, 0.072, 0.068,  0.38,  9, 0]
 ];
 
+// Active flare-star H-alpha/coronagraph arcades (e.g. Proxima Centauri, UV Ceti, RS CVn):
+// localized to a few strong active regions (never 16 simultaneous arches wrapped 360 deg around the limb).
 const BELTS_ACTIVE = [
-  ...BELTS_SOLAR.map(([x, y, z, sp, r, a, c]) => [x, y, z, sp * 1.12, r * 1.24, a, min(22, c + 1), 0]),
-  // 1 dramatic primary asymmetric CME-ready arch (upper-right limb) + 1 modest companion loop (lower-left)
-  [ 0.90,  0.34,  0.18, 0.19, 0.28,  0.42, 22, 1],
-  [-0.92, -0.26,  0.16, 0.13, 0.19, -0.52, 14, 1]
+  [ 0.90,  0.30,  0.16, 0.185, 0.245,  0.42, 19, 1],
+  [-0.92, -0.24,  0.16, 0.145, 0.185, -0.52, 15, 1],
+  [ 0.88, -0.38, -0.16, 0.108, 0.125, -0.32, 11, 0],
+  [ 0.22,  0.46,  0.86, 0.155, 0.215,  0.48, 16, 1],
+  [-0.24, -0.36, -0.90, 0.125, 0.155, -0.44, 13, 0],
+  [ 0.28,  0.88, -0.12, 0.095, 0.108,  1.05, 10, 0]
 ];
 
+// Minimal placeholder for cool giants/supergiants (kept at 0 intensity in both True Color and H-alpha:
+// stars right of the Linsky-Haisch dividing line lack hot solar-like coronal magnetic prominence loops).
 const BELTS_GIANT = [
-  [ 0.94,  0.18,  0.16, 0.22, 0.28,  0.42, 16, 0],
-  [-0.92, -0.24,  0.20, 0.24, 0.32, -0.55, 16, 0],
-  [ 0.68,  0.68, -0.12, 0.20, 0.25,  0.92, 12, 0],
-  [-0.62,  0.72,  0.16, 0.21, 0.27, -0.84, 12, 0],
-  [ 0.72, -0.64,  0.14, 0.19, 0.24, -0.32, 12, 0],
-  [-0.78,  0.32, -0.44, 0.22, 0.26,  0.66, 11, 0],
-  [ 0.20,  0.94,  0.10, 0.18, 0.22,  1.25, 10, 0],
-  [-0.26, -0.92,  0.12, 0.19, 0.23, -1.18, 10, 0],
-  [ 0.88, -0.36, -0.22, 0.20, 0.26,  0.18, 12, 0],
-  [-0.86, -0.46, -0.14, 0.21, 0.28, -0.92, 12, 0]
+  [ 0.94,  0.18,  0.16, 0.08, 0.055,  0.42, 4, 0],
+  [-0.92, -0.24,  0.20, 0.08, 0.055, -0.55, 4, 0]
 ];
 
 /**
@@ -370,9 +362,9 @@ export function getSharedStarResources(lean = false) {
   const coronaSphere = new T.SphereGeometry(2.15, lean ? 44 : 72, lean ? 28 : 44)
     .deleteAttribute('uv')
     .deleteAttribute('normal');
-  const loopsSolar = buildFilamentGeometry(BELTS_SOLAR, 1750, 1.0, 1.0, 917, lean);
-  const loopsActive = buildFilamentGeometry(BELTS_ACTIVE, 1950, 1.15, 1.25, 1943, lean);
-  const loopsGiant = buildFilamentGeometry(BELTS_GIANT, 1250, 2.35, 1.85, 4211, lean);
+  const loopsSolar = buildFilamentGeometry(BELTS_SOLAR, 820, 1.38, 0.68, 917, lean);
+  const loopsActive = buildFilamentGeometry(BELTS_ACTIVE, 760, 1.48, 0.78, 1943, lean);
+  const loopsGiant = buildFilamentGeometry(BELTS_GIANT, 0, 1.0, 0.5, 4211, lean);
   const glintQuad = new T.PlaneGeometry(2, 2);
 
   res = {
@@ -452,7 +444,7 @@ export const STAR_ARCHETYPES = {
     diffraction: 0.13,
     outerGlow: 0.20,
     radiusMul: 1.22,
-    rotSpeed: 0.55,
+    rotSpeed: 0.13,
     intensity: 0.88
   },
   'blue-rapid': {
@@ -495,7 +487,7 @@ export const STAR_ARCHETYPES = {
     diffraction: 0.09,
     outerGlow: 0.16,
     radiusMul: 1.0,
-    rotSpeed: 0.85,
+    rotSpeed: 0.22,
     intensity: 0.88
   },
   'white-a': {
@@ -538,7 +530,7 @@ export const STAR_ARCHETYPES = {
     diffraction: 0.07,
     outerGlow: 0.14,
     radiusMul: 1.0,
-    rotSpeed: 0.45,
+    rotSpeed: 0.12,
     intensity: 0.84
   },
   'yellow-white-f': {
@@ -580,49 +572,49 @@ export const STAR_ARCHETYPES = {
     diffraction: 0.0,
     outerGlow: 0.12,
     radiusMul: 1.0,
-    rotSpeed: 0.24,
+    rotSpeed: 0.10,
     intensity: 0.88
   },
   'solar-g': {
     label: 'G-Type Solar Star',
-    cLow: [0.22, 0.022, 0.002],
-    cMid: [1.35, 0.29, 0.028],
-    cHigh: [3.05, 1.42, 0.20],
-    cPeak: [4.2, 3.7, 1.85],
-    cLimb: [0.42, 0.22, 0.10],
-    cRim: [1.18, 0.24, 0.028],
-    cPoleTint: [1.02, 1.02, 1.02],
-    cEqTint: [0.98, 0.97, 0.95],
-    cCoronaInner: [1.05, 0.26, 0.04],
-    cCoronaOuter: [0.42, 0.16, 0.045],
-    cLoopA: [0.96, 0.09, 0.008],
-    cLoopB: [2.65, 0.76, 0.075],
-    cLoopHot: [3.2, 2.8, 1.5],
-    cPlage: [2.2, 0.92, 0.14],
-    cFlare: [3.8, 3.5, 5.4],
-    granuleScale: 1.04,
+    cLow: [0.92, 0.70, 0.48],
+    cMid: [1.82, 1.66, 1.48],
+    cHigh: [2.92, 2.80, 2.66],
+    cPeak: [4.10, 4.00, 3.90],
+    cLimb: [0.84, 0.60, 0.38],
+    cRim: [1.34, 1.18, 0.98],
+    cPoleTint: [1.01, 1.01, 1.01],
+    cEqTint: [0.99, 0.98, 0.97],
+    cCoronaInner: [1.00, 0.97, 0.92],
+    cCoronaOuter: [0.64, 0.74, 0.90],
+    cLoopA: [0.95, 0.08, 0.14],
+    cLoopB: [2.25, 0.28, 0.42],
+    cLoopHot: [3.4, 1.35, 1.70],
+    cPlage: [2.8, 2.65, 2.45],
+    cFlare: [3.8, 4.0, 6.2],
+    granuleScale: 1.56,
     giantMix: 0.0,
-    contrast: 1.15,
-    flowSpeed: 0.80,
+    contrast: 0.86,
+    flowSpeed: 0.68,
     oblateXZ: 1.0,
     oblateY: 1.0,
     gravityDark: 0.0,
     bulgeAmp: 0.0,
     bulgeFreq: 1.2,
-    spotActivity: 0.92,
-    spotCount: 8,
-    spotSizeMul: 1.0,
+    spotActivity: 0.56,
+    spotCount: 6,
+    spotSizeMul: 0.78,
     spotPolar: false,
     loopSet: 'solar',
-    loopIntensity: 0.78,
-    loopHeight: 0.96,
-    spiculeIntensity: 1.05,
-    coronaIntensity: 0.90,
-    coronaScale: 1.02,
-    diffraction: 0.0,
-    outerGlow: 0.13,
+    loopIntensity: 0.0,
+    loopHeight: 0.92,
+    spiculeIntensity: 0.0,
+    coronaIntensity: 0.58,
+    coronaScale: 1.0,
+    diffraction: 0.08,
+    outerGlow: 0.12,
     radiusMul: 1.0,
-    rotSpeed: 0.16,
+    rotSpeed: 0.055,
     intensity: 0.92
   },
   'orange-k': {
@@ -664,7 +656,7 @@ export const STAR_ARCHETYPES = {
     diffraction: 0.0,
     outerGlow: 0.14,
     radiusMul: 0.98,
-    rotSpeed: 0.18,
+    rotSpeed: 0.085,
     intensity: 0.94
   },
   'spotted-active': {
@@ -698,58 +690,58 @@ export const STAR_ARCHETYPES = {
     spotSizeMul: 1.78,
     spotPolar: true,
     loopSet: 'active',
-    loopIntensity: 0.92,
-    loopHeight: 1.12,
-    spiculeIntensity: 1.22,
-    coronaIntensity: 0.98,
-    coronaScale: 1.08,
+    loopIntensity: 0.0,
+    loopHeight: 1.0,
+    spiculeIntensity: 0.0,
+    coronaIntensity: 0.42,
+    coronaScale: 1.0,
     diffraction: 0.0,
     outerGlow: 0.14,
     radiusMul: 1.0,
-    rotSpeed: 0.22,
+    rotSpeed: 0.095,
     intensity: 0.94
   },
   'red-dwarf-m': {
-    label: 'M-Type Red Dwarf (Flare Star)',
-    cLow: [0.065, 0.004, 0.002],
-    cMid: [0.92, 0.085, 0.012],
-    cHigh: [2.35, 0.44, 0.055],
-    cPeak: [3.8, 1.75, 0.55],
-    cLimb: [0.28, 0.07, 0.025],
-    cRim: [1.25, 0.12, 0.035],
+    label: 'M-Type Red Dwarf',
+    cLow: [0.34, 0.095, 0.018],
+    cMid: [1.34, 0.42, 0.078],
+    cHigh: [2.36, 1.12, 0.30],
+    cPeak: [3.20, 2.02, 0.96],
+    cLimb: [0.32, 0.085, 0.016],
+    cRim: [1.18, 0.36, 0.072],
     cPoleTint: [1.0, 1.0, 1.0],
     cEqTint: [1.0, 1.0, 1.0],
-    cCoronaInner: [1.12, 0.14, 0.042],
-    cCoronaOuter: [0.42, 0.07, 0.03],
-    cLoopA: [1.05, 0.055, 0.025],
-    cLoopB: [2.75, 0.36, 0.095],
-    cLoopHot: [3.8, 2.5, 2.2],
-    cPlage: [2.1, 0.42, 0.12],
-    cFlare: [2.4, 3.6, 7.6],
-    granuleScale: 0.78,
-    giantMix: 0.22,
-    contrast: 1.25,
-    flowSpeed: 0.68,
+    cCoronaInner: [0.92, 0.36, 0.095],
+    cCoronaOuter: [0.38, 0.14, 0.042],
+    cLoopA: [0.95, 0.08, 0.14],
+    cLoopB: [2.25, 0.28, 0.42],
+    cLoopHot: [3.4, 1.45, 1.85],
+    cPlage: [2.35, 0.92, 0.32],
+    cFlare: [2.6, 4.2, 8.8],
+    granuleScale: 1.18,
+    giantMix: 0.08,
+    contrast: 1.02,
+    flowSpeed: 0.62,
     oblateXZ: 1.0,
     oblateY: 1.0,
     gravityDark: 0.0,
-    bulgeAmp: 0.010,
+    bulgeAmp: 0.0,
     bulgeFreq: 1.0,
-    spotActivity: 1.25,
-    spotCount: 11,
-    spotSizeMul: 1.40,
+    spotActivity: 1.12,
+    spotCount: 10,
+    spotSizeMul: 1.48,
     spotPolar: true,
     loopSet: 'active',
-    loopIntensity: 1.28,
-    loopHeight: 1.22,
-    spiculeIntensity: 1.20,
-    coronaIntensity: 0.98,
-    coronaScale: 1.08,
+    loopIntensity: 0.0,
+    loopHeight: 1.05,
+    spiculeIntensity: 0.0,
+    coronaIntensity: 0.38,
+    coronaScale: 1.0,
     diffraction: 0.0,
-    outerGlow: 0.14,
+    outerGlow: 0.10,
     radiusMul: 0.80,
-    rotSpeed: 0.26,
-    intensity: 0.98
+    rotSpeed: 0.085,
+    intensity: 0.94
   },
   'red-giant': {
     label: 'Convective Red/Orange Giant',
@@ -782,11 +774,11 @@ export const STAR_ARCHETYPES = {
     spotSizeMul: 1.75,
     spotPolar: false,
     loopSet: 'giant',
-    loopIntensity: 0.28,
-    loopHeight: 0.96,
-    spiculeIntensity: 1.18,
-    coronaIntensity: 1.06,
-    coronaScale: 1.18,
+    loopIntensity: 0.0,
+    loopHeight: 0.0,
+    spiculeIntensity: 0.0,
+    coronaIntensity: 0.42,
+    coronaScale: 1.12,
     diffraction: 0.0,
     outerGlow: 0.18,
     radiusMul: 1.18,
@@ -824,11 +816,11 @@ export const STAR_ARCHETYPES = {
     spotSizeMul: 1.95,
     spotPolar: false,
     loopSet: 'giant',
-    loopIntensity: 0.34,
-    loopHeight: 1.06,
-    spiculeIntensity: 1.36,
-    coronaIntensity: 1.15,
-    coronaScale: 1.24,
+    loopIntensity: 0.0,
+    loopHeight: 0.0,
+    spiculeIntensity: 0.0,
+    coronaIntensity: 0.46,
+    coronaScale: 1.16,
     diffraction: 0.0,
     outerGlow: 0.20,
     radiusMul: 1.24,
@@ -875,7 +867,7 @@ export const STAR_ARCHETYPES = {
     diffraction: 0.28,
     outerGlow: 0.22,
     radiusMul: 0.72,
-    rotSpeed: 0.32,
+    rotSpeed: 0.12,
     intensity: 0.94
   },
   'carbon-star': {
@@ -1028,81 +1020,94 @@ const SPECTRAL_SUBTYPES = [
   [ 3.70, 'M6']
 ];
 
-// ACES-Filmic HDR-calibrated linear blackbody photosphere/corona ramp keyed to Gaia BP-RP.
-// Stop bp = 0.82 (G2V, 5,772 K) matches our SDO/HMI-calibrated Sun in scene-solar.js so
-// Sun-like stars look authentically like our Sun, with smooth transitions across O-B-A-F-G-K-M.
+// ACES-Filmic HDR-calibrated linear True-Color photosphere/corona ramp keyed to Gaia BP-RP.
+// Calibrated to Harre & Heller (2021, Astron. Nachr., "Digital color codes of stars", PHOENIX/TLUSTY
+// spectra convolved with CIE human colour-matching functions) & Neckel & Labs / Claret limb darkening:
+// - O5V (bp=-0.32, ~40,000 K): #5b7bff | B5V (bp=-0.14, ~15,700 K): #6988ff | A0V (bp=0.00): #cadcff
+// - G2V (bp=0.82, 5,772 K Sun): #ffede6 warm-white (matches applyCanonicalSun everywhere!)
+// - K5V (bp=1.52, 4,400 K):     #ffb177 warm peach-orange
+// - M2-M5.5V (bp=2.25-3.15):    #ffa153 / #ffa349 warm tangerine-orange (tuned for ACES: no lemon-butter blowout!)
+// Radiances stay strictly below ACES desaturation knee (~1.2-2.1 linear) so limb darkening & hues remain rich.
 const SPECTRAL_HDR_STOPS = [
   {
     bp: -0.32,
-    swatch: '#84b8ff',
-    cLow: [0.09, 0.22, 0.68], cMid: [0.34, 0.72, 1.82], cHigh: [1.05, 1.78, 3.25], cPeak: [3.2, 4.0, 5.8],
-    cLimb: [0.16, 0.36, 0.88], cRim: [0.32, 0.78, 2.25],
-    cCoronaInner: [0.26, 0.72, 1.98], cCoronaOuter: [0.10, 0.32, 1.05],
-    cLoopA: [0.18, 0.48, 1.50], cLoopB: [0.68, 1.35, 2.75], cLoopHot: [2.2, 2.8, 4.0], cPlage: [1.1, 1.85, 3.4]
+    swatch: '#5b7bff',
+    cLow: [0.18, 0.30, 0.80], cMid: [0.46, 0.68, 1.56], cHigh: [0.84, 1.12, 2.05], cPeak: [1.38, 1.62, 2.35],
+    cLimb: [0.32, 0.42, 0.64], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [0.42, 0.66, 1.48], cCoronaOuter: [0.18, 0.34, 0.92],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.1, 1.45, 2.2]
   },
   {
-    bp: -0.02,
-    swatch: '#a9d0ff',
-    cLow: [0.14, 0.28, 0.64], cMid: [0.48, 0.78, 1.58], cHigh: [1.28, 1.74, 2.75], cPeak: [3.0, 3.65, 5.0],
-    cLimb: [0.24, 0.42, 0.86], cRim: [0.50, 0.86, 1.98],
-    cCoronaInner: [0.42, 0.74, 1.66], cCoronaOuter: [0.16, 0.34, 0.88],
-    cLoopA: [0.30, 0.58, 1.42], cLoopB: [0.86, 1.38, 2.48], cLoopHot: [2.2, 2.65, 3.7], cPlage: [1.3, 1.85, 2.95]
+    bp: -0.14,
+    swatch: '#6988ff',
+    cLow: [0.24, 0.36, 0.78], cMid: [0.58, 0.78, 1.48], cHigh: [1.02, 1.24, 1.96], cPeak: [1.52, 1.72, 2.28],
+    cLimb: [0.34, 0.44, 0.62], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [0.54, 0.74, 1.44], cCoronaOuter: [0.24, 0.40, 0.88],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.25, 1.55, 2.15]
+  },
+  {
+    bp: 0.00,
+    swatch: '#cadcff',
+    cLow: [0.42, 0.50, 0.72], cMid: [0.92, 1.06, 1.42], cHigh: [1.40, 1.52, 1.86], cPeak: [1.85, 1.94, 2.18],
+    cLimb: [0.38, 0.44, 0.56], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [0.76, 0.86, 1.18], cCoronaOuter: [0.40, 0.52, 0.82],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.55, 1.68, 2.0]
   },
   {
     bp: 0.32,
-    swatch: '#e8f1ff',
-    cLow: [0.32, 0.36, 0.44], cMid: [1.08, 1.18, 1.34], cHigh: [2.15, 2.24, 2.42], cPeak: [3.4, 3.55, 3.85],
-    cLimb: [0.48, 0.50, 0.56], cRim: [1.05, 1.12, 1.36],
-    cCoronaInner: [0.82, 0.92, 1.18], cCoronaOuter: [0.34, 0.40, 0.58],
-    cLoopA: [0.68, 0.76, 0.98], cLoopB: [1.45, 1.58, 1.92], cLoopHot: [2.7, 2.85, 3.25], cPlage: [1.85, 2.0, 2.35]
+    swatch: '#e8f0ff',
+    cLow: [0.52, 0.56, 0.66], cMid: [1.14, 1.18, 1.28], cHigh: [1.58, 1.62, 1.72], cPeak: [1.98, 2.02, 2.12],
+    cLimb: [0.40, 0.40, 0.44], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [0.88, 0.92, 1.06], cCoronaOuter: [0.52, 0.60, 0.80],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.75, 1.80, 1.95]
   },
   {
     bp: 0.60,
-    swatch: '#fff3d6',
-    cLow: [0.48, 0.35, 0.18], cMid: [1.38, 1.18, 0.82], cHigh: [2.42, 2.22, 1.82], cPeak: [3.35, 3.15, 2.75],
-    cLimb: [0.58, 0.42, 0.22], cRim: [1.42, 1.06, 0.58],
-    cCoronaInner: [1.02, 0.82, 0.48], cCoronaOuter: [0.42, 0.34, 0.20],
-    cLoopA: [0.92, 0.58, 0.24], cLoopB: [2.05, 1.52, 0.82], cLoopHot: [3.0, 2.75, 2.15], cPlage: [2.15, 1.85, 1.25]
+    swatch: '#fff6ee',
+    cLow: [0.54, 0.44, 0.34], cMid: [1.20, 1.14, 1.06], cHigh: [1.64, 1.58, 1.52], cPeak: [2.04, 2.00, 1.94],
+    cLimb: [0.42, 0.32, 0.22], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [0.96, 0.94, 0.92], cCoronaOuter: [0.60, 0.70, 0.86],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.95, 1.88, 1.78]
   },
   {
     bp: 0.82,
-    swatch: '#ffe4a6',
-    cLow: [0.52, 0.26, 0.08], cMid: [1.48, 1.04, 0.52], cHigh: [2.48, 2.06, 1.40], cPeak: [3.25, 2.82, 2.12],
-    cLimb: [0.60, 0.30, 0.09], cRim: [1.52, 0.82, 0.28],
-    cCoronaInner: [1.08, 0.64, 0.24], cCoronaOuter: [0.44, 0.26, 0.10],
-    cLoopA: [0.98, 0.38, 0.09], cLoopB: [2.35, 1.24, 0.38], cLoopHot: [3.15, 2.65, 1.65], cPlage: [2.2, 1.48, 0.66]
+    swatch: '#ffede6',
+    cLow: [0.46, 0.30, 0.18], cMid: [1.18, 1.06, 0.94], cHigh: [1.62, 1.54, 1.44], cPeak: [2.02, 1.96, 1.88],
+    cLimb: [0.38, 0.24, 0.14], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [1.00, 0.97, 0.92], cCoronaOuter: [0.66, 0.76, 0.92],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.95, 1.82, 1.65]
   },
   {
     bp: 1.22,
-    swatch: '#ffb65c',
-    cLow: [0.30, 0.095, 0.016], cMid: [1.36, 0.56, 0.12], cHigh: [2.58, 1.48, 0.42], cPeak: [3.55, 2.65, 1.22],
-    cLimb: [0.44, 0.16, 0.036], cRim: [1.38, 0.44, 0.08],
-    cCoronaInner: [1.06, 0.36, 0.075], cCoronaOuter: [0.42, 0.16, 0.04],
-    cLoopA: [0.98, 0.18, 0.025], cLoopB: [2.45, 0.78, 0.12], cLoopHot: [3.15, 2.25, 0.98], cPlage: [2.15, 0.96, 0.22]
+    swatch: '#ffd2a6',
+    cLow: [0.38, 0.19, 0.075], cMid: [1.16, 0.76, 0.38], cHigh: [1.66, 1.22, 0.72], cPeak: [2.08, 1.68, 1.18],
+    cLimb: [0.36, 0.18, 0.068], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [1.00, 0.80, 0.54], cCoronaOuter: [0.56, 0.44, 0.32],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.85, 1.38, 0.86]
   },
   {
     bp: 1.72,
-    swatch: '#ff6f2e',
-    cLow: [0.11, 0.015, 0.003], cMid: [1.06, 0.19, 0.020], cHigh: [2.24, 0.68, 0.085], cPeak: [3.05, 1.62, 0.42],
-    cLimb: [0.26, 0.062, 0.014], cRim: [1.18, 0.17, 0.022],
-    cCoronaInner: [0.98, 0.17, 0.028], cCoronaOuter: [0.36, 0.085, 0.020],
-    cLoopA: [0.92, 0.068, 0.010], cLoopB: [2.22, 0.38, 0.042], cLoopHot: [2.85, 1.55, 0.52], cPlage: [1.85, 0.48, 0.065]
+    swatch: '#ffb177',
+    cLow: [0.30, 0.11, 0.026], cMid: [1.14, 0.50, 0.135], cHigh: [1.68, 0.86, 0.28], cPeak: [2.10, 1.28, 0.56],
+    cLimb: [0.34, 0.12, 0.028], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [1.00, 0.68, 0.38], cCoronaOuter: [0.56, 0.32, 0.18],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.80, 0.96, 0.36]
   },
   {
     bp: 2.25,
-    swatch: '#e84122',
-    cLow: [0.042, 0.004, 0.002], cMid: [0.78, 0.082, 0.009], cHigh: [1.82, 0.34, 0.036], cPeak: [2.42, 0.92, 0.19],
-    cLimb: [0.17, 0.036, 0.010], cRim: [0.96, 0.095, 0.016],
-    cCoronaInner: [0.88, 0.105, 0.020], cCoronaOuter: [0.32, 0.052, 0.016],
-    cLoopA: [0.78, 0.038, 0.010], cLoopB: [1.82, 0.24, 0.034], cLoopHot: [2.32, 1.08, 0.32], cPlage: [1.48, 0.28, 0.042]
+    swatch: '#ffa153',
+    cLow: [0.22, 0.062, 0.011], cMid: [1.08, 0.34, 0.058], cHigh: [1.64, 0.62, 0.125], cPeak: [2.04, 0.96, 0.26],
+    cLimb: [0.32, 0.082, 0.015], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [1.00, 0.62, 0.32], cCoronaOuter: [0.58, 0.26, 0.12],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.75, 0.72, 0.20]
   },
   {
     bp: 3.15,
-    swatch: '#d62e22',
-    cLow: [0.022, 0.002, 0.003], cMid: [0.58, 0.032, 0.010], cHigh: [1.46, 0.15, 0.022], cPeak: [1.98, 0.48, 0.095],
-    cLimb: [0.14, 0.022, 0.010], cRim: [0.86, 0.058, 0.018],
-    cCoronaInner: [0.78, 0.065, 0.022], cCoronaOuter: [0.26, 0.030, 0.016],
-    cLoopA: [0.62, 0.026, 0.010], cLoopB: [1.45, 0.16, 0.026], cLoopHot: [1.95, 0.72, 0.20], cPlage: [1.22, 0.18, 0.035]
+    swatch: '#ffa349',
+    cLow: [0.20, 0.052, 0.009], cMid: [1.08, 0.32, 0.050], cHigh: [1.66, 0.60, 0.115], cPeak: [2.06, 0.94, 0.24],
+    cLimb: [0.30, 0.072, 0.012], cRim: [0.0, 0.0, 0.0],
+    cCoronaInner: [1.00, 0.74, 0.52], cCoronaOuter: [0.72, 0.38, 0.22],
+    cLoopA: [1.25, 0.10, 0.20], cLoopB: [2.8, 0.34, 0.56], cLoopHot: [3.8, 1.55, 1.95], cPlage: [1.75, 0.68, 0.18]
   }
 ];
 
@@ -1163,6 +1168,11 @@ export function sampleSpectralRamp(bpRp) {
     out[k] = lerpRgb3(s0[k], s1[k], f);
   }
   return out;
+}
+
+/** Convert Gaia BP-RP colour index to a single Harre & Heller calibrated sRGB hex swatch. */
+export function bpRpToHex(bpRp) {
+  return sampleSpectralRamp(bpRp).swatch;
 }
 
 /**
@@ -1249,7 +1259,7 @@ export function estimateStarPhysics(rc, { bpRpOverride = null, absGOverride = un
       lumClass = 'V';
       category = 'Red Dwarf';
       archKey = 'red-dwarf-m';
-    } else if (rSun >= 20 || (absG < -1.8 && rSun >= 12)) {
+    } else if ((rSun >= 20 && absG < -1.0) || (absG < -1.8 && rSun >= 12)) {
       lumClass = 'Ib';
       if (bp < 0.0) { category = 'Blue Supergiant'; archKey = 'blue-supergiant'; }
       else if (bp < 0.45) { category = 'Blue-White Supergiant'; archKey = 'blue-supergiant'; }
@@ -1356,6 +1366,10 @@ export function classifyStarProfile(rc, {
   const bp = phys.bpRp;
   const mg = phys.absG;
 
+  if (explicit && !STAR_ARCHETYPES[explicit] && !warnedArchetypes.has(explicit)) {
+    warnedArchetypes.add(explicit);
+    console.warn(`[saltkit/stellar] Unknown star archetype "${explicit}". Valid keys: ${ARCHETYPE_NAMES.join(', ')}`);
+  }
   let archKey = explicit && STAR_ARCHETYPES[explicit] ? explicit : phys.archKey;
   if (!explicit && !isCompanion) {
     if (st === 'white-dwarf-debris') archKey = 'white-dwarf';
@@ -1365,7 +1379,15 @@ export function classifyStarProfile(rc, {
   }
 
   const base = STAR_ARCHETYPES[archKey];
-  const ramp = sampleSpectralRamp(bp);
+  const isCarbon = archKey === 'carbon-star';
+  const ramp = isCarbon
+    ? {
+        ...sampleSpectralRamp(3.15),
+        cLow: [0.09, 0.008, 0.004], cMid: [0.84, 0.068, 0.014], cHigh: [1.38, 0.20, 0.038], cPeak: [1.82, 0.44, 0.10],
+        cLimb: [0.22, 0.022, 0.008], cRim: [0.0, 0.0, 0.0],
+        cCoronaInner: [0.92, 0.24, 0.08], cCoronaOuter: [0.46, 0.08, 0.03]
+      }
+    : sampleSpectralRamp(bp);
   // Subtle +/-3% temperature nuance so neighbours feel organic without contradicting measured BP-RP.
   const jitter = (rand() - 0.5) * 0.06;
   const shiftCol = (rgb) => {
@@ -1375,16 +1397,17 @@ export function classifyStarProfile(rc, {
     return new T.Color(r, g, b);
   };
 
-  // Smooth, physically consistent morphology from (Teff, R/R_sun, luminosity class) — zero random
+  // Smooth, physically consistent morphology from (Teff, R/R_sun, luminosity class) - zero random
   // giant/dwarf flips and zero giant bloating when parallax/radius is uncertain!
   const isWD = archKey === 'white-dwarf' || phys.lumClass === 'WD';
   const radiative = isWD ? 0.92 : smoothstep(5900, 8600, phys.teff) * 0.88;
   const coolFactor = 1.0 - radiative * 0.86;
   const giantMix = (!phys.sizeKnown || isWD)
     ? 0.0
-    : clamp(smoothstep(2.0, 22.0, phys.rSun) * 0.96 * coolFactor + (phys.lumClass === 'V' && bp >= 1.8 ? 0.14 : 0.0), 0, 1.0);
-  const granuleScale = isWD ? 1.95
-    : lerp(lerp(0.84, 1.62, radiative), 0.24, giantMix) * (0.94 + rand() * 0.12);
+    : clamp(smoothstep(2.0, 22.0, phys.rSun) * 0.96 * coolFactor + (phys.lumClass === 'V' && bp >= 1.8 ? 0.06 : 0.0), 0, 1.0);
+  // Real granules scale as T/g: tiny on main-sequence dwarfs (~1,000 km on the Sun), huge on red supergiants.
+  const granuleScale = isWD ? 2.15
+    : lerp(lerp(1.48, 1.88, radiative), 0.24, giantMix) * (0.94 + rand() * 0.12);
   const bulgeAmp = (!phys.sizeKnown || isWD)
     ? 0.0
     : clamp(smoothstep(3.2, 32.0, phys.rSun) * 0.044 * coolFactor + (bp < 0.25 && phys.rSun >= 12 ? 0.004 : 0.0), 0, 0.048);
@@ -1408,17 +1431,30 @@ export function classifyStarProfile(rc, {
   const oblateXZ = forceRapidOblate ? max(1.13 + rand() * 0.03, base.oblateXZ) : lerp(1.0, 1.045, hotSpin);
   const oblateY = forceRapidOblate ? min(0.88 - rand() * 0.02, base.oblateY) : lerp(1.0, 0.96, hotSpin);
   const gravityDark = forceRapidOblate ? 0.72 : lerp(0.0, 0.44, hotSpin);
-  const loopSet = giantMix > 0.48 ? 'giant' : (isSpotted || bp >= 1.35 && phys.lumClass === 'V') ? 'active' : 'solar';
-  const loopIntensity = (isWD ? 0.18 : radiative > 0.6 ? 0.22 : isRedDwarf ? 1.15 : lerp(0.58, 0.30, giantMix)) * (0.88 + rand() * 0.24);
-  const loopHeight = lerp(0.88, 1.04, giantMix) * (isRedDwarf ? 1.15 : 1.0);
-  const spiculeIntensity = isWD ? 0.35 : radiative > 0.6 ? 0.50 : lerp(0.92, 1.24, giantMix);
-  const coronaIntensity = isWD ? 0.92 : lerp(0.86, 1.08, phys.giantness);
-  const coronaScale = isWD ? 0.92 : lerp(1.02, 1.20, phys.giantness);
-  const diffraction = isWD ? 0.34 : (radiative * 0.09 + (phys.sizeKnown && phys.rSun >= 12 && radiative > 0.5 ? 0.07 : 0.0));
-  const outerGlow = isWD ? 0.24 : lerp(0.13, 0.20, max(radiative * 0.8, phys.giantness * 0.7));
-  const flowSpeed = isWD ? 1.35 : lerp(lerp(0.76, 1.08, radiative), 0.24, giantMix);
-  const rotSpeed = (isWD ? 0.30 : lerp(lerp(0.16, 0.55, radiative), 0.045, giantMix)) * (0.85 + rand() * 0.30);
-  const contrast = isWD ? 0.65 : lerp(lerp(1.16, 0.78, radiative), 1.28, giantMix);
+  // Linsky-Haisch dividing line (~K1-K2 III, Teff < 4,800 K, BP-RP >= 1.25): cool giants/supergiants
+  // lack hot solar-like coronal magnetic loops (even when rSun is 4.5-11 R_sun and giantMix < 0.45!).
+  const isEvolvedGiant = phys.lumClass === 'III' || phys.lumClass === 'II' || phys.lumClass === 'Ib' || phys.lumClass === 'Ia';
+  const isCoolGiant = giantMix > 0.45 || isCarbon || (isEvolvedGiant && phys.teff < 4800 && bp >= 1.25);
+  const isNoCorona = isWD || radiative > 0.55 || isCoolGiant;
+  const isActiveFlare = !isCoolGiant && (archKey === 'red-dwarf-m' || archKey === 'spotted-active' || isRedDwarf);
+  const loopSet = isCoolGiant ? 'giant' : isActiveFlare ? 'active' : 'solar';
+  // True Color (broadband visible): optically thin prominences & spicules are drowned out (~10^-3..10^-6 of photosphere).
+  const loopIntensity = 0.0;
+  const loopHeight = isActiveFlare ? 1.12 : 0.98;
+  const spiculeIntensity = 0.0;
+  // Narrowband H-alpha (656.3 nm) chromosphere filter intensities (toggled explicitly by the user).
+  const halphaLoopIntensity = isNoCorona ? 0.0 : isActiveFlare ? 2.05 : lerp(1.18, 1.45, clamp((bp - 0.55) / 0.85, 0, 1));
+  const halphaSpiculeIntensity = isNoCorona ? 0.0 : isActiveFlare ? 0.78 : 0.68;
+  // Coronagraph regime: 2=Sun/FGK helmet streamers, 3=Active M dwarf + CME, 4=Cool giant dust, 5=O/B/A wind, 6=WD
+  const coronaRegime = isWD ? 6 : isCoolGiant ? 4 : radiative > 0.55 ? 5 : isActiveFlare ? 3 : 2;
+  // In True Color, corona is strictly a subtle silky optical glare (NO spiky eclipse streamers!).
+  const coronaIntensity = isWD ? 0.24 : isCoolGiant ? 0.30 : radiative > 0.55 ? 0.34 : lerp(0.30, 0.38, clamp((1.2 - bp) / 1.0, 0, 1));
+  const coronaScale = isWD ? 0.92 : lerp(1.0, 1.14, phys.giantness);
+  const diffraction = isWD ? 0.22 : (radiative * 0.07 + (phys.sizeKnown && phys.rSun >= 12 && radiative > 0.5 ? 0.05 : 0.0));
+  const outerGlow = isWD ? 0.14 : lerp(0.06, 0.11, max(radiative * 0.7, phys.giantness * 0.5));
+  const flowSpeed = isWD ? 1.35 : lerp(lerp(0.68, 0.96, radiative), 0.22, giantMix);
+  const rotSpeed = (isWD ? 0.10 : lerp(lerp(0.055, 0.10, radiative), 0.028, giantMix)) * (0.85 + rand() * 0.28);
+  const contrast = isWD ? 0.52 : lerp(lerp(0.86, 0.48, radiative), 1.18, giantMix);
   const intensity = isWD ? 0.94 : lerp(0.90, 0.88, giantMix);
   const radiusMul = isCompanion ? base.radiusMul : phys.radiusMul;
 
@@ -1462,6 +1498,11 @@ export function classifyStarProfile(rc, {
     loopIntensity,
     loopHeight,
     spiculeIntensity,
+    halphaLoopIntensity,
+    halphaSpiculeIntensity,
+    coronaRegime,
+    isCoolGiant,
+    isActiveFlare,
     coronaIntensity,
     coronaScale,
     diffraction,
@@ -1614,6 +1655,7 @@ uniform vec3 uColorLimb;
 uniform vec3 uColorRim;
 uniform vec3 uColorPlage;
 uniform vec3 uColorFlare;
+uniform float uFilterMode;
 uniform bool uLean;
 
 varying vec3 vUnitDir;
@@ -1623,6 +1665,13 @@ varying vec3 vWorldNormal;
 varying float vCellLift;
 
 void main() {
+  // Coronagraph mode: keep body opaque matte near-black for zero HDR bloom bleed across the occulter rim
+  // (while keeping child corona & loops visible and rotated with body).
+  if (uFilterMode > 1.5) {
+    gl_FragColor = vec4(0.0005, 0.0007, 0.0014, 1.0);
+    return;
+  }
+  bool isHa = uFilterMode > 0.5;
   vec3 n = normalize(vUnitDir);
   vec3 ln = normalize(vLocalNormal);
   vec3 vd = normalize(uEye - vLocalPos);
@@ -1661,14 +1710,20 @@ void main() {
   float lanes = 1.0 - smoothstep(0.05, 0.25, cells.a);
   heatSolar += 0.36 * knots - 0.12 * lanes;
 
-  // Giant boiling super-cell regime (CO5BOLD / ESO VLTI R Doradus & Antares):
-  // hazy, glowing super-cells melting smoothly into dark amber-crimson troughs (not crisp cracked rock!).
+  // Giant boiling super-cell regime (CO5BOLD RSG models, Chiavassa et al.; VLTI/SPHERE images of Betelgeuse,
+  // Antares, R Doradus): only a handful of very large convective cells across the disc, with smaller
+  // sub-structure, all seen through an extended, partly opaque molecular atmosphere. So the giant regime is
+  // built from smooth FBM channels; Voronoi (.a) only weakly shapes the big-cell borders, and the fine
+  // 21.5x/66x granulation layers are faded out as uGiantMix -> 1 (they read as cracked crust otherwise).
   float heat = heatSolar;
   if (uGiantMix > 0.01) {
-    float gCanyon = smoothstep(0.02, 0.86, a.a * 0.42 + b.a * 0.24 + a.r * 0.34);
-    float subCell = (c0.a - 0.44) * 0.20 + (cells.a - 0.44) * 0.12 + (b.g - 0.5) * 0.36;
-    float heatGiant = mix(0.10, 0.72, gCanyon) + subCell + (vCellLift - 0.5) * 0.22 + grit * 0.38;
-    heatGiant += 0.18 * smoothstep(0.66, 0.92, c0.r) * gCanyon;
+    float gSoft = smoothstep(0.55, 1.0, uGiantMix);
+    float bigCell = mix(a.a * 0.42 + b.a * 0.24 + a.r * 0.34, a.r * 0.46 + b.g * 0.26 + a.a * 0.14 + b.a * 0.06, gSoft);
+    float gCanyon = smoothstep(mix(0.02, 0.16, gSoft), mix(0.86, 0.92, gSoft), bigCell);
+    float subCell = (c0.a - 0.44) * mix(0.20, 0.05, gSoft) + (cells.a - 0.44) * mix(0.12, 0.0, gSoft)
+                  + (c0.r - 0.5) * 0.14 * gSoft + (b.g - 0.5) * mix(0.36, 0.22, gSoft);
+    float heatGiant = mix(mix(0.10, 0.24, gSoft), 0.72, gCanyon) + subCell + (vCellLift - 0.5) * 0.22 + grit * mix(0.38, 0.08, gSoft);
+    heatGiant += 0.18 * smoothstep(0.66, 0.92, c0.r) * gCanyon * (1.0 - 0.5 * gSoft);
     heat = mix(heatSolar, heatGiant, uGiantMix);
   }
   // Radiative hot-star envelope (O/B/A/WD): silky, fine subsurface-iron-convection shimmer (no heavy marbled blotches).
@@ -1687,18 +1742,21 @@ void main() {
   float penMask = 0.0;
   float plage = 0.0;
   float bridge = 0.0;
-  if (uSpotActivity > 0.005) {
+  float act = clamp(uSpotActivity, 0.0, 1.65);
+  if (act > 0.005) {
     vec3 qn = normalize(n + (b.rgb - 0.5) * 0.028 + (c0.bgr - 0.5) * 0.016 + (cells.rgb - 0.5) * 0.008);
     for (int i = 0; i < 12; i++) {
       float sr = uSpots[i].w;
       if (sr <= 0.001) continue;
+      float slotVis = smoothstep(float(i) * 0.10 - 0.08, float(i) * 0.10 + 0.10, act);
+      if (slotVis <= 0.002) continue;
       vec3 sc = uSpots[i].xyz;
       float cd = dot(qn, sc);
       if (cd < cos(sr * 2.6)) continue;
       float ang = acos(clamp(cd, -1.0, 1.0));
       float q = ang / sr;
 
-      // Local radial Evershed fibril angle for razor-crisp filamentary penumbrae.
+      // Local radial Evershed fibril angle for crisp filamentary penumbrae.
       vec3 dvec = qn - sc * cd;
       vec3 refU = abs(sc.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0);
       vec3 tu = normalize(cross(refU, sc));
@@ -1708,28 +1766,33 @@ void main() {
       float fibrils2 = sin(phi * 52.0 - (cells.g - 0.5) * 9.0) * 0.5 + 0.5;
       float penStreak = 0.45 + 0.35 * fibrils + 0.20 * fibrils2;
 
-      float umbra = 1.0 - smoothstep(0.18, 0.48, q + (cells.a - 0.44) * 0.14);
-      float pen = (1.0 - smoothstep(0.42, 1.18, q + (cells.a - 0.44) * 0.28 + (fibrils - 0.5) * 0.14)) * (1.0 - umbra * 0.85);
+      // Realistic white-light contrast: dark umbra (~10-18% photosphere), softer Evershed penumbra (~65-76%).
+      float umbra = 1.0 - smoothstep(0.18, 0.46, q + (cells.a - 0.44) * 0.14);
+      float pen = (1.0 - smoothstep(0.42, 1.12, q + (cells.a - 0.44) * 0.26 + (fibrils - 0.5) * 0.14)) * (1.0 - umbra * 0.88);
 
-      // Subtle glowing plasma light bridge across mega-spots.
+      // Rare, subtle granular light bridge (~20% of mega-spots only, never bright cat-eye/coffee-bean slashes!).
       float lb = 0.0;
-      if (sr > 0.145) {
-        float slash = abs(dot(dvec, tu * cos(float(i)) + tv * sin(float(i))) + (c0.g - 0.5) * sr * 0.26);
-        lb = (1.0 - smoothstep(0.0, sr * 0.075, slash)) * umbra * (0.45 + 0.55 * fine.r);
+      if (sr > 0.185 && mod(float(i) * 3.17, 5.0) < 1.0) {
+        float slash = abs(dot(dvec, tu * cos(float(i) * 1.3) + tv * sin(float(i) * 1.3)) + (c0.g - 0.5) * sr * 0.38);
+        lb = (1.0 - smoothstep(0.0, sr * 0.065, slash)) * umbra * (0.28 + 0.72 * cells.a * fine.r) * 0.55;
       }
 
-      float localDark = clamp(umbra * 0.94 + pen * (0.68 - 0.32 * penStreak) - lb * 0.72, 0.0, 0.96);
+      float localDark = clamp(umbra * 0.90 + pen * (0.44 - 0.18 * penStreak) - lb * 0.32, 0.0, 0.92) * slotVis;
+      // Supergiants have no sunspot umbra/penumbra; their dark patches are broad cool downflow / dust-veiled regions.
+      if (uGiantMix > 0.55) {
+        float softDark = exp(-q * q * 0.9) * 0.46 * slotVis;
+        localDark = mix(localDark, softDark, smoothstep(0.55, 0.95, uGiantMix));
+      }
       spotDark = max(spotDark, localDark);
-      penMask = max(penMask, pen);
-      bridge = max(bridge, lb);
+      penMask = max(penMask, pen * slotVis);
+      bridge = max(bridge, lb * slotVis);
 
-      float halo = exp(-pow((q - 1.32) / 0.56, 2.0));
+      float halo = exp(-pow((q - 1.32) / 0.56, 2.0)) * slotVis;
       plage += halo * (0.42 + 0.78 * c0.g) * (0.55 + 0.45 * cells.b);
     }
-    float act = clamp(uSpotActivity, 0.0, 1.65);
-    spotDark = clamp(spotDark * clamp(act, 0.0, 1.05), 0.0, 0.955);
-    plage *= act * (0.42 + 0.95 * (1.0 - mu));
-    heat += plage * 0.16;
+    spotDark = clamp(spotDark, 0.0, 0.93);
+    plage *= clamp(act, 0.0, 1.25) * (0.36 + 0.88 * (1.0 - mu));
+    heat += plage * 0.14;
   }
 
   heat = clamp(heat, 0.0, 1.28);
@@ -1739,17 +1802,30 @@ void main() {
   c = mix(c, uColorHigh, smoothstep(0.46, 0.88, heat));
   c += uColorPeak * smoothstep(0.79, 1.18, heat);
 
-  // Pulsation cool/hot spectral shift (hotter bluer-white near peak, richer crimson-amber near trough).
+  // Pulsation cool/hot spectral shift (scalar intensity only in monochrome H-alpha narrowband).
   if (abs(uTempShift) > 0.005) {
-    vec3 warmBias = vec3(1.18, 0.72, 0.42);
-    vec3 hotBias = vec3(0.92, 1.08, 1.32);
-    c *= mix(vec3(1.0), uTempShift > 0.0 ? hotBias : warmBias, clamp(abs(uTempShift) * 0.75, 0.0, 0.75));
+    if (isHa) {
+      c *= clamp(1.0 + uTempShift * 0.24, 0.72, 1.32);
+    } else {
+      vec3 warmBias = vec3(1.14, 0.78, 0.48);
+      vec3 hotBias = vec3(0.92, 1.06, 1.28);
+      c *= mix(vec3(1.0), uTempShift > 0.0 ? hotBias : warmBias, clamp(abs(uTempShift) * 0.65, 0.0, 0.65));
+    }
   }
 
-  // Apply dark fractal starspots (residual deep ember glow in umbra) + light bridges + bright plage.
+  // Apply dark fractal starspots (residual dim ember glow in umbra) + subtle rare light bridges + plage.
   c *= (1.0 - spotDark);
-  c += uColorMid * bridge * 1.45;
-  c += uColorPlage * plage * (1.0 - spotDark) * (0.28 + 0.75 * knots);
+  c += uColorMid * bridge * 0.34;
+  c += uColorPlage * plage * (1.0 - spotDark) * (0.24 + 0.68 * knots);
+
+  // Soft dark velvety H-alpha (656.3 nm) absorption filaments across convective chromospheres (GONG/Lunt style).
+  // Built from low-frequency warped zero-crossings so they read as broad organic ribbons, not thin ink scribbles.
+  if (isHa && uRadiative < 0.55) {
+    float filRidge = abs((a.g - 0.5) + (b.r - 0.5) * 0.28 + (c0.b - 0.5) * 0.06);
+    float filPatch = smoothstep(0.55, 0.80, a.r + (b.b - 0.5) * 0.18) * smoothstep(0.84, 0.34, abs(n.y));
+    float filMask = (1.0 - smoothstep(0.012, 0.068, filRidge)) * filPatch * (1.0 - spotDark) * (1.0 - smoothstep(0.28, 0.68, plage));
+    c *= mix(vec3(1.0), vec3(0.32, 0.14, 0.16), filMask * 0.86);
+  }
 
   // Localized jagged serpentine two-ribbon magnetic flare & subtle Moreton chromospheric ripple!
   if (uFlareStrength > 0.005) {
@@ -1774,30 +1850,37 @@ void main() {
     c += uColorFlare * (ribbon * 2.4 + glowHalo + wave * 0.35) * uFlareStrength;
   }
 
-  // von Zeipel gravity darkening (bright incandescent poles, rich cooler saturated equator).
+  // von Zeipel gravity darkening (bright incandescent poles, cooler equator; scalar only in H-alpha).
   if (uGravityDark > 0.005) {
     float pole = abs(n.y);
-    float gFac = mix(1.0 - 0.44 * uGravityDark, 1.0 + 0.36 * uGravityDark, pow(pole, 1.15));
-    vec3 gTint = mix(uEqTint, uPoleTint, smoothstep(0.08, 0.86, pole));
-    c *= gFac * mix(vec3(1.0), gTint, uGravityDark * 0.90);
+    float gFac = mix(1.0 - 0.42 * uGravityDark, 1.0 + 0.34 * uGravityDark, pow(pole, 1.15));
+    vec3 gTint = isHa ? vec3(1.0) : mix(uEqTint, uPoleTint, smoothstep(0.08, 0.86, pole));
+    c *= gFac * mix(vec3(1.0), gTint, uGravityDark * 0.85);
   }
 
-  // Wavelength-dependent limb darkening (deep rich colour right into the limb, NO chalky cutoff).
-  float limbCurve = mu * (1.32 - 0.32 * mu);
-  c *= mix(uColorLimb, vec3(1.0), clamp(limbCurve, 0.0, 1.0));
+  // Wavelength-dependent quadratic Claret-style limb darkening (blue drops faster than red; never brightens rim).
+  float om = 1.0 - mu;
+  vec3 ldFloor = clamp(uColorLimb, vec3(0.04), vec3(1.0));
+  vec3 u1 = (vec3(1.0) - ldFloor) * 0.68;
+  vec3 u2 = (vec3(1.0) - ldFloor) * 0.32;
+  c *= clamp(vec3(1.0) - u1 * om - u2 * om * om, ldFloor, vec3(1.0));
 
   // Mutual illumination from a close binary companion + optional ballistic stream accretion hotspot.
   float secDiff = max(dot(normalize(vWorldNormal), normalize(uSecondaryDir)), 0.0);
-  c += uSecondaryTint * pow(secDiff, 1.9) * 0.38;
+  vec3 secCol = isHa ? vec3(1.0, 0.22, 0.28) * dot(uSecondaryTint, vec3(0.3, 0.6, 0.1)) : uSecondaryTint;
+  c += secCol * pow(secDiff, 1.9) * 0.36;
   if (uHotspotStrength > 0.005) {
     float hs = pow(max(dot(n, normalize(uHotspotDir)), 0.0), 34.0);
-    c += vec3(1.6, 2.5, 4.8) * hs * uHotspotStrength * (0.75 + 0.45 * cells.r);
+    vec3 hsCol = isHa ? vec3(2.8, 0.65, 0.82) : vec3(1.6, 2.5, 4.8);
+    c += hsCol * hs * uHotspotStrength * (0.75 + 0.45 * cells.r);
   }
 
-  // Soft turbulent chromospheric rim + tenuous extended hazy limb veil for boiling giants.
-  float rim = exp2(-mu * mu * 56.0) * (0.28 + 1.05 * b.r + 0.45 * c0.a);
-  float giantVeil = exp2(-mu * mu * 15.0) * (0.22 + 0.18 * a.g) * uGiantMix;
-  c += uColorRim * (rim * (0.44 + 0.24 * uGiantMix) + giantVeil);
+  // Crisp glowing chromospheric rim ONLY when uColorRim > 0 (H-alpha narrowband; zero in True Color!).
+  if (max(uColorRim.r, max(uColorRim.g, uColorRim.b)) > 0.005) {
+    float rim = exp2(-mu * mu * 78.0) * (0.45 + 0.85 * b.r + 0.35 * c0.a);
+    float giantVeil = exp2(-mu * mu * 18.0) * (0.18 + 0.14 * a.g) * uGiantMix;
+    c += uColorRim * (rim * (0.58 + 0.18 * uGiantMix) + giantVeil);
+  }
 
   c = max(c * uBaseIntensity * uIntensity * uTransmitTint, vec3(0.0));
   gl_FragColor = vec4(min(c, vec3(18.0)), 1.0);
@@ -1808,9 +1891,11 @@ void main() {
 
 // Volumetric BackSide tangent-column 3D coronal streamers (oblate-aware, zero muddy flat billboard!).
 const CORONA_VS = /* glsl */ `
+uniform float uMeshScale;
 varying vec3 vLocalPoint;
 void main() {
-  vLocalPoint = position;
+  // Transform coronaSphere vertices into parent body's local unit-sphere space so ray height matches uEye!
+  vLocalPoint = position * uMeshScale;
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }
 `;
@@ -1827,11 +1912,16 @@ uniform float uOblateY;
 uniform float uPulseAmp;
 uniform float uPulsePhase;
 uniform float uCoronaScale;
+uniform float uMeshScale;
 uniform float uIntensity;
 uniform float uBaseIntensity;
 uniform vec3 uColorInner;
 uniform vec3 uColorOuter;
 uniform vec3 uTransmitTint;
+uniform float uCoronaMode;
+uniform float uFadeOut;
+uniform float uCmePhase;
+uniform vec3 uCmeDir;
 uniform bool uLean;
 
 varying vec3 vLocalPoint;
@@ -1841,38 +1931,119 @@ void main() {
   float offset = -dot(uEye, ray);
   vec3 closest = uEye + ray * max(offset, 0.0);
 
-  // Account for oblateness & radial pulsation so the corona hugs every flattened/breathing star seamlessly.
   float pScale = 1.0 + uPulseAmp * sin(uPulsePhase);
   vec3 invEll = 1.0 / (vec3(uOblateXZ, uOblateY, uOblateXZ) * pScale);
   float h = max(0.0, length(closest * invEll) - 1.0) / max(0.45, uCoronaScale);
+  // Always fade smoothly to zero well inside the coronaSphere geometry (radius 2.15 * uMeshScale)
+  // regardless of oblateness, pulsation, or coronaScale (zero hard circular boundary!).
+  float maxAxis = max(uOblateXZ, uOblateY) * pScale;
+  float hCap = max(0.28, (2.15 * uMeshScale / maxAxis - 1.0) / max(0.45, uCoronaScale) * 0.92);
+  float effFadeOut = min(uFadeOut, hCap);
+  if (h >= effFadeOut) discard;
+
+  float column = 0.5 + 0.5 * offset * inversesqrt(0.047 + offset * offset);
+  float fadeOut = 1.0 - smoothstep(effFadeOut * 0.34, effFadeOut, h);
+  float edgeFade = fadeOut * fadeOut;
+
+  // Mode 0: True Color (unocculted broadband) - whisper-soft silky optical glare only (NO spiky eclipse streamers!).
+  if (uCoronaMode < 0.5) {
+    float g1 = exp2(-h * 20.0) * 0.28;
+    float g2 = exp2(-h * 6.0) * 0.055;
+    vec3 c = mix(uColorInner, uColorOuter, clamp(h * 1.4, 0.0, 1.0)) * (g1 + g2);
+    c *= column * edgeFade * uBaseIntensity * uIntensity * uTransmitTint;
+    gl_FragColor = vec4(max(c, vec3(0.0)), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+
+  // Mode 6: Coronagraph - White Dwarf (virtually zero corona; clean black sky + whisper instrumental rim).
+  if (uCoronaMode >= 5.5) {
+    float rim = exp2(-max(0.0, h - 0.04) * 22.0) * 0.14;
+    vec3 c = vec3(0.68, 0.80, 1.0) * rim * column * fadeOut * uIntensity;
+    gl_FragColor = vec4(max(c, vec3(0.0)), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
 
   float path = 0.5 * (offset + sqrt(offset * offset + 0.138));
   vec3 strandCentre = uEye + ray * path;
   vec3 radial = normalize(strandCentre * invEll);
-  float column = 0.5 + 0.5 * offset * inversesqrt(0.047 + offset * offset);
-
   float t = uTime * uFlowSpeed;
   vec3 drift = vec3(0.009, 0.004, -0.007) * t;
-  vec4 bank = texture(uField, radial.zxy * (uFieldFreq * 1.18) + uNoiseOffset + drift);
-  vec3 sweep = (bank.rgb - 0.5) * (0.14 + 0.85 * h) + drift.yzx * 0.31;
-  vec3 p = radial * uFieldFreq + vec3(-radial.z, 0.1, radial.x) * ((bank.g - 0.46) * 1.05 * h);
-  vec4 wind = texture(uField, p * 5.6 + uNoiseOffset + sweep);
-  float eddy = wind.b;
-  if (!uLean) {
-    float wing = 0.042 + 0.24 * h;
-    vec3 nearSide = normalize((strandCentre - ray * (wing * path / (wing + path))) * invEll);
-    vec3 farSide = normalize((strandCentre + ray * wing) * invEll);
-    eddy = 0.46 * eddy
-      + 0.27 * texture(uField, nearSide * (uFieldFreq * 5.6) + uNoiseOffset + sweep).b
-      + 0.27 * texture(uField, farSide * (uFieldFreq * 5.6) + uNoiseOffset + sweep).b;
-  }
-  vec4 fine = texture(uField, p.zxy * 26.0 + uNoiseOffset + sweep + (wind.rgb - 0.5) * 0.24);
-  float stalk = smoothstep(0.28, 0.76, bank.r + 0.40 * (bank.g - 0.5));
-  float thread = 1.0 - smoothstep(0.004, 0.165, abs(eddy - 0.51 + (0.5 - fine.g) * 0.55));
-  float jet = 0.32 + 1.62 * wind.a + 0.84 * fine.r;
-  float plume = 0.36 + 0.54 * stalk + thread * (0.06 + 0.30 * stalk) + 0.22 * fine.g;
+  vec4 bank = texture(uField, radial.zxy * (uFieldFreq * 1.12) + uNoiseOffset + drift);
 
-  // Radial tangent-footpoint coherence for silky polar/streamer wisps.
+  // Mode 1: H-alpha (656.3 nm narrowband) - pitch-black sky + razor-thin crisp glowing ruby chromospheric rim.
+  if (uCoronaMode < 1.5) {
+    vec4 fine = texture(uField, radial.yzx * (uFieldFreq * 14.0) + uNoiseOffset + drift * 2.0);
+    float rim = exp2(-h * 58.0) * (0.72 + 0.48 * fine.r + 0.25 * bank.g);
+    vec3 c = uColorInner * rim * 0.58 * column * fadeOut * uBaseIntensity * uIntensity;
+    gl_FragColor = vec4(max(c, vec3(0.0)), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+
+  // Mode 4: Coronagraph - Cool Giants / Supergiants / Carbon Stars (VLT/SPHERE & VISIR silky billowing 3D dust nebula;
+  // uses smooth FBM .rgb channels, NEVER Voronoi .a, so there are zero honeycomb tiles or radial spokes!).
+  if (uCoronaMode >= 3.5 && uCoronaMode < 4.5) {
+    vec3 q3 = strandCentre * invEll;
+    vec3 pD = q3 * (uFieldFreq * 0.16) + uNoiseOffset + drift * 0.14;
+    vec4 d1 = texture(uField, pD);
+    vec4 d2 = texture(uField, pD.yzx * 2.15 + (d1.rgb - 0.5) * 0.92 - drift * 0.12);
+    vec4 d3 = texture(uField, pD.zxy * 4.45 + (d2.rgb - 0.5) * 0.58 + drift * 0.08);
+    // Asymmetric Great-Dimming-style mass-loss cloud lobes + billowing warped dust shells.
+    vec3 lobeDir1 = normalize(vec3(-0.62, -0.44, 0.42));
+    vec3 lobeDir2 = normalize(vec3(0.56, 0.34, -0.32));
+    float asym = 0.22
+      + 0.92 * smoothstep(-0.20, 0.88, dot(radial, lobeDir1))
+      + 0.36 * smoothstep(0.14, 0.92, dot(radial, lobeDir2));
+    float fbm = d1.r * 0.52 + d2.g * 0.30 + d3.b * 0.18;
+    float clump = smoothstep(0.32, 0.78, fbm);
+    float wisp = smoothstep(0.34, 0.82, d2.r * 0.60 + d3.g * 0.40);
+    float arcR1 = 0.65 + (d1.g - 0.5) * 0.72;
+    float arcR2 = 1.55 + (d2.b - 0.5) * 0.95;
+    float shellArc = exp(-pow((h - arcR1) / 0.34, 2.0)) * 0.62 * (0.35 + 0.65 * wisp)
+                   + exp(-pow((h - arcR2) / 0.54, 2.0)) * 0.32 * clump;
+    float innerHaze = exp2(-h * 2.65) * (0.34 + 0.66 * clump);
+    float outerCloud = clump * exp2(-h * 1.18) * 0.62;
+    float cloud = (outerCloud + shellArc + innerHaze) * asym;
+    vec3 c = mix(uColorInner, uColorOuter, smoothstep(0.18, 2.4, h)) * cloud;
+    c += vec3(1.0, 0.68, 0.36) * exp2(-h * 7.2) * (0.38 + 0.62 * clump);
+    c *= column * edgeFade * uBaseIntensity * uIntensity;
+    gl_FragColor = vec4(min(max(c, vec3(0.0)), vec3(4.0)), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+
+  // Mode 5: Coronagraph - Hot O/B/A radiative stars (smooth spherical blue-white line-driven wind + gentle CIR spiral arcs).
+  if (uCoronaMode >= 4.5 && uCoronaMode < 5.5) {
+    float twist = h * 0.32;
+    float ct = cos(twist), st = sin(twist);
+    vec3 swDir = vec3(radial.x * ct - radial.z * st, radial.y, radial.x * st + radial.z * ct);
+    vec4 w = texture(uField, swDir.zxy * (uFieldFreq * 1.85) + uNoiseOffset + drift * 1.2);
+    float cir = 0.72 + 0.38 * smoothstep(0.28, 0.80, w.g * 0.65 + bank.r * 0.35);
+    float ripple = 0.90 + 0.10 * sin(h * 5.8 - t * 2.2 + bank.b * 3.5);
+    float fall = 1.0 / pow(1.0 + h * 1.38, 2.45);
+    float innerRim = exp2(-h * 7.5) * 0.58;
+    vec3 c = mix(uColorInner, uColorOuter, smoothstep(0.12, 2.4, h)) * (fall * cir * ripple * 0.92 + innerRim);
+    c *= column * edgeFade * uBaseIntensity * uIntensity;
+    gl_FragColor = vec4(min(max(c, vec3(0.0)), vec3(4.5)), 1.0);
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
+    return;
+  }
+
+  // Modes 2 (Sun/FGK) & 3 (Active Flare M Dwarf): ESA Proba-3 ASPIICS / SOHO LASCO C2 / Druckmueller white-light coronagraph!
+  bool isFlareStar = uCoronaMode >= 2.5;
+  vec3 sweep = (bank.rgb - 0.5) * (0.08 + 0.34 * h) + drift.yzx * 0.20;
+  vec3 p = radial * uFieldFreq + vec3(-radial.z, 0.06, radial.x) * ((bank.g - 0.46) * 0.52 * min(h, 2.5));
+  vec4 wind = texture(uField, p * 3.8 + uNoiseOffset + sweep);
+  vec4 fine = texture(uField, p.zxy * 15.0 + uNoiseOffset + sweep);
+
+  // Tangent-footpoint azimuthal coherence for crisp feathery radial streamer & polar-plume fibers.
   vec3 eyeE = uEye * invEll;
   vec3 rayE = normalize(ray * invEll);
   float horizon = inversesqrt(max(1.0, dot(eyeE, eyeE)));
@@ -1880,20 +2051,120 @@ void main() {
   vec3 azimuth = rayE - dot(rayE, axis) * axis;
   float arc = 1.0 - horizon * horizon;
   vec3 foot = horizon * axis + azimuth * sqrt(arc / max(1e-7, dot(azimuth, azimuth)));
-  vec3 winds = texture(uField, foot * (uFieldFreq * 6.8) + uNoiseOffset + drift + (0.5 - bank.gbr) * (0.06 + 0.68 * h)).rgb;
-  float streak = smoothstep(0.24, 0.78, winds.g + 0.38 * (winds.r - 0.5) + 0.17 * (winds.b - 0.5));
-  plume *= mix(1.0, 0.68 + 0.62 * streak, smoothstep(0.32, 0.80, arc));
+  // Gently bend polar plume footpoints outward like dipole field lines exiting a coronal hole.
+  vec3 pFoot = normalize(foot + vec3(foot.x, 0.0, foot.z) * (abs(radial.y) * 0.16 * min(h, 2.0)));
+  vec3 winds = texture(uField, pFoot * (uFieldFreq * 6.8) + uNoiseOffset + drift + (0.5 - bank.gbr) * (0.03 + 0.20 * h)).rgb;
+  float streak = smoothstep(0.24, 0.82, winds.g + 0.40 * (winds.r - 0.5) + 0.16 * (winds.b - 0.5));
+  float stalk = smoothstep(0.32, 0.78, bank.r + 0.42 * (bank.g - 0.5));
 
-  vec3 c = uColorInner * jet * exp2(-h * 142.0) * 0.86;
-  c += mix(uColorInner, uColorOuter, 0.55) * plume * exp2(-h * (27.0 - 12.0 * stalk)) * 0.42;
-  c += uColorOuter * plume * plume * exp2(-h * (9.5 - 3.2 * stalk)) * 0.18;
+  // Subtle magnetic dipole tilt + 3-4 sculpted asymmetric equatorial helmet-streamer lobes (not uniform bicycle spokes!).
+  float az = atan(radial.z, radial.x) + uNoiseOffset.x * 6.2831;
+  float lobe = 0.44 + 0.36 * cos(az * 2.0 + 0.38) + 0.24 * cos(az * 3.0 - 1.12) + 0.14 * cos(az + 2.05);
+  lobe = smoothstep(0.12, 0.90, lobe);
+  float tilt = radial.x * 0.16 + radial.z * 0.11;
+  float lat = abs(radial.y - tilt);
 
-  float fadeOut = 1.0 - smoothstep(0.24, 0.62, h);
-  c *= column * (fadeOut * fadeOut) * uBaseIntensity * uIntensity * uTransmitTint;
-  c = max(c, vec3(0.0));
-  gl_FragColor = vec4(min(c, vec3(12.0)), 1.0);
+  vec3 c;
+  if (isFlareStar) {
+    // Mode 3 (active M dwarf): extended, puffy, weakly structured corona (unchanged).
+    float beltW = mix(1.02, 0.52, clamp(h * 0.30, 0.0, 1.0));
+    float belt = exp(-pow(lat / beltW, 2.0));
+    float helmet = belt * (0.48 + 0.72 * lobe) * (0.36 + 0.64 * stalk) * (0.46 + 0.78 * streak);
+    float polar = smoothstep(0.56, 0.88, lat) * (0.16 + 0.84 * pow(streak, 1.35)) * (0.58 + 0.42 * fine.g) * 0.42;
+    float kInner = exp2(-h * 3.8) * 1.18 * (0.76 + 0.34 * wind.a);
+    float kStream = helmet * exp2(-h * (0.96 - 0.28 * stalk)) * 0.96;
+    float kPolar = polar * exp2(-h * 1.50) * 0.46;
+    float fCorona = exp2(-h * 0.92) * 0.036;
+    c = uColorInner * (kInner + kStream * 0.72 + kPolar * 0.58)
+      + uColorOuter * (kStream * 0.48 + kPolar * 0.64 + fCorona * 1.15);
+  } else {
+    // Mode 2 (Sun / FGK white-light corona), physically structured:
+    // radial envelope = Baumbach-Allen K-corona electron-scattering profile
+    //   I/I_sun = 1e-6 (0.0532 r^-2.5 + 1.425 r^-7 + 2.565 r^-17),
+    // shown with a radial-gradient compression (power 0.34), the same idea as the radial filters used for
+    // eclipse composites and coronagraph products, so angular structure stays readable from 1.05 to ~5 R*.
+    // Angular structure: tilted streamer belt with cusped helmet streamers (wide closed-arch base that pinches
+    // into narrow stalks above ~2-2.5 R*), dark coronal holes at mid/high latitude, thin radial polar plumes.
+    float rr = 1.0 + h * max(0.45, uCoronaScale);   // true radius in stellar radii
+    float kBA = 0.0532 * pow(rr, -2.5) + 1.425 * pow(rr, -7.0) + 2.565 * pow(rr, -17.0);
+    float envelope = pow(kBA * 0.4878, 0.34);              // normalised to 1 at the 1.055 R* occulter edge
+    float arch = exp(-pow((rr - 1.55) / 0.42, 2.0));          // bulbous closed-field helmet base
+    float streamW = mix(0.44, 0.075, smoothstep(1.35, 2.8, rr)) + 0.09 * arch;
+    float belt = exp(-pow(lat / streamW, 2.0));
+    // Secondary mid-latitude streamers (declining-phase corona), cusped the same way, weaker.
+    float wingLat = abs(radial.y + tilt * 0.8) - 0.40;
+    float wing = exp(-pow(wingLat / (mix(0.20, 0.05, smoothstep(1.35, 2.8, rr)) + 0.05 * arch), 2.0))
+               * smoothstep(0.45, 0.90, cos(az * 2.0 - 2.2) * 0.5 + 0.5) * 0.40;
+    float helmet = (belt + wing) * (0.30 + 0.90 * lobe) * (0.55 + 0.45 * stalk) * (0.50 + 0.70 * streak);
+    // Polar plumes: thin, ray-like, fading faster than streamers (visible to ~2-2.5 R*).
+    float plume = smoothstep(0.70, 0.94, lat) * pow(streak, 1.7) * (0.55 + 0.45 * fine.g) * exp2(-(rr - 1.0) * 1.6);
+    // Coronal-hole floor: density is roughly 3x lower than in streamers; a little extra near the limb.
+    float holeFloor = 0.055 + 0.17 * exp(-(rr - 1.055) * 9.0) * (0.80 + 0.20 * wind.a);
+    float angular = holeFloor + helmet * 1.05 + plume * 0.26;
+    // F-corona (dust-scattered photospheric light): very flat, slightly redder, dominates only far out.
+    float fCorona = 0.022 * pow(rr, -1.2);
+    vec3 kCol = uColorInner;
+    vec3 fCol = uColorOuter;
+    c = kCol * envelope * angular * 1.55 + fCol * fCorona;
+  }
+
+  // Classical Three-Part Coronal Mass Ejection (CME): bright leading edge, dark flux-rope cavity, bright rose-white core!
+  if (uCmePhase > 0.01 && uCmePhase < 0.99) {
+    float cmeEnv = sin(uCmePhase * 3.14159265);
+    float cmeR = 0.22 + uCmePhase * (isFlareStar ? 3.9 : 3.0);
+    float cmeAng = acos(clamp(dot(radial, normalize(uCmeDir)), -1.0, 1.0));
+    float cmeCone = exp(-pow(cmeAng / (0.34 + uCmePhase * 0.22), 2.1));
+    float leadFront = exp(-pow((h - cmeR) / (0.12 + 0.13 * uCmePhase), 2.0)) * cmeCone;
+    float cavity = exp(-pow((h - (cmeR - 0.38 - 0.14 * uCmePhase)) / (0.22 + 0.09 * uCmePhase), 2.0)) * cmeCone;
+    float core = exp(-pow((h - (cmeR - 0.64 - 0.16 * uCmePhase)) / 0.14, 2.0)) * exp(-pow(cmeAng / 0.18, 2.0));
+    // Sun/FGK: ejecta brightness dilutes as the CME expands (density ~ r^-2), so the front fades with height.
+    float cmeStr = (isFlareStar ? 1.48 : 0.68 * (0.28 + 0.72 * exp2(-h * 0.85))) * cmeEnv;
+    c *= (1.0 - cavity * 0.80 * cmeEnv);
+    vec3 frontCol = mix(uColorInner, vec3(1.0, 0.97, 0.94), 0.52);
+    vec3 coreCol = isFlareStar ? vec3(1.0, 0.44, 0.52) : vec3(1.0, 0.58, 0.66);
+    c += (frontCol * leadFront * 1.15 + coreCol * core * 1.05) * (0.72 + 0.48 * wind.r) * cmeStr;
+  }
+
+  // Note: monochrome tint ignored in coronagraph white-light so Thomson K-corona keeps true starlight tint.
+  c *= column * edgeFade * uBaseIntensity * uIntensity;
+  gl_FragColor = vec4(min(max(c, vec3(0.0)), vec3(4.5)), 1.0);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+}
+`;
+
+// Analytic anti-aliased Coronagraph Occulting Disc (ESA Proba-3 ASPIICS / SOHO LASCO C2 style)
+// with crisp dashed 1.00 R* hairline ring marking the hidden photosphere.
+const OCCULTER_VS = /* glsl */ `
+varying vec2 vUv;
+void main() {
+  vUv = position.xy;
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+}
+`;
+const OCCULTER_FS = /* glsl */ `
+uniform float uOblateXZ;
+uniform float uOblateY;
+varying vec2 vUv;
+void main() {
+  vec2 q = vUv * 1.14;
+  vec2 qe = q / vec2(max(0.7, uOblateXZ), max(0.7, uOblateY));
+  float r = length(qe);
+  float aa = max(fwidth(r), 0.004);
+  const float OCC_R = 1.055;
+  if (r > OCC_R + aa) discard;
+  vec3 col = vec3(0.0005, 0.0007, 0.0014);
+  // Subtle machined charcoal bevel at occulter rim (1.055 R*)
+  float bevel = 1.0 - smoothstep(0.0, aa * 1.5, abs(r - OCC_R + aa * 0.55));
+  col += vec3(0.042, 0.054, 0.078) * bevel;
+  // Crisp faint dashed circle at exact hidden photosphere (1.00 R*); soften when disc is small on screen.
+  float ringVis = smoothstep(0.065, 0.015, aa);
+  float ang = atan(qe.y, qe.x);
+  float dash = step(0.45, fract(ang * 44.0 / 6.2831853));
+  float ring = (1.0 - smoothstep(0.0, aa * 1.25, abs(r - 1.0))) * dash * ringVis;
+  col += vec3(0.32, 0.30, 0.27) * ring * 0.58;
+  float alpha = 1.0 - smoothstep(OCC_R - aa, OCC_R + aa, r);
+  gl_FragColor = vec4(col, alpha);
 }
 `;
 
@@ -2058,8 +2329,191 @@ void main() {
 `;
 
 // ---------------------------------------------------------------------------
-// 4. Primary Factory: makeStarAsset (100% drop-in compatible with makeStarMesh)
+// 4. Global Spectral Filter ('true' | 'halpha' | 'coronagraph') + Canonical Sun + makeStarAsset
 // ---------------------------------------------------------------------------
+
+const warnedArchetypes = new Set();
+let globalStarFilter = 'true';
+const liveStarAssets = new Set();
+const filterListeners = new Set();
+
+// Single deterministic bipolar active-region sunspot map (mid-latitudes +/-10..25 deg, realistic small radii)
+// so our Sun has the EXACT same spots and granulation everywhere in the app.
+const CANONICAL_SUN_OFFSET = new T.Vector3(1.42, 0.58, 1.94);
+const CANONICAL_SUN_SPOTS = new Array(12);
+{
+  const raw = [
+    [ 0.22,  0.22,  0.95, 0.064],
+    [ 0.34,  0.20,  0.92, 0.044],
+    [-0.28, -0.26,  0.92, 0.072],
+    [-0.18, -0.29,  0.94, 0.046],
+    [ 0.48, -0.18,  0.86, 0.052],
+    [-0.62,  0.24, -0.75, 0.066],
+    [ 0.55, -0.28, -0.78, 0.058]
+  ];
+  for (let i = 0; i < 12; i++) {
+    if (i < raw.length) {
+      const v = new T.Vector3(raw[i][0], raw[i][1], raw[i][2]).normalize();
+      CANONICAL_SUN_SPOTS[i] = new T.Vector4(v.x, v.y, v.z, raw[i][3]);
+    } else {
+      CANONICAL_SUN_SPOTS[i] = new T.Vector4(0, 1, 0, 0);
+    }
+  }
+}
+
+export function getGlobalStarFilter() {
+  return globalStarFilter;
+}
+
+export function setGlobalStarFilter(mode) {
+  const next = (mode === 'halpha' || mode === 'coronagraph') ? mode : 'true';
+  if (next === globalStarFilter) return next;
+  globalStarFilter = next;
+  for (const a of liveStarAssets) a.refreshFilter?.();
+  for (const cb of filterListeners) {
+    try { cb(next); } catch {}
+  }
+  return next;
+}
+
+/** Subscribe external scene FX (dust shells, flare shocks, lens glare) to global spectral filter changes. */
+export function onStarFilterChange(cb) {
+  if (typeof cb !== 'function') return () => {};
+  filterListeners.add(cb);
+  return () => filterListeners.delete(cb);
+}
+
+/**
+ * Apply the single canonical 5,772 K Sun (Sol, G2V, Harre & Heller 2021 #ffede6)
+ * everywhere in the app (Solar System, Top 20 Giants #03, solar-home stage).
+ * Uses identical canonical sunspots & noiseOffset and respects globalStarFilter
+ * ('true' broadband visible light, 'halpha' 656.3 nm narrowband, or 'coronagraph' white-light eclipse).
+ */
+export function applyCanonicalSun(asset, { near = 0.92, filter = null } = {}) {
+  if (!asset) return;
+  const n = clamp(near, 0, 1);
+  const mode = (filter === 'halpha' || filter === 'coronagraph' || filter === 'true') ? filter : globalStarFilter;
+  asset._setSunNear?.(n);
+  const bu = asset.bodyMat?.uniforms;
+  const cu = asset.coronaMat?.uniforms;
+  const lu = asset.loopsMat?.uniforms;
+  const gu = asset.glintMat?.uniforms;
+  if (!bu) return;
+
+  // Crisp hydrostatic sphere + exact same canonical granulation offset & bipolar sunspots everywhere.
+  if (bu.uBulgeAmp) bu.uBulgeAmp.value = 0.0;
+  if (bu.uGiantMix) bu.uGiantMix.value = 0.0;
+  if (bu.uOblateXZ) bu.uOblateXZ.value = 1.0;
+  if (bu.uOblateY) bu.uOblateY.value = 1.0;
+  if (bu.uGravityDark) bu.uGravityDark.value = 0.0;
+  if (bu.uPulseAmp) bu.uPulseAmp.value = 0.0;
+  if (bu.uTidalAmp) bu.uTidalAmp.value = 0.0;
+  if (bu.uNoiseOffset) bu.uNoiseOffset.value.copy(CANONICAL_SUN_OFFSET);
+  if (bu.uSpots) {
+    for (let i = 0; i < 12; i++) bu.uSpots.value[i].copy(CANONICAL_SUN_SPOTS[i]);
+  }
+  if (bu.uGranuleScale) bu.uGranuleScale.value = lerp(1.52, 1.72, n);
+  if (bu.uBaseIntensity) bu.uBaseIntensity.value = 0.92;
+  if (bu.uPoleTint) bu.uPoleTint.value.setRGB(1.0, 1.0, 1.0);
+  if (bu.uEqTint) bu.uEqTint.value.setRGB(1.0, 1.0, 1.0);
+  if (bu.uFilterMode) bu.uFilterMode.value = mode === 'coronagraph' ? 2.0 : mode === 'halpha' ? 1.0 : 0.0;
+
+  if (mode === 'halpha') {
+    bu.uRadiative.value = lerp(0.45, 0.08, n);
+    bu.uContrast.value = lerp(0.78, 1.24, n);
+    bu.uSpotActivity.value = lerp(0.0, 0.62, n);
+    bu.uColorLow.value.setRGB(0.14, 0.008, 0.008);
+    bu.uColorMid.value.setRGB(0.92, 0.085, 0.055);
+    bu.uColorHigh.value.setRGB(1.62, 0.24, 0.15);
+    bu.uColorPeak.value.setRGB(2.45, 0.72, 0.56);
+    bu.uColorLimb.value.setRGB(0.28, 0.025, 0.028);
+    bu.uColorRim.value.setRGB(1.65, 0.18, 0.26);
+    if (bu.uColorPlage) bu.uColorPlage.value.setRGB(2.65, 0.68, 0.52);
+    if (bu.uColorFlare) bu.uColorFlare.value.setRGB(3.6, 1.6, 2.0);
+    if (cu) {
+      cu.uCoronaMode.value = 1.0;
+      cu.uFadeOut.value = 0.22;
+      cu.uColorInner.value.setRGB(1.05, 0.14, 0.22);
+      cu.uColorOuter.value.setRGB(0.42, 0.04, 0.10);
+      cu.uBaseIntensity.value = 0.34;
+      cu.uCoronaScale.value = 1.0;
+      if (cu.uMeshScale) cu.uMeshScale.value = 1.0;
+      cu.uDiffraction.value = 0.0;
+    }
+    if (asset.corona) asset.corona.scale.setScalar(1.0);
+    if (lu) {
+      asset._useLoopSet?.('solar');
+      lu.uLoopIntensity.value = lerp(0.28, 1.48, n);
+      lu.uLoopHeight.value = 0.98;
+      lu.uSpiculeIntensity.value = lerp(0.18, 0.74, n);
+      lu.uColorA.value.setRGB(1.25, 0.10, 0.20);
+      lu.uColorB.value.setRGB(2.8, 0.34, 0.56);
+      lu.uColorHot.value.setRGB(3.8, 1.55, 1.95);
+    }
+    if (gu) { gu.uColor.value.setRGB(0.96, 0.20, 0.26); gu.uCoreColor.value.setRGB(1.9, 0.36, 0.28); gu.uOuterGlow.value = 0.04; }
+  } else if (mode === 'coronagraph') {
+    // Keep True Color photosphere loaded as fallback if viewed from afar (apparentPx < 16).
+    bu.uColorLow.value.setRGB(0.88, 0.72, 0.56);
+    bu.uColorMid.value.setRGB(1.58, 1.48, 1.38);
+    bu.uColorHigh.value.setRGB(2.08, 2.00, 1.92);
+    bu.uColorPeak.value.setRGB(2.55, 2.48, 2.40);
+    bu.uColorLimb.value.setRGB(0.72, 0.56, 0.42);
+    bu.uColorRim.value.setRGB(0.0, 0.0, 0.0);
+    if (cu) {
+      cu.uCoronaMode.value = 2.0;
+      cu.uFadeOut.value = 5.0;
+      cu.uColorInner.value.setRGB(1.00, 0.97, 0.92);
+      cu.uColorOuter.value.setRGB(1.00, 0.90, 0.78);
+      cu.uBaseIntensity.value = 0.86;
+      cu.uCoronaScale.value = 1.0;
+      if (cu.uMeshScale) cu.uMeshScale.value = 3.0;
+      cu.uDiffraction.value = 0.0;
+    }
+    if (asset.corona) asset.corona.scale.setScalar(3.0);
+    if (lu) {
+      asset._useLoopSet?.('solar');
+      // Eclipse/coronagraph limb prominences (Balmer + He I emission) read pink just outside the 1.055 R* occulter.
+      lu.uLoopIntensity.value = 1.90;
+      lu.uLoopHeight.value = 1.08;
+      lu.uSpiculeIntensity.value = 0.0;
+      lu.uColorA.value.setRGB(1.25, 0.10, 0.22);
+      lu.uColorB.value.setRGB(2.9, 0.34, 0.58);
+      lu.uColorHot.value.setRGB(3.9, 1.65, 2.05);
+    }
+    if (gu) { gu.uOuterGlow.value = 0.0; }
+  } else {
+    // True Color broadband visible light (Harre & Heller 2021 #ffede6, Claret limb darkening, crisp dark sunspots).
+    bu.uRadiative.value = lerp(0.84, 0.20, n);
+    bu.uContrast.value = lerp(0.32, 0.86, n);
+    bu.uSpotActivity.value = lerp(0.0, 0.88, smoothstep(0.12, 0.82, n));
+    bu.uColorLow.value.setRGB(lerp(0.88, 0.46, n), lerp(0.72, 0.30, n), lerp(0.56, 0.18, n));
+    bu.uColorMid.value.setRGB(lerp(1.58, 1.18, n), lerp(1.48, 1.06, n), lerp(1.38, 0.94, n));
+    bu.uColorHigh.value.setRGB(lerp(2.08, 1.62, n), lerp(2.00, 1.54, n), lerp(1.92, 1.44, n));
+    bu.uColorPeak.value.setRGB(lerp(2.55, 2.02, n), lerp(2.48, 1.96, n), lerp(2.40, 1.88, n));
+    bu.uColorLimb.value.setRGB(lerp(0.72, 0.38, n), lerp(0.56, 0.24, n), lerp(0.42, 0.14, n));
+    bu.uColorRim.value.setRGB(0.0, 0.0, 0.0);
+    if (bu.uColorPlage) bu.uColorPlage.value.setRGB(1.95, 1.82, 1.65);
+    if (bu.uColorFlare) bu.uColorFlare.value.setRGB(3.2, 3.6, 5.8);
+    if (cu) {
+      cu.uCoronaMode.value = 0.0;
+      cu.uFadeOut.value = 0.95;
+      cu.uColorInner.value.setRGB(1.00, 0.97, 0.92);
+      cu.uColorOuter.value.setRGB(0.68, 0.78, 0.94);
+      cu.uBaseIntensity.value = 0.38;
+      cu.uCoronaScale.value = 1.0;
+      if (cu.uMeshScale) cu.uMeshScale.value = 1.0;
+      cu.uDiffraction.value = 0.08;
+    }
+    if (asset.corona) asset.corona.scale.setScalar(1.0);
+    if (lu) {
+      lu.uLoopIntensity.value = 0.0;
+      lu.uSpiculeIntensity.value = 0.0;
+      lu.uIntensity.value = 0.0;
+    }
+    if (asset.loops) asset.loops.visible = false;
+    if (gu) { gu.uColor.value.setRGB(1.00, 0.96, 0.90); gu.uCoreColor.value.setRGB(1.62, 1.54, 1.44); gu.uOuterGlow.value = 0.10; }
+  }
+}
 
 export function makeStarAsset({
   radius = 1.0,
@@ -2150,6 +2604,7 @@ export function makeStarAsset({
       uColorRim: { value: initProfile.cRim.clone() },
       uColorPlage: { value: initProfile.cPlage.clone() },
       uColorFlare: { value: initProfile.cFlare.clone() },
+      uFilterMode: { value: 0.0 },
       uLean: { value: !!lean }
     },
     vertexShader: BODY_VS,
@@ -2186,12 +2641,17 @@ export function makeStarAsset({
       uPulseAmp: sharedPulseAmp,
       uPulsePhase: sharedPulsePhase,
       uCoronaScale: { value: initProfile.coronaScale },
+      uMeshScale: { value: 1.0 },
       uBaseIntensity: { value: initProfile.coronaIntensity },
       uIntensity: uCoronaInt,
       uDiffraction, // alias so legacy callers setting coronaMat.uniforms.uDiffraction work seamlessly
       uColorInner: { value: initProfile.cCoronaInner.clone() },
       uColorOuter: { value: initProfile.cCoronaOuter.clone() },
       uTransmitTint: uCoronaTransmit,
+      uCoronaMode: { value: 0.0 },
+      uFadeOut: { value: 0.95 },
+      uCmePhase: { value: 0.0 },
+      uCmeDir: { value: new T.Vector3(0.86, 0.34, 0.38).normalize() },
       uLean: { value: !!lean }
     },
     vertexShader: CORONA_VS,
@@ -2275,6 +2735,27 @@ export function makeStarAsset({
   glint.raycast = () => {};
   root.add(glint);
 
+  // Analytic anti-aliased Coronagraph black occulting disc (1.055 R* matte black + 1.00 R* dashed photosphere ring).
+  // Rendered AFTER additive corona & loops (depthWrite: false, depthTest: true) so it cleanly masks both front-side
+  // coronal glow and front-hemisphere prominence loops while letting foreground planets/spacecraft pass in front!
+  const occulterMat = track(new T.ShaderMaterial({
+    name: `${name} Coronagraph Occulter`,
+    transparent: true,
+    depthWrite: false,
+    depthTest: true,
+    blending: T.NormalBlending,
+    uniforms: { uOblateXZ: sharedOblXZ, uOblateY: sharedOblY },
+    vertexShader: OCCULTER_VS,
+    fragmentShader: OCCULTER_FS
+  }));
+  const occulter = new T.Mesh(shared.glintQuad, occulterMat);
+  occulter.name = `${name} Occulter`;
+  occulter.scale.setScalar(radius * 1.14);
+  occulter.renderOrder = coronaOrder + 2;
+  occulter.raycast = () => {};
+  occulter.visible = false;
+  root.add(occulter);
+
   // Compatibility shim so legacy shell/shellMat references never throw.
   const shell = new T.Group();
   shell.visible = false;
@@ -2284,13 +2765,139 @@ export function makeStarAsset({
   let currentProfile = initProfile;
   let baseRadius = radius;
   let overrides = { oblateXZ, oblateY, gravityDark, spotActivity, diffraction, customSpots };
+  let lastProfileOpts = {};
+  let sunNear = null;
+  let manualCme = false;
+  const _rootWp = new T.Vector3();
+  const _camWp = new T.Vector3();
+  const _toCam = new T.Vector3();
 
-  function applyProfile(profile, opts = {}) {
-    currentProfile = profile;
+  function applyFilterColors(profile, opts) {
+    const mode = globalStarFilter;
+    const isHa = mode === 'halpha';
+    const isCor = mode === 'coronagraph';
+    const effGiantMix = opts.giantMix ?? profile.giantMix;
+    const effRadiative = opts.radiative ?? profile.radiative ?? 0.0;
+    const isCoolGiant = !!profile.isCoolGiant || (effGiantMix ?? 0) > 0.45;
+    const isWD = profile.archetype === 'white-dwarf';
+    const isRadiative = isWD || effRadiative > 0.55;
+    const isNoCorona = isWD || isRadiative || isCoolGiant;
+    const regime = isWD ? 6 : isCoolGiant ? 4 : isRadiative ? 5 : (profile.isActiveFlare ? 3 : 2);
     const bu = bodyMat.uniforms;
     const cu = coronaMat.uniforms;
     const lu = loopsMat.uniforms;
     const gu = glintMat.uniforms;
+
+    bu.uFilterMode.value = isCor ? 2.0 : isHa ? 1.0 : 0.0;
+    bu.uGiantMix.value = effGiantMix;
+    bu.uRadiative.value = isHa && !isRadiative ? min(effRadiative, 0.14) : effRadiative;
+    bu.uContrast.value = isHa && !isRadiative ? max(profile.contrast, 1.14) : profile.contrast;
+    const rawSpot = opts.spotActivity ?? overrides.spotActivity ?? profile.spotActivity;
+    bu.uSpotActivity.value = isHa ? rawSpot * 0.62 : rawSpot;
+
+    if (isHa) {
+      bu.uColorLow.value.setRGB(0.14, 0.008, 0.008);
+      bu.uColorMid.value.setRGB(0.92, 0.085, 0.055);
+      bu.uColorHigh.value.setRGB(1.62, 0.24, 0.15);
+      bu.uColorPeak.value.setRGB(2.45, 0.72, 0.56);
+      bu.uColorLimb.value.setRGB(0.28, 0.025, 0.028);
+      bu.uColorRim.value.setRGB(1.65, 0.18, 0.26);
+      bu.uColorPlage.value.setRGB(2.65, 0.68, 0.52);
+      bu.uColorFlare.value.setRGB(3.6, 1.6, 2.0);
+      cu.uCoronaMode.value = 1.0;
+      cu.uFadeOut.value = 0.22;
+      cu.uCoronaScale.value = profile.coronaScale;
+      cu.uMeshScale.value = 1.0;
+      cu.uBaseIntensity.value = isCoolGiant ? 0.22 : 0.34;
+      cu.uColorInner.value.setRGB(1.05, 0.14, 0.22);
+      cu.uColorOuter.value.setRGB(0.42, 0.04, 0.10);
+      corona.scale.setScalar(1.0);
+      gu.uColor.value.setRGB(0.96, 0.20, 0.26);
+      gu.uCoreColor.value.setRGB(1.9, 0.36, 0.28);
+      gu.uOuterGlow.value = 0.03;
+      uDiffraction.value = 0.0;
+    } else if (isCor) {
+      // Keep True Color photosphere palette loaded in case star drops below apparentPx < 16 (distant overview)
+      bu.uColorLow.value.copy(profile.cLow);
+      bu.uColorMid.value.copy(profile.cMid);
+      bu.uColorHigh.value.copy(profile.cHigh);
+      bu.uColorPeak.value.copy(profile.cPeak);
+      bu.uColorLimb.value.copy(profile.cLimb);
+      bu.uColorRim.value.setRGB(0.0, 0.0, 0.0);
+      cu.uCoronaMode.value = regime;
+      cu.uFadeOut.value = 5.0;
+      cu.uCoronaScale.value = profile.coronaScale;
+      cu.uMeshScale.value = 3.0;
+      cu.uBaseIntensity.value = regime === 3 ? 0.96 : regime === 4 ? 0.84 : regime === 5 ? 0.68 : regime === 6 ? 0.08 : 0.86;
+      if (regime === 2) {
+        // K-corona: Thomson scattering is grey, so it keeps the photospheric tint; F-corona (dust) slightly redder.
+        const cm = profile.cMid;
+        const cMax = cm ? Math.max(cm.r, cm.g, cm.b, 1e-3) : 1.0;
+        const kr = cm ? (cm.r / cMax) * 0.65 + 0.35 : 1.00;
+        const kg = cm ? (cm.g / cMax) * 0.65 + 0.35 * 0.97 : 0.97;
+        const kb = cm ? (cm.b / cMax) * 0.65 + 0.35 * 0.92 : 0.92;
+        cu.uColorInner.value.setRGB(kr, kg, kb);
+        cu.uColorOuter.value.setRGB(kr, kg * 0.93, kb * 0.85);
+      } else if (regime === 3) {
+        cu.uColorInner.value.setRGB(1.00, 0.84, 0.70);
+        cu.uColorOuter.value.setRGB(0.86, 0.48, 0.34);
+      } else if (regime === 4) {
+        cu.uColorInner.value.setRGB(0.98, 0.46, 0.16);
+        cu.uColorOuter.value.setRGB(0.52, 0.12, 0.05);
+      } else if (regime === 5) {
+        cu.uColorInner.value.setRGB(0.64, 0.84, 1.32);
+        cu.uColorOuter.value.setRGB(0.22, 0.42, 0.96);
+      } else {
+        cu.uColorInner.value.setRGB(0.70, 0.82, 1.0);
+        cu.uColorOuter.value.setRGB(0.35, 0.48, 0.72);
+      }
+      corona.scale.setScalar(3.0);
+      gu.uOuterGlow.value = 0.0;
+      uDiffraction.value = 0.0;
+    } else {
+      bu.uColorLow.value.copy(profile.cLow);
+      bu.uColorMid.value.copy(profile.cMid);
+      bu.uColorHigh.value.copy(profile.cHigh);
+      bu.uColorPeak.value.copy(profile.cPeak);
+      bu.uColorLimb.value.copy(profile.cLimb);
+      bu.uColorRim.value.setRGB(0.0, 0.0, 0.0);
+      bu.uColorPlage.value.copy(profile.cPlage);
+      bu.uColorFlare.value.copy(profile.cFlare);
+      cu.uCoronaMode.value = 0.0;
+      cu.uFadeOut.value = 0.95;
+      cu.uCoronaScale.value = profile.coronaScale;
+      cu.uMeshScale.value = 1.0;
+      cu.uBaseIntensity.value = profile.coronaIntensity;
+      cu.uColorInner.value.copy(profile.cCoronaInner);
+      cu.uColorOuter.value.copy(profile.cCoronaOuter);
+      corona.scale.setScalar(1.0);
+      gu.uColor.value.copy(profile.cCoronaInner);
+      gu.uCoreColor.value.copy(profile.cHigh);
+      gu.uOuterGlow.value = opts.outerGlow ?? profile.outerGlow;
+      uDiffraction.value = opts.diffraction ?? overrides.diffraction ?? profile.diffraction;
+    }
+
+    const targetGeo = shared.loops[profile.loopSet] || shared.loops.solar;
+    if (loops.geometry !== targetGeo) loops.geometry = targetGeo;
+    const haLoop = isNoCorona ? 0.0 : (opts.halphaLoopIntensity ?? profile.halphaLoopIntensity ?? 0.0);
+    const haSpic = isNoCorona ? 0.0 : (opts.halphaSpiculeIntensity ?? profile.halphaSpiculeIntensity ?? 0.0);
+    lu.uLoopIntensity.value = isHa ? haLoop : isCor ? haLoop * (regime === 2 ? 1.3 : 1.0) : 0.0;
+    lu.uLoopHeight.value = (opts.loopHeight ?? profile.loopHeight) * (isCor ? 1.06 : 1.0);
+    lu.uSpiculeIntensity.value = isHa ? haSpic : 0.0;
+    lu.uColorA.value.setRGB(1.25, 0.10, 0.20);
+    lu.uColorB.value.setRGB(2.8, 0.34, 0.56);
+    lu.uColorHot.value.setRGB(3.8, 1.55, 1.95);
+    loops.visible = (isHa || isCor) && (lu.uLoopIntensity.value > 0.002 || lu.uSpiculeIntensity.value > 0.002);
+    glint.visible = !isCor && (gu.uOuterGlow.value > 0.002 || uDiffraction.value > 0.002);
+  }
+
+  function applyProfile(profile, opts = {}) {
+    currentProfile = profile;
+    lastProfileOpts = opts || {};
+    sunNear = null;
+    manualCme = false;
+    const bu = bodyMat.uniforms;
+    const lu = loopsMat.uniforms;
 
     sharedFlow.value = profile.flowSpeed;
     sharedOffset.value.copy(profile.noiseOffset);
@@ -2303,14 +2910,10 @@ export function makeStarAsset({
     sharedTidalAmp.value = opts.tidalAmp ?? 0.0;
 
     bu.uGranuleScale.value = profile.granuleScale;
-    bu.uGiantMix.value = profile.giantMix;
-    bu.uRadiative.value = profile.radiative ?? 0.0;
-    bu.uContrast.value = profile.contrast;
     bu.uBaseIntensity.value = profile.intensity;
     bu.uIntensity.value = 1.0;
     bu.uGravityDark.value = opts.gravityDark ?? overrides.gravityDark ?? profile.gravityDark;
     bu.uTempShift.value = 0.0;
-    bu.uSpotActivity.value = opts.spotActivity ?? overrides.spotActivity ?? profile.spotActivity;
     for (let i = 0; i < 12; i++) bu.uSpots.value[i].copy(profile.spots[i]);
     bu.uFlareStrength.value = 0.0;
     bu.uFlareWave.value = 0.0;
@@ -2318,39 +2921,13 @@ export function makeStarAsset({
     bu.uTransmitTint.value.setRGB(1, 1, 1);
     bu.uPoleTint.value.copy(profile.cPoleTint);
     bu.uEqTint.value.copy(profile.cEqTint);
-    bu.uColorLow.value.copy(profile.cLow);
-    bu.uColorMid.value.copy(profile.cMid);
-    bu.uColorHigh.value.copy(profile.cHigh);
-    bu.uColorPeak.value.copy(profile.cPeak);
-    bu.uColorLimb.value.copy(profile.cLimb);
-    bu.uColorRim.value.copy(profile.cRim);
-    bu.uColorPlage.value.copy(profile.cPlage);
-    bu.uColorFlare.value.copy(profile.cFlare);
-
-    cu.uCoronaScale.value = profile.coronaScale;
-    cu.uBaseIntensity.value = profile.coronaIntensity;
     uCoronaInt.value = 1.0;
     uCoronaTransmit.value.setRGB(1, 1, 1);
-    cu.uColorInner.value.copy(profile.cCoronaInner);
-    cu.uColorOuter.value.copy(profile.cCoronaOuter);
-
-    const targetGeo = shared.loops[profile.loopSet] || shared.loops.solar;
-    if (loops.geometry !== targetGeo) loops.geometry = targetGeo;
-    lu.uLoopIntensity.value = opts.loopIntensity ?? profile.loopIntensity;
-    lu.uLoopHeight.value = opts.loopHeight ?? profile.loopHeight;
-    lu.uSpiculeIntensity.value = opts.spiculeIntensity ?? profile.spiculeIntensity;
     lu.uErupt.value = 0.0;
     lu.uIntensity.value = 1.0;
-    lu.uColorA.value.copy(profile.cLoopA);
-    lu.uColorB.value.copy(profile.cLoopB);
-    lu.uColorHot.value.copy(profile.cLoopHot);
+    coronaMat.uniforms.uCmePhase.value = 0.0;
 
-    gu.uColor.value.copy(profile.cCoronaInner);
-    gu.uCoreColor.value.copy(profile.cHigh);
-    gu.uOuterGlow.value = opts.outerGlow ?? profile.outerGlow;
-    uDiffraction.value = opts.diffraction ?? overrides.diffraction ?? profile.diffraction;
-    glint.visible = gu.uOuterGlow.value > 0.002 || uDiffraction.value > 0.002;
-
+    applyFilterColors(profile, lastProfileOpts);
     return profile;
   }
 
@@ -2379,6 +2956,7 @@ export function makeStarAsset({
     baseRadius = r;
     body.scale.setScalar(r);
     glint.scale.setScalar(r * 4.2);
+    occulter.scale.setScalar(r * 1.14);
   }
 
   function setRenderOrder(bodyOrd, coronaOrd = bodyOrd + 1) {
@@ -2386,6 +2964,7 @@ export function makeStarAsset({
     corona.renderOrder = coronaOrd;
     loops.renderOrder = coronaOrd;
     glint.renderOrder = coronaOrd;
+    occulter.renderOrder = coronaOrd + 2;
   }
 
   function setPulsation(amp, phase, { nonRadial = 0, tempShift = 0 } = {}) {
@@ -2424,28 +3003,68 @@ export function makeStarAsset({
     loopsMat.uniforms.uErupt.value = val;
   }
 
+  function setCmePhase(phase, dir = null) {
+    manualCme = true;
+    coronaMat.uniforms.uCmePhase.value = clamp(phase, 0, 1);
+    if (dir) coronaMat.uniforms.uCmeDir.value.copy(dir).normalize();
+  }
+
   function update(time, camera, height = 1080) {
     sharedTime.value = time;
+    const isCor = globalStarFilter === 'coronagraph';
+    const isTrue = globalStarFilter === 'true';
+    let camDistLocal = 10.0;
+    let projY = 2.8;
     if (camera) {
+      root.updateWorldMatrix(true, false);
       body.updateWorldMatrix(true, false);
       camera.updateWorldMatrix(true, false);
       TMP_MAT.copy(body.matrixWorld).invert();
-      sharedEye.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(TMP_MAT);
-      const projY = camera.projectionMatrix?.elements?.[5] || 2.8;
-      loopsMat.uniforms.uAnglePerPixel.value = 1.72 / (max(1, height) * projY);
+      _camWp.setFromMatrixPosition(camera.matrixWorld);
+      sharedEye.value.copy(_camWp).applyMatrix4(TMP_MAT);
+      camDistLocal = sharedEye.value.length();
+      projY = camera.projectionMatrix?.elements?.[5] || 2.8;
+      loopsMat.uniforms.uAnglePerPixel.value = 2.15 / (max(1, height) * projY);
+      root.getWorldQuaternion(TMP_Q).invert();
       if (glint.visible) {
-        root.getWorldQuaternion(TMP_Q).invert();
         glint.quaternion.copy(TMP_Q).multiply(camera.quaternion);
       }
+      if (isCor && camDistLocal > 1.35) {
+        _rootWp.setFromMatrixPosition(root.matrixWorld);
+        _toCam.subVectors(_camWp, _rootWp).normalize().applyQuaternion(TMP_Q);
+        const maxRad = max(sharedOblXZ.value, sharedOblY.value);
+        const shift = min(maxRad + 0.06, camDistLocal * 0.35);
+        const silScale = (camDistLocal - shift) / sqrt(max(0.25, camDistLocal * camDistLocal - 1.0));
+        occulter.position.copy(_toCam).multiplyScalar(baseRadius * shift);
+        occulter.scale.setScalar(baseRadius * 1.14 * silScale);
+        occulter.quaternion.copy(TMP_Q).multiply(camera.quaternion);
+      }
     }
+    const apparentPx = (max(1, height) * projY) / max(0.5, camDistLocal);
     const vis = uCoronaInt.value > 0.002 && bodyMat.uniforms.uIntensity.value > 0.002;
+    const showOcc = isCor && vis && apparentPx >= 16 && camDistLocal > 1.35;
+    occulter.visible = showOcc;
+    if (bodyMat.uniforms.uFilterMode) {
+      bodyMat.uniforms.uFilterMode.value = showOcc ? 2.0 : (globalStarFilter === 'halpha' ? 1.0 : 0.0);
+    }
+    if (isCor && !manualCme) {
+      const reg = coronaMat.uniforms.uCoronaMode.value;
+      if (reg >= 1.5 && reg < 3.5) {
+        // Gentle periodic Three-Part CME on quiet Sun/FGK (~26 s cycle), faster on active flare M dwarfs (~13 s).
+        const rate = reg >= 2.5 ? 0.077 : 0.038;
+        const cyc = (time * rate) % 1.0;
+        coronaMat.uniforms.uCmePhase.value = cyc < 0.42 ? cyc / 0.42 : 0.0;
+      } else {
+        coronaMat.uniforms.uCmePhase.value = 0.0;
+      }
+    }
     corona.visible = vis && coronaMat.uniforms.uBaseIntensity.value > 0.002;
-    loops.visible = vis && (loopsMat.uniforms.uLoopIntensity.value > 0.002 || loopsMat.uniforms.uSpiculeIntensity.value > 0.002);
-    loopsMat.uniforms.uIntensity.value = uCoronaInt.value;
-    glint.visible = vis && (glintMat.uniforms.uOuterGlow.value > 0.002 || uDiffraction.value > 0.002);
+    loops.visible = !isTrue && vis && (loopsMat.uniforms.uLoopIntensity.value > 0.002 || loopsMat.uniforms.uSpiculeIntensity.value > 0.002);
+    loopsMat.uniforms.uIntensity.value = isTrue ? 0.0 : uCoronaInt.value;
+    glint.visible = !showOcc && vis && (glintMat.uniforms.uOuterGlow.value > 0.002 || uDiffraction.value > 0.002);
   }
 
-  return {
+  const api = {
     root,
     body,
     corona,
@@ -2469,9 +3088,20 @@ export function makeStarAsset({
     setHotspotWorldDir,
     setFlare,
     setErupt,
+    setCmePhase,
     setOverrides(next) { overrides = { ...overrides, ...next }; },
+    _setSunNear(n) { sunNear = n; },
+    _useLoopSet(name) { const g = shared.loops[name]; if (g && loops.geometry !== g) loops.geometry = g; },
+    refreshFilter() {
+      if (sunNear !== null) applyCanonicalSun(api, { near: sunNear });
+      else if (currentProfile) applyFilterColors(currentProfile, lastProfileOpts);
+    },
     update
   };
+  applyProfile(initProfile);
+  liveStarAssets.add(api);
+  if (track) track({ dispose: () => liveStarAssets.delete(api) });
+  return api;
 }
 
 // ---------------------------------------------------------------------------

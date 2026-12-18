@@ -575,6 +575,7 @@ export class LensPass{
     this.packed=!!(this.hdr&&packed);this.scale=scale;this.air=atmosphere;this.bloom=bloom??0;
     this.focus=focus;this.aperture=aperture;this.shutter=shutter;this.exposure=exposure;
     this.grade=new Vector4(contrast,saturation,warmth,vignette);
+    this._settleBuf=new Float64Array(8);this._settleSnap=true;
     const type=this.hdr?HalfFloatType:UnsignedByteType;
     this.main=target(this.packed?UnsignedInt101111Type:type,true);this.main.texture.name='Salt linear scene';
     this.main.depthTexture=new DepthTexture(1,1,UnsignedIntType);
@@ -1035,8 +1036,35 @@ export class LensPass{
     }
     return bytes
   }
+  /** Snap the next settle() call immediately to the current lens target values (no damping). */
+  snap(){
+    this._settleSnap=true;
+    return this
+  }
+  /**
+   * Exponentially adapt bloom, exposure, threshold (knee), sharpness and grade toward the values
+   * written by the caller on this frame.
+   * Invariant: every scene/mode using settle() MUST write absolute target values to these five
+   * properties every frame before calling settle(dt); partial writers will freeze or drift.
+   */
+  settle(dt,{rate=7}={}){
+    if(!Number.isFinite(dt)||dt<0||!Number.isFinite(rate)||rate<0)throw RangeError('Bad settle parameters');
+    const s=this._settleBuf,g=this.grade,kU=this.uniforms.knee;
+    if(this._settleSnap||rate===0){
+      this._settleSnap=false;
+      s[0]=this.bloom;s[1]=this.exposure;s[2]=kU.value;s[3]=this.sharpness;
+      s[4]=g.x;s[5]=g.y;s[6]=g.z;s[7]=g.w;
+      return this
+    }
+    const k=-Math.expm1(-rate*dt);
+    s[0]+=(this.bloom-s[0])*k;s[1]+=(this.exposure-s[1])*k;s[2]+=(kU.value-s[2])*k;s[3]+=(this.sharpness-s[3])*k;
+    s[4]+=(g.x-s[4])*k;s[5]+=(g.y-s[5])*k;s[6]+=(g.z-s[6])*k;s[7]+=(g.w-s[7])*k;
+    this.bloom=s[0];this.exposure=s[1];kU.value=s[2];this.sharpness=clamp(s[3],0,1);
+    g.set(s[4],s[5],s[6],s[7]);
+    return this
+  }
   cut(){
-    this.history=false;this.lastTime=NaN;this.lastCamera=this.lastScene=null;
+    this.history=false;this.lastTime=NaN;this.lastCamera=this.lastScene=null;this._settleSnap=true;
     this.temporal?.reset();this.autoExposure?.reset();this.prepass?.cut();this._pipe?.ssr?.reset();this._pipe?.taau?.reset();
     return this
   }

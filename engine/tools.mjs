@@ -7,7 +7,7 @@
 import vm from 'node:vm';
 import { execFile } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { appendFile, mkdir, readdir, readFile, rename, stat, writeFile } from 'node:fs/promises';
+import { appendFile, mkdir, readdir, readFile, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { dirname, extname, isAbsolute, join, relative, resolve } from 'node:path';
 import { promisify } from 'node:util';
 import { openLibrary } from './ai-library.mjs';
@@ -201,12 +201,53 @@ interface SaltTools {
 // 10 Workflows (salt.workflows() / salt.run(name)): orient-and-plan | batch-api-lookup | browse-filter-pack | audio-batch-and-master | prop-and-frame | fast-live-loop | multi-beat-scrub-sheet | gpu-ablation-profile | controls-and-resilience-audit | pre-ship-qa
 // 0-KB Power-Subpaths (salt.subpaths()): flora | cinema-score | csg | fracture | subdivide | springbone | nav | story | caves | wfc | typography | meshwalk | physics | acoustics | tools
 // Offline Cast (salt.sceneAssets({ category: 'actor' }) + salt.assetSheet(q, out, { kind: 'scene' })): 115 photorealistic MIT Rocketbox actors (w/ visual portraits & 25 mocap clips) + 3 CC0 Tevy humans + 9 CC0 animated animals
-// Live Browser Rig (via salt.browser('eval')): rig.inspect() | rig.tune(patch) | rig.shaderHealth() | rig.lightMeter() | rig.sightlines() | rig.scaleAudit() | rig.memoryGuard() | rig.spatialMap() | rig.materialSwatch(mats) | rig.posePreview(obj) | rig.audit() | rig.photo({ samples })
+// Live Browser Rig (via salt.browser('eval')): rig.inspect() | rig.tune(patch) | rig.shaderHealth() | rig.lightMeter() | rig.sightlines() | rig.scaleAudit() | rig.memoryGuard() | rig.spatialMap() | rig.materialSwatch(mats) | rig.posePreview(obj) | rig.touchTargets({ min: 24 }) | rig.offscreenControls() | rig.audit() | rig.photo({ samples })
 // Filter/loop/combine calls in JS and \`return\` only the compact summary!`;
 
 function normalizeList(v) {
   if (!v) return undefined;
   return Array.isArray(v) ? v.join(',') : String(v);
+}
+
+function isPidAlive(pid) {
+  if (!Number.isInteger(pid) || pid <= 0) return false;
+  try { process.kill(pid, 0); return true; } catch (e) { return e?.code === 'EPERM'; }
+}
+
+/**
+ * Fair FIFO file-based GPU lock with instant dead-PID pruning (ESRCH).
+ * Prevents starvation and parallel WebGL context contention across worker processes.
+ */
+export async function withGpuLock(lockDir, fn, { timeoutMs = 30 * 60 * 1000, pollMs = 250, signal = null } = {}) {
+  if (typeof fn !== 'function') throw TypeError('withGpuLock: expected an async callback');
+  const queueDir = resolve(String(lockDir || '.gpu.queue'));
+  await mkdir(queueDir, { recursive: true });
+  const stamp = String(Date.now()).padStart(15, '0');
+  const ticketName = `${stamp}-${process.pid}-${Math.random().toString(36).slice(2, 8)}.ticket`;
+  const ticketPath = join(queueDir, ticketName);
+  await writeFile(ticketPath, JSON.stringify({ pid: process.pid, created: Date.now() }), 'utf8');
+  const deadline = Date.now() + timeoutMs;
+  try {
+    for (;;) {
+      signal?.throwIfAborted();
+      const entries = (await readdir(queueDir)).filter(f => f.endsWith('.ticket')).sort();
+      for (const name of entries) {
+        if (name === ticketName) break;
+        const m = name.match(/^\d+-(\d+)-/);
+        const pid = m ? Number(m[1]) : 0;
+        if (!isPidAlive(pid)) {
+          await rm(join(queueDir, name), { force: true }).catch(() => {});
+        }
+      }
+      const live = (await readdir(queueDir)).filter(f => f.endsWith('.ticket')).sort();
+      if (live[0] === ticketName) break;
+      if (Date.now() > deadline) throw Error(`withGpuLock: timed out after ${timeoutMs} ms waiting on ${queueDir}`);
+      await new Promise(r => setTimeout(r, pollMs));
+    }
+    return await fn();
+  } finally {
+    await rm(ticketPath, { force: true }).catch(() => {});
+  }
 }
 
 function escXml(s) {

@@ -5,8 +5,8 @@ import type {
 import type { PhotoCapture, PhotoFile, PhotoOptions, PhotoResult, PhotoSink, WarmPhotoOptions } from './photo.js';
 import type {
   AuditOptions, AuditReport, InspectReport, LightMeterOptions, LightMeterReport, MaterialSwatch, MaterialSwatchOptions,
-  MemoryGuard, PosePreview, PosePreviewOptions, PoseSubject, RigCheckOptions, RigInspectReport, ScaleAuditOptions, ScaleAuditReport,
-  ShaderHealth, ShaderHealthOptions, SightlineReport, SpatialMap, SpatialMapOptions, SubjectList, TunePatch, TuneResult
+  MemoryGuard, OffscreenControlsReport, PosePreview, PosePreviewOptions, PoseSubject, RigCheckOptions, RigInspectReport, ScaleAuditOptions, ScaleAuditReport,
+  ShaderHealth, ShaderHealthOptions, SightlineReport, SpatialMap, SpatialMapOptions, SubjectList, TouchTargetReport, TunePatch, TuneResult
 } from './rig-inspect.js';
 import type { Stage, WarmProgress } from './runtime.js';
 import type { PlanarReflection } from './planar.js';
@@ -252,6 +252,10 @@ export interface RigBase {
   materialSwatch(materials: Material | readonly Material[] | Record<string, Material>, options?: MaterialSwatchOptions): Promise<MaterialSwatch>;
   /** Front, right, back and left views of one actor, isolated under the sky and sun. */
   posePreview(actor: PoseSubject, options?: PosePreviewOptions): Promise<PosePreview>;
+  /** Visible interactive DOM controls smaller than `min` CSS px (default 24). */
+  touchTargets(options?: { min?: number; selector?: string }): Promise<TouchTargetReport>;
+  /** Visible interactive DOM controls extending outside the current viewport. */
+  offscreenControls(options?: { selector?: string; margin?: number }): Promise<OffscreenControlsReport>;
 }
 
 export interface StageRigHandle extends RigBase {

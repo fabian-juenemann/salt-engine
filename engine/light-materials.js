@@ -9,6 +9,7 @@
 // Salt's ambient unit (radiance, E / PI, see lighting.js and lightmap.js) to Three's irradiance (E).
 import {RedFormat, ShaderChunk, Vector2, Vector4} from 'three';
 import {addTextureUnits, hookMaterial, removeTextureUnits, snapshotUnits, textureUnits} from './material-hooks.js';
+import {replaceOnce as patchReplaceOnce} from './shader-patch.js';
 import {lightGLSL} from './lighting.js';
 import {RayReflections} from './ray-reflections.js';
 import {RayCandidates} from './ray-candidates.js';
@@ -76,8 +77,7 @@ function samplerCount(glsl) {
 }
 
 function replaceOnce(text, from, to, what) {
-  if (text.split(from).length !== 2) throw TypeError(`lightMaterials: ${what}`);
-  return text.replace(from, () => to);
+  return patchReplaceOnce(text, from, to, what, {scope: 'lightMaterials', strict: true});
 }
 
 // Remove one name from its "uniform <type> a,b,c;" statement. Throws unless it is declared exactly once.

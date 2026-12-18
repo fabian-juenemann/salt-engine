@@ -1,6 +1,6 @@
 {
   "name": "saltkit-webgl",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "license": "Apache-2.0",
   "description": "Salt Engine: lightweight, tree-shakeable WebGL2 3D toolkit tuned for integrated GPUs, with headless verification and Code-Mode MCP for AI agents.",
   "type": "module",
@@ -2182,6 +2182,11 @@
       "types": "./engine/black-hole.d.ts",
       "import": "./engine/black-hole.js",
       "default": "./engine/black-hole.js"
+    },
+    "./shader-patch": {
+      "types": "./engine/shader-patch.d.ts",
+      "import": "./engine/shader-patch.js",
+      "default": "./engine/shader-patch.js"
     }
   },
   "sideEffects": false,
