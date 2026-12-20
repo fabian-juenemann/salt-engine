@@ -1,4 +1,4 @@
-import type { Camera, Color, Group, Mesh, ShaderMaterial, SphereGeometry, Vector3, Vector4 } from 'three';
+import type { BufferGeometry, Camera, Color, Data3DTexture, Group, Mesh, PlaneGeometry, ShaderMaterial, SphereGeometry, Vector3, Vector4 } from 'three';
 
 export type StarFilterMode = 'true' | 'halpha' | 'coronagraph';
 
@@ -61,7 +61,19 @@ export function clamp(v: number, lo?: number, hi?: number): number;
 export function lerp(a: number, b: number, t: number): number;
 export function smoothstep(e0: number, e1: number, x: number): number;
 export function hashString(str: string): number;
-export function getSharedStarResources(lean?: boolean): { sphere: SphereGeometry; [key: string]: unknown };
+/** Shared across stars in one quality profile. Release once per acquisition. */
+export interface SharedStarResources {
+  readonly key: 'lean' | 'full';
+  readonly refs: number;
+  readonly field: Data3DTexture;
+  readonly fieldFreq: number;
+  readonly unitSphere: BufferGeometry;
+  readonly coronaSphere: SphereGeometry;
+  readonly loops: Readonly<Record<'solar' | 'active' | 'giant', BufferGeometry>>;
+  readonly glintQuad: PlaneGeometry;
+  release(): void;
+}
+export function getSharedStarResources(lean?: boolean): SharedStarResources;
 export const STAR_ARCHETYPES: Record<string, StarArchetypeSpec>;
 export const ARCHETYPE_NAMES: string[];
 export function buildStarspotArray(seed: number, count?: number, options?: Record<string, unknown>): Vector4[];

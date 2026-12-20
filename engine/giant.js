@@ -3,6 +3,7 @@ import {
   Mesh,RingGeometry,ShaderMaterial,SphereGeometry,Vector3
 } from 'three';
 import {random,smooth} from './math.js';
+import {WorldInverse} from './world-inverse.js';
 
 const vertex=`
  varying vec3 vLocal;
@@ -119,6 +120,7 @@ export class Giant{
  constructor({map=null,rings=false,flatten=.925,haze=0xffd791,seed=177,lean=false}={}){
    if(map&&!map.isTexture||!(Number.isFinite(flatten)&&flatten>0&&flatten<=1)||!Number.isInteger(seed))throw RangeError('Bad gas giant options');
    const root=this.root=new Group();
+   this._inverseRoot=new WorldInverse();
    this.strips=!map||rings?paint(seed):null;
    const u=this.uniforms={globe:{value:map},strips:{value:this.strips},eye:{value:new Vector3(0,0,5)},
      sun:{value:new Vector3(.97,.3,.2).normalize()},flatten:{value:flatten},haze:{value:new Color(haze)},drift:{value:0}};
@@ -135,7 +137,11 @@ export class Giant{
  }
  sample(time,camera,direction){
    const u=this.uniforms;
-   camera.getWorldPosition(u.eye.value);this.root.worldToLocal(u.eye.value);
+   if(camera.isVector3===true){
+     if(!Number.isFinite(camera.x)||!Number.isFinite(camera.y)||!Number.isFinite(camera.z))throw RangeError('Invalid camera position');
+     u.eye.value.copy(camera)
+   }else camera.getWorldPosition(u.eye.value);
+   this._inverseRoot.toLocal(this.root,u.eye.value);
    u.sun.value.copy(direction);
    if(u.sun.value.lengthSq()<1e-14||!Number.isFinite(time))throw RangeError('Invalid sun vector or time');
    // Uniform scale on root. Map the world direction into object coordinates.

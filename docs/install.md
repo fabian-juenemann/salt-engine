@@ -4,13 +4,17 @@ Salt Engine (`saltkit-webgl`) is an ESM WebGL2 package for browser projects. The
 
 Original Salt Engine code is licensed under **Apache-2.0** (see [LICENSE](../LICENSE)). The [provenance guide](./provenance.md) covers upstream materials and their conditions.
 
+## Building the local archive
+
+This release is distributed as a Git checkout. Use Node 24 for the development checks. From the repository root, `npm pack --ignore-scripts` creates the local archive described below. Keep the matching commit and archive digest together. The [archive check](../PACKAGE-CHECK.md) in the source repository records the tool versions, scope and digest of the local test. A different npm version can produce a different archive.
+
 ## First run
 
-Put `saltkit-webgl-2.0.1.tgz` in a fresh project directory. In the source workspace it is produced under `dist/`. The following commands use the local Salt archive. npm may fetch the two specified third-party packages if they are missing.
+Put `saltkit-webgl-2.2.0.tgz` in a fresh project directory. The following commands use the local Salt archive. npm may fetch the two specified third-party packages if they are missing.
 
 ```sh
 npm init -y
-npm install ./saltkit-webgl-2.0.1.tgz three@0.187.0
+npm install ./saltkit-webgl-2.2.0.tgz three@0.187.0
 npm install --save-dev esbuild@0.28.2
 node node_modules/saltkit-webgl/examples/quickstart-run.mjs
 ```
@@ -43,17 +47,17 @@ Add `--build` to write the two pages to a new `salt-example-canvas/` folder. Bot
 For offline installation use `npm install --offline` with pre-cached dependencies or local files. The toolkit archive deliberately excludes Three.js, native binaries, media assets, development dependencies and test data. With an existing local Three installation you can install the browser package into a new app using local inputs only.
 
 ```sh
-npm install --offline --install-links --ignore-scripts ./saltkit-webgl-2.0.1.tgz ../existing-app/node_modules/three
+npm install --offline --install-links --ignore-scripts ./saltkit-webgl-2.2.0.tgz ../existing-app/node_modules/three
 ```
 
 Use a bundler already available in the app, or provide esbuild and its platform binary separately. The optional CLI and native baker are independent of browser startup.
 
 ## Updating a local installation
 
-The version alone does not identify a development build. Different local archives can all report `1.0.0`. Record the archive SHA-256 and compare it with `archive.sha256` in the matching `checks/package-install.json` supplied by the builder. This command prints the digest without unpacking the file.
+The version alone cannot identify a development build. Different local archives can all report `2.2.0`. Compare the digest supplied by the builder with the file you received. This command prints the digest without unpacking the file.
 
 ```sh
-node --input-type=module -e "import {readFileSync} from 'node:fs'; import {createHash} from 'node:crypto'; console.log(createHash('sha256').update(readFileSync('saltkit-webgl-2.0.1.tgz')).digest('hex'))"
+node --input-type=module -e "import {readFileSync} from 'node:fs'; import {createHash} from 'node:crypto'; console.log(createHash('sha256').update(readFileSync('saltkit-webgl-2.2.0.tgz')).digest('hex'))"
 ```
 
 Keep the archive alongside the consuming project's `package.json` and `package-lock.json`. To distinguish snapshots, append the first 12 digest characters to each archive filename before installing it. Run `npm install ./actual-filename.tgz` with that file to update the dependency and integrity hash, then verify the lock with `npm ci` in a fresh copy. Replacing the bytes behind a locked filename can produce `EINTEGRITY` on a clean machine. The same explicit install command refreshes a reused filename.
@@ -151,9 +155,25 @@ The installed [README](../README.md) maps public modules to their runtime export
 
 ## Verify a source checkout
 
-With the development dependencies installed, `node tools/package.mjs --index` refreshes the generated entry points after adding modules. It reports missing declarations without invoking npm. `npm run packlocal` builds an allowlisted archive. `npm run check-package` builds a fresh archive, installs it offline into a temporary consumer, checks ESM and TypeScript exports and runs both programs in local Chrome. The checker uses Node 24, npm 11 and an installed Chrome. See `checks/package-install.json` in the workspace for the archive digest, included modules, raw and gzip byte counts and browser checks.
+The documentation and package checks use Node, Three.js and TypeScript. Install the matching Three.js declarations to check types. The following commands read the current files without building an archive, invoking npm or starting a browser.
 
-For an intermediate check on a machine without Chrome, run `node tools/check-package.mjs --draft --no-browser`. Draft mode prints diagnostics, tolerates incomplete declarations and leaves the previous archive and report in place. Run the full check before relying on a new build.
+```sh
+node tools/package.mjs --check
+node tools/update-ai-reference.mjs --check
+node tools/check-package.mjs --check
+```
+
+After a deliberate change to the package, regenerate the entry points first, then the reference, then the file inventory. Run the read-only checks again. The reference covers each typed module path. The file inventory also includes documentation and other public assets.
+
+```sh
+node tools/package.mjs --index
+node tools/update-ai-reference.mjs --write
+node tools/package.mjs --manifest
+```
+
+The [astronomical rendering guide](astronomical-scenes.md) covers the optional relative eye helper, the volume pass and diagnostics. Browser measurements and offline installation trials are separate from these local package checks.
+
+## Interpreting earlier browser reports
 
 The size comparison uses the same source, target and dependencies. The unoptimized case disables tree shaking and ignores side-effect annotations. The minified-only case retains those settings. The optimized case enables both tree shaking and minification. The checker verifies that a standard minified esbuild bundle produces identical files. These measurements compare build settings on one revision. Gzip measures transfer size. Installed bytes sum file contents and exclude filesystem allocation overhead.
 

@@ -12,6 +12,7 @@ export class Giant{
  readonly root:Group;
  readonly shell:Mesh;
  readonly rings?:Mesh;
- sample(time:number,camera:PerspectiveCamera,direction:Vector3):this;
+ /** Reuse one world position when several planets share the same camera pose. */
+ sample(time:number,camera:PerspectiveCamera|Vector3,direction:Vector3):this;
  dispose():void;
 }

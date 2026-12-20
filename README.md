@@ -31,7 +31,7 @@ You compose plain ES modules or editable scenes, bundle them into a static folde
 | **Integrated-GPU first** | Shared GPU-memory leasing (`ImageBank`), automatic `DeviceBudget`, adaptive quality tiers (`full` / `lean`), subrect resolution scaling, `Stage` frame pacing, resumable idle shader prewarming targeting the active HDR pass (`./prewarm`), HDR filmic post-processing (`LensPass` with ACES Filmic tone mapping, restrained bloom, `LensGlare`), universal resolution and aspect-ratio framing (`./viewport`), and an optional CPU Canvas 2D fallback (`./fallback`) when WebGL2 is unavailable. |
 | **Code Mode (MCP & CLI)** | Instead of dumping dozens of tool schemas into an agent's context window, `salt mcp` defaults to **Code Mode** with just **2 tools**: `salt_sdk` and `salt_code`. An agent reads one compact `6.1 KB` typed TypeScript SDK once, then batches multi-step searches, scene edits, builds, headless captures, shader checks, and audits across **50 `salt.*` methods** and **10 built-in workflows** in a single JS call - returning only the compact summary. (`--legacy-tools` exposes individual tools when needed.) |
 | **Headless & easy for agents** | Built so AI coding agents can build, render, inspect, and verify without flying blind. Ships with `llms.txt`, `LLMS.md`, `manifest.json`, and `salt.browser()` (`start`, `eval`, `wait`, `shot`, `scrub`, `click`, `key`, `viewport`, `reload`, `status`, `stop`, powered by optional `playwright-core`), a live inspection rig (`rig.inspect`, `rig.tune`, `rig.shaderHealth`, `rig.lightMeter`, `rig.sightlines`, `rig.scaleAudit`, `rig.memoryGuard`, `rig.spatialMap`, `rig.audit`, `rig.photo`), plus `capture`, `verify`, `ablate`, `sweep`, `playtestBot`, `cinemaBoard`, and `crossDeviceMatrix`. |
-| **Super small & modular** | Marked `"sideEffects": false` with **448** fine-grained subpath exports (`444` indexed subpaths). Only `three@0.187.0` is required; physics (`cannon-es`), imaging (`sharp`), BVH (`three-mesh-bvh`), bundling (`esbuild`), and headless browser automation (`playwright-core`) are all optional peers. Zero bundled media packs or native binaries. |
+| **Modular imports** | Salt 2.2.0 has 454 public paths, including 441 typed paths, and four explicitly blocked paths. Modules are marked side effect free. The required peer is `three@0.187.0`. |
 
 Also included: procedural astronomy and world modules (`./stellar` with 12 HDR-calibrated star archetypes and Pecaut-Mamajek `(BP-RP)` physics, `./galaxy-warped`, `./black-hole` geodesic Schwarzschild lensing, `./globe`, `./deep-field`, `./qc-audit`), 2-finger pinch tracking (`./pinch`), synchronous PNG screenshot capture (`./screenshot`), lazy-upgrading cubemap skyboxes (`./cubemap-sky`), parametric hard-surface CAD (`salt sculta`), offline asset packing (`salt pack`), flora, weather, water, acoustics, and 44 compact `.motion` skeletal clips.
 
@@ -42,20 +42,19 @@ Salt Engine is the engine used to build [**When Stars Grow Dark**](https://githu
 - **Live 3D documentary:** [fabian-juenemann.github.io/when-stars-grow-dark](https://fabian-juenemann.github.io/when-stars-grow-dark/)
 - **Documentary source repository:** [github.com/fabian-juenemann/when-stars-grow-dark](https://github.com/fabian-juenemann/when-stars-grow-dark) (`Apache-2.0` code / `CC BY-NC 4.0` data & docs)
 - **Companion catalogue pipeline & verifier:** [github.com/fabian-juenemann/gaia-dr4-dip-candidates](https://github.com/fabian-juenemann/gaia-dr4-dip-candidates) (`Apache-2.0` code)
-- **Zenodo dataset (`v1.0.0-stage1-pk1896c`):** Version DOI [`10.5281/zenodo.25324447`](https://doi.org/10.5281/zenodo.25324447) · Concept DOI [`10.5281/zenodo.25324446`](https://doi.org/10.5281/zenodo.25324446)
+- The documentary uses the [LIVE v1.0.1 dataset](https://doi.org/10.5281/zenodo.25384688).
 
 ## Measured footprint
 
-All sizes below are measured directly against `saltkit-webgl` `2.0.1` and the standalone production build of *When Stars Grow Dark* (no estimates):
+The 2.2.0 WebGL core sample bundles `Stage`, `features` and `LensPass` from the root with `DeviceBudget` from `saltkit-webgl/device-budget`. With Three.js external, esbuild 0.28.2, ES2022, ESM and minification, the sample measures 189,543 bytes or 65,362 bytes with gzip level 6. The complete package exposes 441 typed paths. The size of an application depends on which modules and assets it uses.
 
-| Artifact | Measured size | Notes |
-| --- | --- | --- |
-| Minimal WebGL2 core (`Stage`, `DeviceBudget`, `features`, `LensPass`) | **181.6 KB** min / **62.8 KB** gzip | Bundled with `esbuild`, `three` external |
-| Code-Mode TypeScript SDK (`salt sdk`) | **6.1 KB** (`6,089` bytes) | Complete typed interface for all 50 `salt.*` methods |
-| Full production app (*When Stars Grow Dark*, `dist/app.js`) | **1.56 MB** raw / **483.0 KB** gzip | Includes Three.js r187 + all used Salt modules + custom shaders & HUD |
-| Complete repository (excluding `.git`) | **~18.5 MB** | `645` JS/MJS files, `427` `.d.ts` files, `272` docs, `44` `.motion` clips, `270` examples |
+The [Milky Way measurements](MILKY-WAY.md#construction-and-memory) compare the 2.1.0 and 2.2.0 build times and array buffers. The larger model is more expensive to generate. Test [GPU timing, frame reuse and the visible portion of the volume](docs/astronomical-scenes.md) at the intended resolution on your device.
 
-On a Windows laptop with integrated AMD Radeon graphics (`0x15BF`, ANGLE D3D11, `1280x800` at DPR `2`, adaptive pixel budget capped to `~1.92M` px), *When Stars Grow Dark* runs at **60 FPS** (`~16.9 ms/frame`) in Chrome and completes the full documentary in Firefox 162 with `0` errors (`~47-88 MB` JS heap, `10-43` draw calls measured across the documentary & star map).
+## New in 2.2.0
+
+[Astronomical scenes](docs/astronomical-scenes.md) can resolve a distant point into a galaxy, keep the same sight line across large changes of scale and reverse a passage through a stellar field. [Filament fields](docs/filament-field.md) and projected point selection use compact buffers. Camera and scene revisions let unchanged volume passes rest. Shared stellar resources, upload cancellation and shader variants have explicit lifetime and cache checks.
+
+For a source checkout, install the development dependencies with `npm install --ignore-scripts`. Run `npm test` to check the engine and TypeScript examples. Run `npm run check:package` to verify the package inventory, public imports and generated API reference. These checks do not start a browser.
 
 ## Quick install
 
@@ -73,7 +72,7 @@ For a local sibling checkout, pass `--install-links` so npm copies the package n
 npm install --install-links file:../salt-engine three@0.187.0
 ```
 
-Or install from a local tarball (`npm install ./saltkit-webgl-2.0.1.tgz three@0.187.0`). Optional peers (`cannon-es`, `three-mesh-bvh`, `sharp`, `playwright-core`, `@types/three`) are only needed for the modules or offline headless tools that use them.
+Or install from a local tarball (`npm install ./saltkit-webgl-2.2.0.tgz three@0.187.0`). Optional peers (`cannon-es`, `three-mesh-bvh`, `sharp`, `playwright-core`, `@types/three`) are only needed for the modules or offline headless tools that use them.
 
 ### Minimal example
 
@@ -127,12 +126,12 @@ Built-in 1-call workflows (`salt.workflows()` / `salt.run(name)`): `orient-and-p
 | Folder / File | Purpose |
 | --- | --- |
 | `engine/` | Core WebGL2 & Canvas 2D ES modules, shaders, TypeScript declarations (`.d.ts`), and CLI/MCP entrypoints (`ai.mjs`, `cook.mjs`). |
-| `docs/` | `272` Markdown guides covering rendering, lighting, budgets, camera framing, audio, headless capture, and install recipes, plus the README banner in `docs/assets/`. |
+| `docs/` | Markdown guides covering rendering, lighting, budgets, camera framing, audio, headless capture, and install recipes, plus the README banner in `docs/assets/`. |
 | `examples/` | Runnable browser starters (`quickstart-run.mjs`, WebGL2 and Canvas 2D) and showcase scenes (`270` files). |
 | `dist/` | Indexed AI reference (`ai-reference.json`) and `44` compact `.motion` skeletal animation clips with credits. |
-| `tools/` | Lightweight helper client (`salt-client.mjs`). |
+| `tools/` | Client (`salt-client.mjs`), package generator and validation tools. |
 | `llms.txt` / `LLMS.md` / `API.md` | Agent-first entrypoints and API reference. |
-| `manifest.json` | Machine-readable subpath index (`444` subpaths) and SHA-256 inventory of repository files. |
+| `manifest.json` | Machine-readable subpath index (454 public paths) and SHA-256 inventory of files shipped in the package. |
 | `LICENSE` / `NOTICE.txt` | Apache-2.0 licence and complete upstream third-party notices. |
 
 ## Honest limits
@@ -147,6 +146,7 @@ Built-in 1-call workflows (`salt.workflows()` / `salt.run(name)`): `orient-and-p
 ## Documentation
 
 - [Install and run](docs/install.md)
+- [Drawing large astronomical scenes](docs/astronomical-scenes.md)
 - [API reference](API.md)
 - [AI / MCP guide](LLMS.md) · [Compact index](llms.txt)
 - [Provenance and distribution](docs/provenance.md)

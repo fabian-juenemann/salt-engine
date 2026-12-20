@@ -1,6 +1,6 @@
 {
   "name": "saltkit-webgl",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "license": "Apache-2.0",
   "description": "Salt Engine: lightweight, tree-shakeable WebGL2 3D toolkit tuned for integrated GPUs, with headless verification and Code-Mode MCP for AI agents.",
   "type": "module",
@@ -455,6 +455,11 @@
       "import": "./engine/fibres.js",
       "default": "./engine/fibres.js"
     },
+    "./filament-field": {
+      "types": "./engine/filament-field.d.ts",
+      "import": "./engine/filament-field.js",
+      "default": "./engine/filament-field.js"
+    },
     "./fixtures": {
       "types": "./engine/fixtures.d.ts",
       "import": "./engine/fixtures.js",
@@ -525,10 +530,20 @@
       "import": "./engine/gait.js",
       "default": "./engine/gait.js"
     },
+    "./galactic-structure": {
+      "types": "./engine/galactic-structure.d.ts",
+      "import": "./engine/galactic-structure.js",
+      "default": "./engine/galactic-structure.js"
+    },
     "./galaxy": {
       "types": "./engine/galaxy.d.ts",
       "import": "./engine/galaxy.js",
       "default": "./engine/galaxy.js"
+    },
+    "./galaxy-field": {
+      "types": "./engine/galaxy-field.d.ts",
+      "import": "./engine/galaxy-field.js",
+      "default": "./engine/galaxy-field.js"
     },
     "./game": {
       "types": "./engine/game.d.ts",
@@ -980,6 +995,11 @@
       "import": "./engine/plume-effects.js",
       "default": "./engine/plume-effects.js"
     },
+    "./point-visibility": {
+      "types": "./engine/point-visibility.d.ts",
+      "import": "./engine/point-visibility.js",
+      "default": "./engine/point-visibility.js"
+    },
     "./pollinators": {
       "types": "./engine/pollinators.d.ts",
       "import": "./engine/pollinators.js",
@@ -1180,10 +1200,30 @@
       "import": "./engine/replay.js",
       "default": "./engine/replay.js"
     },
+    "./resolved-galaxy": {
+      "types": "./engine/resolved-galaxy.d.ts",
+      "import": "./engine/resolved-galaxy.js",
+      "default": "./engine/resolved-galaxy.js"
+    },
     "./resources": {
       "types": "./engine/resources.d.ts",
       "import": "./engine/resources.js",
       "default": "./engine/resources.js"
+    },
+    "./gpu-samples": {
+      "types": "./engine/gpu-samples.d.ts",
+      "import": "./engine/gpu-samples.js",
+      "default": "./engine/gpu-samples.js"
+    },
+    "./relative-eye": {
+      "types": "./engine/relative-eye.d.ts",
+      "import": "./engine/relative-eye.js",
+      "default": "./engine/relative-eye.js"
+    },
+    "./rest-frame": {
+      "types": "./engine/rest-frame.d.ts",
+      "import": "./engine/rest-frame.js",
+      "default": "./engine/rest-frame.js"
     },
     "./retarget": {
       "types": "./engine/retarget.d.ts",
@@ -1384,6 +1424,11 @@
       "types": "./engine/sky-bolt.d.ts",
       "import": "./engine/sky-bolt.js",
       "default": "./engine/sky-bolt.js"
+    },
+    "./sky-picker": {
+      "types": "./engine/sky-picker.d.ts",
+      "import": "./engine/sky-picker.js",
+      "default": "./engine/sky-picker.js"
     },
     "./sky-shade": {
       "types": "./engine/sky-shade.d.ts",
@@ -2202,6 +2247,7 @@
     "dist/ai-reference.json",
     "manifest.json",
     "README.md",
+    "MILKY-WAY.md",
     "API.md",
     "NOTICE.txt",
     "tools/salt-client.mjs",
@@ -2209,6 +2255,16 @@
     "llms.txt",
     "LICENSE"
   ],
+  "scripts": {
+    "test": "node --test --test-concurrency=1 tests/*.test.mjs && npm run test:types && npm run check:package",
+    "test:types": "tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext tests/root.types.mts tests/galaxy-volume.types.mts tests/resolved-galaxy.types.mts tests/stellar.types.mts",
+    "check:package": "node tools/package.mjs --check && node tools/update-ai-reference.mjs --check && node tools/check-package.mjs --check"
+  },
+  "devDependencies": {
+    "@types/three": "0.187.0",
+    "three": "0.187.0",
+    "typescript": "6.0.3"
+  },
   "peerDependencies": {
     "cannon-es": "^0.20.0",
     "sharp": "^0.34.5",

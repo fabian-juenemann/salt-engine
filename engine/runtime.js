@@ -16,6 +16,34 @@ export function frontToBack(a,b){
 const even=v=>Math.max(2,2*Math.round(v/2));
 const evenDown=v=>Math.max(2,2*Math.floor(v/2));
 
+// A narrow image can exceed one hardware limit while still meeting the pixel
+// budget. Read the limits once per context, never during a scale change.
+function rasterBounds(renderer){
+  if(renderer.isCanvasRenderer)return null;
+  const gl=renderer.getContext?.();
+  const read=key=>{
+    if(key!==undefined)try{return gl.getParameter(key)}catch{}
+  };
+  const edge=value=>Number.isFinite(value)&&value>=2?evenDown(value):Infinity;
+  const texture=renderer.capabilities?.maxTextureSize??read(gl?.MAX_TEXTURE_SIZE);
+  const side=Math.min(edge(texture),edge(read(gl?.MAX_RENDERBUFFER_SIZE)));
+  const viewport=read(gl?.MAX_VIEWPORT_DIMS);
+  return {x:Math.min(side,edge(viewport?.[0])),y:Math.min(side,edge(viewport?.[1]))}
+}
+function fitScale(w,h,scale,bounds){
+  // An edge that already rounds into range must leave the other axis alone.
+  if(!bounds||even(w*scale)<=bounds.x&&even(h*scale)<=bounds.y)return scale;
+  return Math.min(scale,bounds.x/w,bounds.y/h)
+}
+
+// A link may outlive a graphics context. Clearing the batch callback releases
+// the stage even if an old driver promise never settles.
+function waitForLink(batch,pending){
+  batch.count++;
+  const complete=()=>{if(--batch.count===0)batch.resume?.()};
+  Promise.resolve(pending).then(complete,complete)
+}
+
 // Mean, quantiles and the count of frames over 40 ms for the first m entries.
 function distribution(data,m){
   if(!m)return null;
@@ -66,7 +94,7 @@ export class FrameStats{
     this.gpu=new Float32Array(this.capacity);this.reset()
   }
   reset(){this.i=this.j=0;this.invalidate()}
-  invalidate(){this.epoch=((this.epoch||0)+1)|0;this.lastGpu=0}
+  invalidate(){this.epoch=((this.epoch||0)+1)|0;this.gpuStart=this.j;this.lastGpu=0}
   add(dt,cpu){const i=this.i++%this.capacity;this.frame[i]=dt;this.cpu[i]=cpu}
   gpuSample(ms){if(ms>0&&ms<5000){this.lastGpu=ms;this.gpu[this.j++%this.capacity]=ms}}
   read(){
@@ -80,25 +108,43 @@ export class FrameStats{
 // next. Results are read several frames later; their sum is the frame time.
 class Timer{
   constructor(gl,stats){
-    this.gl=gl;this.stats=stats;this.ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    this.gl=gl;this.stats=stats;
+    try{this.ext=gl.getExtension('EXT_disjoint_timer_query_webgl2')}catch{this.ext=null}
     this.frames=[];
-    for(let i=0;i<RING;i++)this.frames.push({queries:new Array(SEGMENTS).fill(null),names:new Uint8Array(SEGMENTS),n:0,epoch:0});
-    this.sums=new Float64Array(TOTAL);this.read=this.count=0;this.active=null;this.sink=null
+    if(this.ext)for(let i=0;i<RING;i++)this.frames.push({queries:new Array(SEGMENTS).fill(null),names:new Uint8Array(SEGMENTS),n:0,epoch:0});
+    this.sums=this.ext?new Float64Array(TOTAL):null;this.read=this.count=0;this.active=null;this.sink=null
   }
   begin(){
     const {gl,ext,stats,frames,sums}=this;
     if(!ext||gl.isContextLost()||this.active)return 0;
-    let fresh=0;
-    while(this.count){
-      const item=frames[this.read];
+    let fresh=0,ready=0,limit=this.count;
+    // Keep the usual single result or an empty queue cheap. After two
+    // ready frames, a ready tail covers all earlier queries of this type.
+    while(ready<limit){
+      const item=frames[(this.read+ready)%RING];
       if(!gl.getQueryParameter(item.queries[item.n-1],gl.QUERY_RESULT_AVAILABLE))break;
-      if(gl.getParameter(ext.GPU_DISJOINT_EXT)){
-        this.dispose();stats.invalidate();fresh=0;break
+      // WebGL keeps availability fixed during this task. One disjoint
+      // check covers all the completed queries. A missing reply can
+      // precede the context loss event.
+      if(!ready){
+        const disjoint=gl.getParameter(ext.GPU_DISJOINT_EXT);
+        if(disjoint||disjoint==null){this.dispose();stats.invalidate();break}
       }
+      if(++ready===2&&limit>3){
+        const tail=frames[(this.read+limit-1)%RING];
+        if(gl.getQueryParameter(tail.queries[tail.n-1],gl.QUERY_RESULT_AVAILABLE)){ready=limit;break}
+        limit--
+      }
+    }
+    while(ready>0){
+      ready--;
+      const item=frames[this.read];
       if(item.epoch===stats.epoch){
         sums.fill(0);let total=0;
         for(let k=0;k<item.n;k++){
-          const ms=gl.getQueryParameter(item.queries[k],gl.QUERY_RESULT)*.000001;
+          const ns=gl.getQueryParameter(item.queries[k],gl.QUERY_RESULT);
+          if(ns==null){this.dispose();stats.invalidate();return 0}
+          const ms=ns*.000001;
           sums[item.names[k]]+=ms;total+=ms
         }
         if(total>0&&total<5000){
@@ -112,6 +158,8 @@ class Timer{
     const item=frames[(this.read+this.count)%RING];
     item.n=0;item.epoch=stats.epoch;this.active=item;
     this.mark(OTHER);
+    // An allocation failure invalidates future timings. A completed sample
+    // has already reached its sink and still describes the previous frame.
     if(!item.n)this.active=null;
     return fresh
   }
@@ -125,8 +173,14 @@ class Timer{
     }
     let q=item.queries[item.n];
     if(!q){
-      q=gl.createQuery();
-      if(!q){if(item.n){this.count++;}this.active=null;return}
+      try{q=gl.createQuery()}catch{q=null}
+      if(!q){
+        // The previous segment has already ended. A partial set cannot time a
+        // frame. Fall back to the CPU until a fresh timer is constructed.
+        this.active=null;this.dispose();this.ext=null;this.frames.length=0;
+        this.stats.j=0;this.stats.invalidate();
+        return
+      }
       item.queries[item.n]=q
     }
     item.names[item.n++]=index;
@@ -232,7 +286,9 @@ export class FramePacer{
   // refreshes, 28.8 fps at 144 Hz, 25 at 75 Hz. divisor (photoreal30) always
   // uses ceil(hz / 30.5) refreshes: 30.0 fps at 60 and 120 Hz, 28.8 at 144 Hz.
   get interval(){
-    const p=this.fps>0?1000/this.fps:0,v=this.period;
+    const p=this.fps>0?1000/this.fps:0;
+    if(!p||(!this.locked&&!this._divisor))return p;
+    const v=this.period;
     if(p&&this._divisor)return v*(this._div=divisorFor(1000/v,this._div));
     if(!(p&&this.locked&&v<14.5))return p;
     return v*Math.max(1,p<25?Math.floor(p/.9/v):Math.ceil(1000/(v*(this.fps+.5))))
@@ -278,7 +334,7 @@ export class FramePacer{
         if(++this.window>=96){this.native=this.span/this.window;this.window=this.span=0;this._settle()}
       }
     }else this._lastD=0
-    const p=this.interval,v=this.period;
+    const p=this.interval,v=p?this.period:0;
     if(p&&this._divisor){
       // photoreal30 counts whole refreshes: each tick adds its delta in refreshes,
       // rounded, so jitter never adds or loses one. The frame draws on the divisor-th
@@ -324,6 +380,7 @@ export class Stage{
     // dimensions is the size of the rendered scene, output the size of the canvas.
     // They differ only with scaling 'internal' and a pass that can enlarge.
     this.scaling='canvas';this.output=new Vector2();this._inner=false;
+    this._rasterBounds=rasterBounds(this.renderer);
     this.maxPixels=maxPixels;this.maxDpr=2;this.dpr=1;this.dimensions=new Vector2();this.time=0;this.frame=0;this.paused=false;
     // Subrect resolution (photoreal30): pass targets stay at ceiling, dimensions moves inside it.
     this.ceiling=new Vector2();this._subrect=null;this.governor=null;this._warmSet=null;
@@ -365,11 +422,15 @@ export class Stage{
     if(this.ownsRenderer)trackForLoss(this.renderer,this.handles);
     this._lost=e=>{
       e.preventDefault();this.lost=true;this.timer=null;this._sync();
+      for(const entry of this._reveals)entry.restart();
       try{releaseForLoss(this.scene,this.handles,this.pass)}finally{this.onContext?.(true)}
     };
     this._restored=()=>{
       this.lost=false;if(this.ownsRenderer)trackForLoss(this.renderer,this.handles);
       this.stats.reset();this.spikes.cut();this.frame=0;this.budget.clear(true);
+      this._resetPasses();
+      if(this._probe)this._restartSamples(this._probe);
+      this._rasterBounds=rasterBounds(this.renderer);
       this._syncTimer();
       this.dimensions.set(0,0);this.output.set(0,0);this.resize(this.width,this.height);this._sync();this.onContext?.(false)
     };
@@ -395,7 +456,7 @@ export class Stage{
         this.drawing=true;
         try{this.draw(Math.min(ms/1000,.12),ms)}catch(error){failure=error}finally{this.drawing=false}
       }
-      if(!this.continuous&&!this.remaining)this.inactive=true;
+      if(!this.continuous&&!this.remaining&&!this._probe)this.inactive=true;
       else this._wake();
       // A throwing frame callback reaches the page, but the frame loop keeps running.
       if(failure)throw failure
@@ -406,11 +467,13 @@ export class Stage{
     const changed=w!==this.width||h!==this.height;
     if(changed&&this._nextScale){this._nextScale=0;this.budget.clear()}
     this.width=w;this.height=h;if(this.lost)return this;
-    const limit=Math.min(1,Math.sqrt(this.maxPixels/(w*h))),f=this.budget.scale*limit;
+    const limit=Math.min(1,Math.sqrt(this.maxPixels/(w*h)));
     if(this._subrect&&this.pass?.subrect===true)return this._resizeSubrect(w,h,limit,changed,redraw);
+    const f=fitScale(w,h,this.budget.scale*limit,this._rasterBounds);
     const width=even(w*f),height=even(h*f);
     this._inner=this._enlarges();
-    const k=this._inner?Math.max(f,this.budget.max*limit):f,outX=even(w*k),outY=even(h*k);
+    const k=this._inner?Math.max(f,fitScale(w,h,this.budget.max*limit,this._rasterBounds)):f;
+    const outX=even(w*k),outY=even(h*k);
     if(this.camera.isPerspectiveCamera&&this.camera.aspect!==w/h){this.camera.aspect=w/h;this.camera.updateProjectionMatrix()}
     const canvas=this.output.x!==outX||this.output.y!==outY,image=this.dimensions.x!==width||this.dimensions.y!==height;
     if(canvas||image){
@@ -427,7 +490,7 @@ export class Stage{
   _resizeSubrect(w,h,limit,changed,redraw){
     const dpr=Math.max(1,Math.min(this.maxDpr||2,Number(this.canvas?.ownerDocument?.defaultView?.devicePixelRatio??globalThis.devicePixelRatio)||1));
     this.dpr=dpr;
-    const pw=w*dpr,ph=h*dpr,plim=Math.min(1,Math.sqrt(this.maxPixels/(pw*ph)));
+    const pw=w*dpr,ph=h*dpr,plim=fitScale(pw,ph,Math.min(1,Math.sqrt(this.maxPixels/(pw*ph))),this._rasterBounds);
     const s=this._subrect,outX=even(pw*plim),outY=even(ph*plim);
     let cx=even(outX*s.max),cy=even(outY*s.max);
     if(cx*cy>s.maxPixels){const k=Math.sqrt(s.maxPixels/(cx*cy));cx=evenDown(cx*k);cy=evenDown(cy*k)}
@@ -504,10 +567,23 @@ export class Stage{
     return this.resize(this.width,this.height)
   }
   use(task){this.tasks.add(task);return ()=>this.tasks.delete(task)}
-  own(item){this.handles.add(item);return item}
+  own(item){
+    if(this.disposed)this._disposeHandle(item);
+    else this.handles.add(item);
+    return item
+  }
+  // Async loads can complete after teardown. Keep the same once-only ownership
+  // semantics for late or re-entrant arrivals without retaining the resources.
+  _disposeHandle(item){
+    if(this._releasedHandles?.has(item))return;
+    const dispose=item?.dispose;
+    if(typeof dispose!=='function')return;
+    (this._releasedHandles??=new WeakSet()).add(item);
+    dispose.call(item)
+  }
   _ready(){return this.running&&!this.holds&&!this.paused&&!this.lost&&!this.hidden&&!this.outside}
   _wake(){
-    if(this.raf===null&&!this.drawing&&this._ready()&&(this.continuous||this.remaining))
+    if(this.raf===null&&!this.drawing&&this._ready()&&(this.continuous||this.remaining||this._probe))
       this.raf=requestAnimationFrame(this._loop)
   }
   _activity(){
@@ -568,6 +644,13 @@ export class Stage{
     for(const listener of this._budget){try{listener(event)}catch(error){this._frameError(error,'budget')}}
   }
   // Pass times: GPU queries when available, otherwise the script time between marks.
+  _resetPasses(){
+    this._passN=0;this._passSource=null;this._passAvg.fill(0);this._passExt=this._passM3=false
+  }
+  // A probe reports one clock and one context. Retain its original deadline.
+  _restartSamples(probe){
+    probe.n=probe.drawn=probe.intervals=0;probe.source=null;probe.sums.fill(0)
+  }
   _feedPasses(sums,total,source){
     if(source!==this._passSource){this._passSource=source;this._passN=0}
     const avg=this._passAvg,a=1/Math.min(++this._passN,30);
@@ -577,6 +660,7 @@ export class Stage{
   _gpuFrame(sums,total){
     const probe=this._probe;
     if(probe){
+      if(probe.source==='cpu')this._restartSamples(probe);
       if(probe.n<probe.frames){probe.gpu[probe.n++]=total;for(let k=0;k<TOTAL;k++)probe.sums[k]+=sums[k];probe.source='gpu'}
       return
     }
@@ -587,6 +671,7 @@ export class Stage{
     for(let k=0;k<TOTAL;k++)total+=sums[k];
     const probe=this._probe;
     if(probe){
+      if(probe.source==='gpu')this._restartSamples(probe);
       if(probe.n<probe.frames){probe.n++;for(let k=0;k<TOTAL;k++)probe.sums[k]+=sums[k];probe.source='cpu'}
       return
     }
@@ -617,7 +702,9 @@ export class Stage{
     this._probe=probe;
     pacer.fps=0;pacer.locked=false;pacer.resync();this.stats.invalidate();
     probe.timeout=setTimeout(()=>{if(this._probe===probe)this._finishProbe()},Math.max(3000,frames*250));
-    this.request(frames+16);
+    // Keep drawing while the probe is live. The allowance for delayed GPU
+    // results is an upper bound and must not extend an application's requests.
+    this._wake();
     return probe.promise
   }
   _finishProbe(){
@@ -625,7 +712,10 @@ export class Stage{
     this._probe=null;clearTimeout(probe.timeout);
     const pacer=this.pacer;
     pacer.fps=probe.fps;pacer.locked=probe.locked;pacer.resync();
-    this.stats.invalidate();this.budget.clear();this.request();
+    this.stats.invalidate();this.budget.clear();
+    if(!this.continuous&&!this.remaining&&this.raf!==null){
+      cancelAnimationFrame(this.raf);this.raf=null;this.inactive=true
+    }
     let sum=0;for(let i=0;i<probe.intervals;i++)sum+=probe.frame[i];
     const frameMs=probe.intervals?sum/probe.intervals:0,n=probe.n,avg=new Float64Array(TOTAL+1);
     for(let k=0;k<TOTAL;k++){avg[k]=n?probe.sums[k]/n:0;avg[TOTAL]+=avg[k]}
@@ -659,17 +749,21 @@ export class Stage{
     const programs=()=>this.renderer.info?.programs?.length??0;
     return new Promise(resolve=>{
       let frames=0,compiled=0,next=0,waiting=null,off=null;
-      const entry={finish:()=>{
-        if(!this._reveals.delete(entry))return;
-        off?.();object.visible=visible;
-        resolve({compiled,frames,ms:Math.round(performance.now()-start)})
-      }};
+      const resume=()=>{waiting=null;this.request()};
+      const detach=()=>{if(waiting)waiting.resume=null;waiting=null};
+      const entry={
+        restart:()=>{detach();next=compiled=0},
+        finish:()=>{
+          if(!this._reveals.delete(entry))return;
+          detach();off?.();object.visible=visible;
+          resolve({compiled,frames,ms:Math.round(performance.now()-start)})
+        }
+      };
       this._reveals.add(entry);
       if(!queue.length){entry.finish();return}
       off=this.use(()=>{
         frames++;
-        if(waiting&&!waiting.done)return;
-        waiting=null;
+        if(waiting)return;
         let made=0,looked=0;
         while(next<queue.length&&made<perFrame&&looked<256){
           root.item=queue[next++];looked++;
@@ -686,12 +780,15 @@ export class Stage{
             made++;compiled+=added;
             const list=this.renderer.info.programs;
             for(let i=list.length-added;i<list.length;i++)this._revealed.add(list[i]);
-            const wait={done:false};waiting=wait;
-            Promise.resolve(pending).then(()=>{wait.done=true},()=>{wait.done=true})
+            waitForLink(waiting??={count:0,resume},pending)
           }
         }
-        if(next>=queue.length&&!waiting)entry.finish()
-      })
+        // A parked stage only needs another frame after all new programs
+        // settle, or when the scan limit leaves more cached materials.
+        if(waiting)return;
+        if(next>=queue.length)entry.finish();else this.request()
+      });
+      this.request()
     })
   }
   async warmup(target=passTarget(this)){
@@ -874,40 +971,82 @@ export class Stage{
     report.prepass=pre?.report?.()??null;
     report.programsAfterReveal=this.programsAfterReveal;
     report.photorealReasons=this.modes?.photorealReasons??null;
-    if(reset){this.stats.reset();this.spikes.reset();this._passN=0;this._passAvg.fill(0);this._passExt=this._passM3=false}
+    if(reset){this.stats.reset();this.spikes.reset();this._resetPasses()}
     return report
   }
   dispose(){
     if(this.disposed)return;
-    this.disposed=true;this.clip?.disconnect();
-    if(this._probe)this._finishProbe();
-    for(const entry of [...this._reveals])entry.finish();
-    this._budget.clear();if(!this.renderer.isCanvasRenderer)unwrapShadows(this.renderer);
-    this.stop();this.doc?.removeEventListener('visibilitychange',this._visibility);this.observer?.disconnect();this._unwatchDpr?.();this._unwatchDpr=null;this.timer?.dispose();this.timer=null;
-    this.canvas.removeEventListener('webglcontextlost',this._lost);this.canvas.removeEventListener('webglcontextrestored',this._restored);
-    this.tasks.clear();for(const h of this.handles)h.dispose?.();this.handles.clear();
-    if(this.ownsRenderer)this.renderer.dispose();
+    this.disposed=true;
+    // A user callback can throw. Finish releasing every independent resource
+    // before propagating the original error, including a non-Error value.
+    let failed=false,first;
+    const attempt=(release,item)=>{
+      try{release(item)}catch(error){if(!failed){failed=true;first=error}}
+    };
+    if(this.clip)attempt(()=>this.clip.disconnect());
+    if(this._probe)attempt(()=>this._finishProbe());
+    for(const entry of this._reveals)attempt(entry.finish);
+    this._budget.clear();
+    if(!this.renderer.isCanvasRenderer)attempt(()=>unwrapShadows(this.renderer));
+    attempt(()=>this.stop());
+    if(this.doc)attempt(()=>this.doc.removeEventListener('visibilitychange',this._visibility));
+    if(this.observer)attempt(()=>this.observer.disconnect());
+    if(this._unwatchDpr)attempt(this._unwatchDpr);
+    this._unwatchDpr=null;
+    if(this.timer)attempt(()=>this.timer.dispose());
+    this.timer=null;
+    attempt(()=>this.canvas.removeEventListener('webglcontextlost',this._lost));
+    attempt(()=>this.canvas.removeEventListener('webglcontextrestored',this._restored));
+    this.tasks.clear();
+    const releaseHandle=item=>this._disposeHandle(item);
+    for(const item of this.handles)attempt(releaseHandle,item);
+    this.handles.clear();
+    if(this.ownsRenderer)attempt(()=>this.renderer.dispose());
+    if(failed)throw first
   }
 }
 
-// Non-blocking boundary after prewarming offscreen targets. Never use gl.finish()
-// or poll within a frame. A lost context rejects so a caller can restart warmup.
+// Non-blocking boundary after prewarming offscreen targets. Hidden pages can stop
+// receiving animation frames. Wake on timeout, abort or context loss as soon as the
+// event loop permits. Abort and loss reject, while an expired wait returns false.
 export async function settled(renderer,{signal,timeout=4000}={}){
   const gl=renderer.getContext();
+  const reason=()=>signal.reason===undefined?new DOMException('Aborted','AbortError'):signal.reason;
+  if(signal?.aborted)throw reason();
   if(!gl.fenceSync)return false;
+  if(gl.isContextLost())throw Error('Graphics context lost');
   const fence=gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE,0);
   if(!fence)return false;
-  gl.flush();
-  const start=performance.now();
+  const canvas=gl.canvas??renderer.domElement;
+  const animation=typeof requestAnimationFrame==='function'&&typeof cancelAnimationFrame==='function';
+  let wake,frame=null,timer=null,lost=false,expired=false;
+  const resume=()=>wake?.();
+  const onLoss=()=>{lost=true;resume()};
+  const onTimeout=()=>{expired=true;resume()};
   try{
-    while(performance.now()-start<timeout){
-      signal?.throwIfAborted?.();
-      if(gl.isContextLost())throw Error('Graphics context lost');
+    gl.flush();
+    const start=performance.now();
+    signal?.addEventListener('abort',resume);
+    canvas?.addEventListener?.('webglcontextlost',onLoss);
+    for(;;){
+      if(signal?.aborted)throw reason();
+      if(lost||gl.isContextLost())throw Error('Graphics context lost');
+      if(expired||!(performance.now()-start<timeout))return false;
       const status=gl.clientWaitSync(fence,0,0);
       if(status===gl.ALREADY_SIGNALED||status===gl.CONDITION_SATISFIED)return true;
       if(status===gl.WAIT_FAILED)return false;
-      await new Promise(resolve=>requestAnimationFrame(resolve))
+      if(timer===null&&Number.isFinite(timeout))timer=setTimeout(onTimeout,timeout);
+      await new Promise(resolve=>{
+        wake=resolve;
+        const tick=()=>{frame=null;resolve()};
+        frame=animation?requestAnimationFrame(tick):setTimeout(tick,16)
+      })
     }
-    return false
-  }finally{gl.deleteSync(fence)}
+  }finally{
+    if(timer!==null)clearTimeout(timer);
+    if(frame!==null){if(animation)cancelAnimationFrame(frame);else clearTimeout(frame)}
+    signal?.removeEventListener('abort',resume);
+    canvas?.removeEventListener?.('webglcontextlost',onLoss);
+    gl.deleteSync(fence)
+  }
 }

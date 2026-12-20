@@ -303,8 +303,13 @@ export class LensGlare{
     if(!Array.isArray(lights))throw TypeError('Expected glare sources');
     positive(dt,'time step');
     if(this._camera!==camera||dt>.2)this.cut();
-    camera.updateWorldMatrix(true,false);this._eye.setFromMatrixPosition(camera.matrixWorld);
-    const rank=this._rank,damping=dt>0?Math.exp(-20*dt):0;
+    // Empty frames still clear the previous ranking below.
+    let damping=0;
+    if(lights.length){
+      camera.updateWorldMatrix(true,false);this._eye.setFromMatrixPosition(camera.matrixWorld);
+      if(dt>0)damping=Math.exp(-20*dt)
+    }
+    const rank=this._rank;
     let n=0;
     for(let i=0;i<lights.length;i++){
       const l=lights[i];

@@ -295,8 +295,11 @@ export function buildBlackHoleStage(lean, track) {
         // Einstein glow is added; a companion Einstein ring appears only when the geodesics actually produce it.
         if (!swallowed) {
           float horizonAA = smoothstep(1.00, 1.09, minR);
-          float pr = exp(-pow((minR - 1.50) * 6.2, 2.0));
-          float prSharp = exp(-pow((minR - 1.50) * 18.0, 2.0)) * 0.65;
+          // The march can exhaust its budget between the horizon and photon sphere.
+          float ringOffset = (minR - 1.50) * 6.2;
+          float pr = exp(-ringOffset * ringOffset);
+          float sharpOffset = (minR - 1.50) * 18.0;
+          float prSharp = exp(-sharpOffset * sharpOffset) * 0.65;
           // Dormant: a hairline photon-ring cue at roughly sky-average brightness (stacked, demagnified sky images
           // at 1.5 r_s that the coarse march under-samples). Accreting: lensed disc light piles up there.
           vec3 ringCol = mix(vec3(0.72, 0.80, 0.94) * 0.10, vec3(1.55, 1.06, 0.58) * 0.95, uAccreting);

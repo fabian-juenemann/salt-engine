@@ -257,7 +257,9 @@ export function hookMaterial(material, id, fn) {
   if (typeof fn !== 'function') throw TypeError(`hookMaterial("${id}") needs a function (patch) => void`);
   let state = STATES.get(material);
   if (!state) STATES.set(material, state = new HookState(material));
-  state.rehearse(id, fn);
+  // Literal patches are checked during compilation. Running them here
+  // would invoke creator callbacks early and double count audit misses.
+  if (!fn[Symbol.for('saltkit.shader-patch.deferred')]) state.rehearse(id, fn);
   const hook = state.add(id, fn);
   return {
     material,

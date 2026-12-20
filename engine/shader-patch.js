@@ -2,6 +2,8 @@
 // Replaces an exact anchor substring once and records misses in a module-level
 // registry so qc-audit.auditShaderPatches() surfaces stale Three.js hooks.
 
+import { hookMaterial, materialHooks } from './material-hooks.js';
+
 const MAX_MISSES = 200;
 const _misses = [];
 
@@ -72,11 +74,22 @@ export function patchMaterial(material, stage, from, to, options = {}) {
     return false;
   }
 
-  const prev = material.onBeforeCompile;
-  material.onBeforeCompile = (shader, renderer) => {
-    if (typeof prev === 'function') prev.call(material, shader, renderer);
+  // Three uses the callback's source text by default. It cannot see the
+  // closed-over edits. Include the literal edit and its order in Salt's
+  // composable key, without exposing the hook separators in user GLSL.
+  const hooks = materialHooks(material);
+  let index = 0;
+  for (const id of hooks) {
+    // Removed hooks leave gaps. A count can collide with a surviving edit.
+    const m = /^salt-patch:(\d+):/.exec(id);
+    if (m && Number.isSafeInteger(Number(m[1]) + 1)) index = Math.max(index, Number(m[1]) + 1);
+  }
+  const edit = JSON.stringify([stage, from, to, strict]).replaceAll('|', '\\u007c').replaceAll('~', '\\u007e');
+  const apply = ({ shader }) => {
     shader[field] = replaceOnce(shader[field], from, to, what, { strict, scope: 'patchMaterial' });
   };
-  material.needsUpdate = true;
+  // Match the existing lazy contract, including foreign compile callbacks.
+  apply[Symbol.for('saltkit.shader-patch.deferred')] = true;
+  hookMaterial(material, 'salt-patch:' + index + ':' + edit, apply);
   return true;
 }

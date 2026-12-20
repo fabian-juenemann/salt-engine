@@ -21,6 +21,7 @@
 //   expanding atmospheric/CME shock shell, and tilted multi-gap ringed companion.
 
 import * as T from 'three';
+import { inverseStarBody, refreshStarFrame, inverseStarRoot } from './stellar-pose.js';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { turbulenceVolume } from './turbulence.js';
 import { random, TAU } from './math.js';
@@ -1583,7 +1584,7 @@ vec3 deformStar(vec3 n, out float cellLift) {
 }
 `;
 
-const BODY_VS = /* glsl */ `
+const BODY_VS = /* @__PURE__ */ (() => /* glsl */ `
 ${GLSL_DEFORM}
 varying vec3 vUnitDir;
 varying vec3 vLocalPos;
@@ -1618,7 +1619,7 @@ void main() {
   vWorldNormal = normalize(mat3(modelMatrix) * ln);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
-`;
+`)();
 
 const BODY_FS = /* glsl */ `
 uniform highp sampler3D uField;
@@ -1663,6 +1664,8 @@ varying vec3 vLocalPos;
 varying vec3 vLocalNormal;
 varying vec3 vWorldNormal;
 varying float vCellLift;
+
+float stellarProfile(float offset) { return exp(-offset * offset); }
 
 void main() {
   // Coronagraph mode: keep body opaque matte near-black for zero HDR bloom bleed across the occulter rim
@@ -1787,7 +1790,7 @@ void main() {
       penMask = max(penMask, pen * slotVis);
       bridge = max(bridge, lb * slotVis);
 
-      float halo = exp(-pow((q - 1.32) / 0.56, 2.0)) * slotVis;
+      float halo = stellarProfile((q - 1.32) / 0.56) * slotVis;
       plage += halo * (0.42 + 0.78 * c0.g) * (0.55 + 0.45 * cells.b);
     }
     spotDark = clamp(spotDark, 0.0, 0.93);
@@ -1822,7 +1825,7 @@ void main() {
   // Built from low-frequency warped zero-crossings so they read as broad organic ribbons, not thin ink scribbles.
   if (isHa && uRadiative < 0.55) {
     float filRidge = abs((a.g - 0.5) + (b.r - 0.5) * 0.28 + (c0.b - 0.5) * 0.06);
-    float filPatch = smoothstep(0.55, 0.80, a.r + (b.b - 0.5) * 0.18) * smoothstep(0.84, 0.34, abs(n.y));
+    float filPatch = smoothstep(0.55, 0.80, a.r + (b.b - 0.5) * 0.18) * smoothstep(-0.84, -0.34, -abs(n.y));
     float filMask = (1.0 - smoothstep(0.012, 0.068, filRidge)) * filPatch * (1.0 - spotDark) * (1.0 - smoothstep(0.28, 0.68, plage));
     c *= mix(vec3(1.0), vec3(0.32, 0.14, 0.16), filMask * 0.86);
   }
@@ -1839,14 +1842,14 @@ void main() {
     float ux = dot(fp, fu);
     float uy = dot(fp, fv);
     float bend = (c0.r - 0.5) * 0.085 + (cells.g - 0.5) * 0.035;
-    float r1 = exp(-pow((uy - 0.026 - bend) / 0.013, 2.0));
-    float r2 = exp(-pow((uy + 0.026 - bend * 0.8) / 0.014, 2.0));
-    float span = exp(-pow(ux / 0.145, 2.0));
+    float r1 = stellarProfile((uy - 0.026 - bend) / 0.013);
+    float r2 = stellarProfile((uy + 0.026 - bend * 0.8) / 0.014);
+    float span = stellarProfile(ux / 0.145);
     float knot = smoothstep(0.28, 0.78, cells.r * 0.6 + fine.g * 0.4);
     float ribbon = (r1 + r2 * 0.85) * span * (0.45 + 0.95 * knot);
-    float glowHalo = exp(-pow(fAng / 0.16, 2.0)) * (0.35 + 0.65 * c0.b) * 0.28;
+    float glowHalo = stellarProfile(fAng / 0.16) * (0.35 + 0.65 * c0.b) * 0.28;
     float waveR = 0.08 + uFlareWave * 1.15;
-    float wave = exp(-pow((fAng - waveR) / 0.032, 2.0)) * (1.0 - uFlareWave) * smoothstep(0.42, 0.82, c0.g);
+    float wave = stellarProfile((fAng - waveR) / 0.032) * (1.0 - uFlareWave) * smoothstep(0.42, 0.82, c0.g);
     c += uColorFlare * (ribbon * 2.4 + glowHalo + wave * 0.35) * uFlareStrength;
   }
 
@@ -1926,6 +1929,8 @@ uniform bool uLean;
 
 varying vec3 vLocalPoint;
 
+float stellarProfile(float offset) { return exp(-offset * offset); }
+
 void main() {
   vec3 ray = normalize(vLocalPoint - uEye);
   float offset = -dot(uEye, ray);
@@ -2004,8 +2009,8 @@ void main() {
     float wisp = smoothstep(0.34, 0.82, d2.r * 0.60 + d3.g * 0.40);
     float arcR1 = 0.65 + (d1.g - 0.5) * 0.72;
     float arcR2 = 1.55 + (d2.b - 0.5) * 0.95;
-    float shellArc = exp(-pow((h - arcR1) / 0.34, 2.0)) * 0.62 * (0.35 + 0.65 * wisp)
-                   + exp(-pow((h - arcR2) / 0.54, 2.0)) * 0.32 * clump;
+    float shellArc = stellarProfile((h - arcR1) / 0.34) * 0.62 * (0.35 + 0.65 * wisp)
+                   + stellarProfile((h - arcR2) / 0.54) * 0.32 * clump;
     float innerHaze = exp2(-h * 2.65) * (0.34 + 0.66 * clump);
     float outerCloud = clump * exp2(-h * 1.18) * 0.62;
     float cloud = (outerCloud + shellArc + innerHaze) * asym;
@@ -2068,7 +2073,7 @@ void main() {
   if (isFlareStar) {
     // Mode 3 (active M dwarf): extended, puffy, weakly structured corona (unchanged).
     float beltW = mix(1.02, 0.52, clamp(h * 0.30, 0.0, 1.0));
-    float belt = exp(-pow(lat / beltW, 2.0));
+    float belt = stellarProfile(lat / beltW);
     float helmet = belt * (0.48 + 0.72 * lobe) * (0.36 + 0.64 * stalk) * (0.46 + 0.78 * streak);
     float polar = smoothstep(0.56, 0.88, lat) * (0.16 + 0.84 * pow(streak, 1.35)) * (0.58 + 0.42 * fine.g) * 0.42;
     float kInner = exp2(-h * 3.8) * 1.18 * (0.76 + 0.34 * wind.a);
@@ -2088,12 +2093,12 @@ void main() {
     float rr = 1.0 + h * max(0.45, uCoronaScale);   // true radius in stellar radii
     float kBA = 0.0532 * pow(rr, -2.5) + 1.425 * pow(rr, -7.0) + 2.565 * pow(rr, -17.0);
     float envelope = pow(kBA * 0.4878, 0.34);              // normalised to 1 at the 1.055 R* occulter edge
-    float arch = exp(-pow((rr - 1.55) / 0.42, 2.0));          // bulbous closed-field helmet base
+    float arch = stellarProfile((rr - 1.55) / 0.42);          // bulbous closed-field helmet base
     float streamW = mix(0.44, 0.075, smoothstep(1.35, 2.8, rr)) + 0.09 * arch;
-    float belt = exp(-pow(lat / streamW, 2.0));
+    float belt = stellarProfile(lat / streamW);
     // Secondary mid-latitude streamers (declining-phase corona), cusped the same way, weaker.
     float wingLat = abs(radial.y + tilt * 0.8) - 0.40;
-    float wing = exp(-pow(wingLat / (mix(0.20, 0.05, smoothstep(1.35, 2.8, rr)) + 0.05 * arch), 2.0))
+    float wing = stellarProfile(wingLat / (mix(0.20, 0.05, smoothstep(1.35, 2.8, rr)) + 0.05 * arch))
                * smoothstep(0.45, 0.90, cos(az * 2.0 - 2.2) * 0.5 + 0.5) * 0.40;
     float helmet = (belt + wing) * (0.30 + 0.90 * lobe) * (0.55 + 0.45 * stalk) * (0.50 + 0.70 * streak);
     // Polar plumes: thin, ray-like, fading faster than streamers (visible to ~2-2.5 R*).
@@ -2114,9 +2119,9 @@ void main() {
     float cmeR = 0.22 + uCmePhase * (isFlareStar ? 3.9 : 3.0);
     float cmeAng = acos(clamp(dot(radial, normalize(uCmeDir)), -1.0, 1.0));
     float cmeCone = exp(-pow(cmeAng / (0.34 + uCmePhase * 0.22), 2.1));
-    float leadFront = exp(-pow((h - cmeR) / (0.12 + 0.13 * uCmePhase), 2.0)) * cmeCone;
-    float cavity = exp(-pow((h - (cmeR - 0.38 - 0.14 * uCmePhase)) / (0.22 + 0.09 * uCmePhase), 2.0)) * cmeCone;
-    float core = exp(-pow((h - (cmeR - 0.64 - 0.16 * uCmePhase)) / 0.14, 2.0)) * exp(-pow(cmeAng / 0.18, 2.0));
+    float leadFront = stellarProfile((h - cmeR) / (0.12 + 0.13 * uCmePhase)) * cmeCone;
+    float cavity = stellarProfile((h - (cmeR - 0.38 - 0.14 * uCmePhase)) / (0.22 + 0.09 * uCmePhase)) * cmeCone;
+    float core = stellarProfile((h - (cmeR - 0.64 - 0.16 * uCmePhase)) / 0.14) * stellarProfile(cmeAng / 0.18);
     // Sun/FGK: ejecta brightness dilutes as the CME expands (density ~ r^-2), so the front fades with height.
     float cmeStr = (isFlareStar ? 1.48 : 0.68 * (0.28 + 0.72 * exp2(-h * 0.85))) * cmeEnv;
     c *= (1.0 - cavity * 0.80 * cmeEnv);
@@ -2158,7 +2163,7 @@ void main() {
   float bevel = 1.0 - smoothstep(0.0, aa * 1.5, abs(r - OCC_R + aa * 0.55));
   col += vec3(0.042, 0.054, 0.078) * bevel;
   // Crisp faint dashed circle at exact hidden photosphere (1.00 R*); soften when disc is small on screen.
-  float ringVis = smoothstep(0.065, 0.015, aa);
+  float ringVis = smoothstep(-0.065, -0.015, -aa);
   float ang = atan(qe.y, qe.x);
   float dash = step(0.45, fract(ang * 44.0 / 6.2831853));
   float ring = (1.0 - smoothstep(0.0, aa * 1.25, abs(r - 1.0))) * dash * ringVis;
@@ -2169,7 +2174,7 @@ void main() {
 `;
 
 // Single-draw-call view-aligned 3D magnetic prominence arcades + radial spicules (anchored to deformStar!).
-const FILAMENT_VS = /* glsl */ `
+const FILAMENT_VS = /* @__PURE__ */ (() => /* glsl */ `
 ${GLSL_DEFORM}
 attribute float aHeight;
 attribute vec3 aRail;
@@ -2225,7 +2230,7 @@ void main() {
   vFibre = vec4(sign(aStrand.x), along, energy, tag);
   gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
 }
-`;
+`)();
 
 const FILAMENT_FS = /* glsl */ `
 uniform highp sampler3D uField;
@@ -2977,8 +2982,7 @@ export function makeStarAsset({
   function setTidalWorldDir(amp, worldDir) {
     sharedTidalAmp.value = amp;
     if (amp > 0.0005 && worldDir) {
-      body.updateWorldMatrix(true, false);
-      body.getWorldQuaternion(TMP_Q).invert();
+      inverseStarBody(body, TMP_Q);
       sharedTidalDir.value.copy(worldDir).applyQuaternion(TMP_Q).normalize();
     }
   }
@@ -2986,8 +2990,7 @@ export function makeStarAsset({
   function setHotspotWorldDir(strength, worldDir) {
     bodyMat.uniforms.uHotspotStrength.value = strength;
     if (strength > 0.005 && worldDir) {
-      body.updateWorldMatrix(true, false);
-      body.getWorldQuaternion(TMP_Q).invert();
+      inverseStarBody(body, TMP_Q);
       bodyMat.uniforms.uHotspotDir.value.copy(worldDir).applyQuaternion(TMP_Q).normalize();
     }
   }
@@ -3016,21 +3019,19 @@ export function makeStarAsset({
     let camDistLocal = 10.0;
     let projY = 2.8;
     if (camera) {
-      root.updateWorldMatrix(true, false);
-      body.updateWorldMatrix(true, false);
-      camera.updateWorldMatrix(true, false);
+      const current = refreshStarFrame(root, body, camera);
       TMP_MAT.copy(body.matrixWorld).invert();
       _camWp.setFromMatrixPosition(camera.matrixWorld);
       sharedEye.value.copy(_camWp).applyMatrix4(TMP_MAT);
       camDistLocal = sharedEye.value.length();
       projY = camera.projectionMatrix?.elements?.[5] || 2.8;
       loopsMat.uniforms.uAnglePerPixel.value = 2.15 / (max(1, height) * projY);
-      root.getWorldQuaternion(TMP_Q).invert();
+      inverseStarRoot(root, _rootWp, current, TMP_Q, TMP_V);
       if (glint.visible) {
         glint.quaternion.copy(TMP_Q).multiply(camera.quaternion);
       }
       if (isCor && camDistLocal > 1.35) {
-        _rootWp.setFromMatrixPosition(root.matrixWorld);
+        // Use the position from the same world pose as the rotation.
         _toCam.subVectors(_camWp, _rootWp).normalize().applyQuaternion(TMP_Q);
         const maxRad = max(sharedOblXZ.value, sharedOblY.value);
         const shift = min(maxRad + 0.06, camDistLocal * 0.35);
@@ -3169,7 +3170,8 @@ export function makeMassTransferStream(lean, track) {
         float accel = mix(0.62, 1.45, t * t);
         float e = core * (0.28 + 1.35 * fil) * ends * accel * uOpacity;
         vec3 col = mix(uColDonor, uColImpact, smoothstep(0.32, 0.96, t)) * e;
-        col += uColImpact * exp(-pow((t - 0.94) / 0.08, 2.0)) * core * uOpacity * 1.6;
+        float impactOffset = (t - 0.94) / 0.08;
+        col += uColImpact * exp(-impactOffset * impactOffset) * core * uOpacity * 1.6;
         gl_FragColor = vec4(min(col, vec3(10.0)), 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

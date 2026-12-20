@@ -1,7 +1,7 @@
 {
   "name": "saltkit-webgl",
-  "version": "2.0.1",
-  "modules": 430,
+  "version": "2.2.0",
+  "modules": 440,
   "tips": 40,
   "reference": "dist/ai-reference.json",
   "subpaths": [
@@ -109,6 +109,7 @@
     "saltkit-webgl/fallback",
     "saltkit-webgl/fibres",
     "saltkit-webgl/field-bake",
+    "saltkit-webgl/filament-field",
     "saltkit-webgl/fixtures",
     "saltkit-webgl/flake-coat",
     "saltkit-webgl/flight-camera",
@@ -126,7 +127,9 @@
     "saltkit-webgl/fronts",
     "saltkit-webgl/funnel",
     "saltkit-webgl/gait",
+    "saltkit-webgl/galactic-structure",
     "saltkit-webgl/galaxy",
+    "saltkit-webgl/galaxy-field",
     "saltkit-webgl/galaxy-warped",
     "saltkit-webgl/game",
     "saltkit-webgl/geometry-batch",
@@ -136,6 +139,7 @@
     "saltkit-webgl/glass",
     "saltkit-webgl/globe",
     "saltkit-webgl/gltf-coat",
+    "saltkit-webgl/gpu-samples",
     "saltkit-webgl/grab",
     "saltkit-webgl/gravity",
     "saltkit-webgl/ground-canvas",
@@ -248,6 +252,7 @@
     "saltkit-webgl/planar",
     "saltkit-webgl/play-helpers",
     "saltkit-webgl/plume-effects",
+    "saltkit-webgl/point-visibility",
     "saltkit-webgl/pollinators",
     "saltkit-webgl/populate",
     "saltkit-webgl/population",
@@ -280,13 +285,16 @@
     "saltkit-webgl/reflection-clock",
     "saltkit-webgl/reflections",
     "saltkit-webgl/refract",
+    "saltkit-webgl/relative-eye",
     "saltkit-webgl/relief",
     "saltkit-webgl/relief-grid",
     "saltkit-webgl/render-meter",
     "saltkit-webgl/render-modes",
     "saltkit-webgl/render-size",
     "saltkit-webgl/replay",
+    "saltkit-webgl/resolved-galaxy",
     "saltkit-webgl/resources",
+    "saltkit-webgl/rest-frame",
     "saltkit-webgl/retarget",
     "saltkit-webgl/rhythm",
     "saltkit-webgl/rig-inspect",
@@ -324,6 +332,7 @@
     "saltkit-webgl/sea-trail",
     "saltkit-webgl/sector-culling",
     "saltkit-webgl/semantic-loaders",
+    "saltkit-webgl/shader-patch",
     "saltkit-webgl/shadow-rig",
     "saltkit-webgl/shadow-toe",
     "saltkit-webgl/sheltered-rain",
@@ -333,6 +342,7 @@
     "saltkit-webgl/skin-pins",
     "saltkit-webgl/sky-bolt",
     "saltkit-webgl/sky-lut",
+    "saltkit-webgl/sky-picker",
     "saltkit-webgl/sky-shade",
     "saltkit-webgl/slope-map",
     "saltkit-webgl/snow-bed",
@@ -463,8 +473,13 @@
     },
     {
       "path": "LLMS.md",
-      "bytes": 29011,
-      "sha256": "6268192bb3cd4c159b9a557e41c7c9bf01c77b4c054f89bf0fd8d5c0b8dbd608"
+      "bytes": 32928,
+      "sha256": "f170d8290a837f126c346009a97d4aa78a5d6f29e15cebe4a9eb0400c0271e4b"
+    },
+    {
+      "path": "MILKY-WAY.md",
+      "bytes": 14520,
+      "sha256": "d58697a52ed497548a7fe9849aa90476bc6075d9745398de11b575168949f18b"
     },
     {
       "path": "NOTICE.txt",
@@ -473,13 +488,13 @@
     },
     {
       "path": "README.md",
-      "bytes": 14544,
-      "sha256": "a51bff5d90cc7beacf236acc317c1c2f09e050c62ede3dba42ac52277557d75d"
+      "bytes": 14646,
+      "sha256": "f673cc8ee018cb545d62bbe39a0e584383f0cfe143ae4c5affe9e89a5f4b2e51"
     },
     {
       "path": "dist/ai-reference.json",
-      "bytes": 472140,
-      "sha256": "eb4f69b363730d39d84dd71cfad86870732487862e61ce63623d2d575409d484"
+      "bytes": 420706,
+      "sha256": "ec7f809527a6591de9d8fd8eb44283f2e986a2ec70a934ed3ca6e5d266af9bcd"
     },
     {
       "path": "dist/motions/CREDITS.md",
@@ -807,6 +822,11 @@
       "sha256": "a105a82a350d3428189e925b872861d58f0f1144268c555046e1a4ef9a761ae4"
     },
     {
+      "path": "docs/astronomical-scenes.md",
+      "bytes": 7781,
+      "sha256": "204461261306958e51360d64a8381f9f3cdd9c6b25f9f7eb91fb948e3484497a"
+    },
+    {
       "path": "docs/audio-buffers.md",
       "bytes": 5464,
       "sha256": "8b3867c2ddb65d16a0a39fb0fecf36e0089209c148211cdeb026454109b8b919"
@@ -828,8 +848,8 @@
     },
     {
       "path": "docs/audio.md",
-      "bytes": 7774,
-      "sha256": "eb2abb9b6ded35f00408ec1f1fd395ede12f8d5d8ac969f5e5dadb67a1cec1ef"
+      "bytes": 9383,
+      "sha256": "a2d00064e8d467f386e15ffd4af977efa5001f7d9f07f7c300255a31aa8a6b42"
     },
     {
       "path": "docs/aurora.md",
@@ -850,6 +870,11 @@
       "path": "docs/birds.md",
       "bytes": 9043,
       "sha256": "6bb278440926782a4b9c6c7b9e280d6e3ffea4b4679789c1b6fc8a40b1abd726"
+    },
+    {
+      "path": "docs/black-hole.md",
+      "bytes": 1868,
+      "sha256": "28a65b93557fbc377c2f4c5d3e5f0fd4eb89641dc319a1c13f7f0c216bcfbd96"
     },
     {
       "path": "docs/blizzard.md",
@@ -1097,6 +1122,11 @@
       "sha256": "c51979d88d0a5553c9befd39d0c391efe328486cf67a5ed8f9275327349dd5ce"
     },
     {
+      "path": "docs/filament-field.md",
+      "bytes": 2101,
+      "sha256": "7fb3999d43ceb021644cdaa356cb888041dfd91f65bea7ae1e3601d5740289d4"
+    },
+    {
       "path": "docs/first-frame.md",
       "bytes": 8049,
       "sha256": "64e492e68bac490295b09342d19935be4efdd8ca48332b039a05e994be7c2887"
@@ -1153,8 +1183,8 @@
     },
     {
       "path": "docs/galaxy.md",
-      "bytes": 8211,
-      "sha256": "426492e694d7e1527b2d10261b3431d2afb9c2f21a2a2ec2d8f5d156596cad59"
+      "bytes": 8663,
+      "sha256": "7c3447409e288e3bcf74de7b9a0855d23c811984dc7752bdfb2b28ea3349e3d4"
     },
     {
       "path": "docs/game.md",
@@ -1243,8 +1273,8 @@
     },
     {
       "path": "docs/install.md",
-      "bytes": 14971,
-      "sha256": "e736926a2bad5c4d5aa86c6650809b700225992abc669ad34da3af2979abb786"
+      "bytes": 15448,
+      "sha256": "e56e77555839f58c2c6ec9abb9d34220c4e7ae67b5041d759417d8ef61c351cc"
     },
     {
       "path": "docs/instance-stream.md",
@@ -1830,6 +1860,11 @@
       "path": "docs/static-surface.md",
       "bytes": 4853,
       "sha256": "28a7709924a71fc1c2ab54345c00656260d530c0ccf115b483e5edad4d6f5e91"
+    },
+    {
+      "path": "docs/stellar.md",
+      "bytes": 6500,
+      "sha256": "2f1f3b50950df617885c8923e9932f36caff2f022b50459a8ea28a3015b94795"
     },
     {
       "path": "docs/storm-audio.md",
@@ -2598,8 +2633,8 @@
     },
     {
       "path": "docs/upload-queue.md",
-      "bytes": 11612,
-      "sha256": "c2d92800662902bdb371bf6571649c1defe81f1393d19132693a5304f23f6c4e"
+      "bytes": 12725,
+      "sha256": "980c9e780d3016f3891d0fd43fc4cb4fee777ece3752fd211f7b823a74187db4"
     },
     {
       "path": "docs/vegetation-shadows.md",
@@ -2963,13 +2998,13 @@
     },
     {
       "path": "engine/audio-preparation.d.ts",
-      "bytes": 2419,
-      "sha256": "3c9a282b696fa263b0465270b70056947ea3bae16c1e08bc8b9ae45b4209cc8d"
+      "bytes": 3134,
+      "sha256": "b7f3b6499835c8cd4bad720a4702f5410e989bacf6d260d1cdf949079a1707ad"
     },
     {
       "path": "engine/audio-preparation.js",
-      "bytes": 9961,
-      "sha256": "757b7c3338203ccfcad9a8d5a9fe56c4aba1ec8b7c7aae10a555758fee661bb1"
+      "bytes": 11097,
+      "sha256": "3e8717ec4a4f6924634acfac490541a6be4740408ecbe1af09ebfe45786054d2"
     },
     {
       "path": "engine/audio-scope.d.ts",
@@ -2983,13 +3018,13 @@
     },
     {
       "path": "engine/audio.d.ts",
-      "bytes": 5832,
-      "sha256": "151f8970af2d971ba44466640163bb2b072b384096a5d4cb6df9c6304ea06628"
+      "bytes": 6576,
+      "sha256": "5369fc3f84604b35caa7f559303da4dae862d53cf09ae23826cd0219f2f6a1a2"
     },
     {
       "path": "engine/audio.js",
-      "bytes": 38300,
-      "sha256": "a647fc689967d679f24d693d587c70ffaa8de9df43e6c0bc140147e02ef2422c"
+      "bytes": 40357,
+      "sha256": "d3a83e92924fad8028614a2bf0cba0bf447aa70b46be80370f1c1e1a87a73d80"
     },
     {
       "path": "engine/aurora.d.ts",
@@ -3038,8 +3073,8 @@
     },
     {
       "path": "engine/black-hole.js",
-      "bytes": 15071,
-      "sha256": "2278c27426d56a34fee4345cd06b1f4fe20a11c1fcf27cafa9f273ee89f9e9b6"
+      "bytes": 16016,
+      "sha256": "7f065a75a71e07481f93ccfc96c147f98f4b18d5d7e162151c79f35a6d6e4f84"
     },
     {
       "path": "engine/blizzard.d.ts",
@@ -3488,13 +3523,13 @@
     },
     {
       "path": "engine/deep-field.d.ts",
-      "bytes": 300,
-      "sha256": "9a297d5bef8fea2a0e1bdc167f6c50c7701bd40596efa0c2b1fddc471c4065b2"
+      "bytes": 715,
+      "sha256": "4adffd4a229ad19560008d9e152fd7b466ba5c0317e8657189d12a2945d577b7"
     },
     {
       "path": "engine/deep-field.js",
-      "bytes": 5507,
-      "sha256": "84888a3e11131f97c4dbc2c92a85751ecc7a62c0493f689fe4838a4ebda2dc3c"
+      "bytes": 10256,
+      "sha256": "09d6504c9895b343896a34463ba81beb6655a46a00382048e8736ebb2bf6e58c"
     },
     {
       "path": "engine/dents.d.ts",
@@ -3840,6 +3875,16 @@
       "path": "engine/field-bake.js",
       "bytes": 16410,
       "sha256": "5f0434e6d18c66793a4caa0c8fa5780ef1ddcaba140f4924c8b0d901e5707e96"
+    },
+    {
+      "path": "engine/filament-field.d.ts",
+      "bytes": 425,
+      "sha256": "bfd9be04b9c0afff1c8117be60adfad6940cafb09b47adfcfbada467fb146198"
+    },
+    {
+      "path": "engine/filament-field.js",
+      "bytes": 5247,
+      "sha256": "1f67a828a404a4bdcae8989f16efc58d33ad92abe00bbe95138548c406d7e477"
     },
     {
       "path": "engine/fish.d.ts",
@@ -4952,14 +4997,44 @@
       "sha256": "221d2bf56fb1d0c33fa628f81b78495bd051f5500d19fd92664b79e8a2743ec1"
     },
     {
+      "path": "engine/galactic-structure.d.ts",
+      "bytes": 1065,
+      "sha256": "13c1b2e8fc68ea633c8007939032c3acef547454f8d83e935223233008fdf306"
+    },
+    {
+      "path": "engine/galactic-structure.js",
+      "bytes": 5425,
+      "sha256": "b847af9b001e53366b02a9705c5909c8417056f911cd46b0550f063447f418c9"
+    },
+    {
+      "path": "engine/galaxy-field.d.ts",
+      "bytes": 2098,
+      "sha256": "892202afbdfb65d745637bb26091d4dfb6352f42ad596c61a75455ffc3952775"
+    },
+    {
+      "path": "engine/galaxy-field.js",
+      "bytes": 13801,
+      "sha256": "c5d99ed30d6a25d5bdbca192f3ebadb06465f3cfcab47e3b9013ef737b93e9b9"
+    },
+    {
+      "path": "engine/galaxy-volume.d.ts",
+      "bytes": 2666,
+      "sha256": "66064dcec8a4d8a565db05df54464cb3333f1f39b3e5ca53e70ab0f86b4dffcc"
+    },
+    {
+      "path": "engine/galaxy-volume.js",
+      "bytes": 14400,
+      "sha256": "519c70d59b5b7d66758c9017e40add910d1f188b36e49c44c3450700b5f8d618"
+    },
+    {
       "path": "engine/galaxy-warped.d.ts",
-      "bytes": 381,
-      "sha256": "c1d0ff241d6b979a86c2b7938e6e675fd8c81251bea3f8d604473e44ae48b9ee"
+      "bytes": 2770,
+      "sha256": "bb61cecf89c59eedfdca7213c0de6b919c34d40788df01860746debe3c358070"
     },
     {
       "path": "engine/galaxy-warped.js",
-      "bytes": 27644,
-      "sha256": "00dfd6f703b55ee41c8b032b3677946a87a7f9c4ee5cdc013eb65311b8d1e401"
+      "bytes": 55945,
+      "sha256": "ffb976b7ddcb4ab312fa2f2bf6d5c57c043510924c263b90ae9b9a400954415e"
     },
     {
       "path": "engine/galaxy.d.ts",
@@ -5003,13 +5078,13 @@
     },
     {
       "path": "engine/giant.d.ts",
-      "bytes": 453,
-      "sha256": "b8c78a49896c193bcc7354ceecb485ae112f63edf45443723974cee60607e41b"
+      "bytes": 543,
+      "sha256": "d50fdecd014b21b8c795b088ec573371492c625356410d72af28aebc7fb1b0f5"
     },
     {
       "path": "engine/giant.js",
-      "bytes": 6272,
-      "sha256": "c07cad9e5e8581c9a6e6af4f3a4ebbabfe82860e8ef1da75ca17bd869218d1a0"
+      "bytes": 6583,
+      "sha256": "e88519d80feedcf243ccc73452966238ac9eaf8e7cf0aa31667e3b374e2d474c"
     },
     {
       "path": "engine/glare.d.ts",
@@ -5018,8 +5093,8 @@
     },
     {
       "path": "engine/glare.js",
-      "bytes": 14961,
-      "sha256": "94d2f1137a4852495f1f8525dddcf487eb5b3c30fd0601fc0444e122caff8860"
+      "bytes": 15078,
+      "sha256": "e97e861630f2c61b32cd50ad9063dce634b02a90c0d47033f404e117f80d7f61"
     },
     {
       "path": "engine/glass.d.ts",
@@ -5050,6 +5125,16 @@
       "path": "engine/gltf-coat.js",
       "bytes": 2556,
       "sha256": "d24b48dc16990b2e1fed5a962b3c1e1c1f2c522fbc086d611fdf85887bcdae5f"
+    },
+    {
+      "path": "engine/gpu-samples.d.ts",
+      "bytes": 722,
+      "sha256": "ca7844dd6d147fdcdf5f058cd9f01bcc36012ce0faf8b1c19197128b2c1d8d9b"
+    },
+    {
+      "path": "engine/gpu-samples.js",
+      "bytes": 1186,
+      "sha256": "beb932dfafb1af1e0ed71e899266fe59c31f676a911513eff7ba96ccafaa0b88"
     },
     {
       "path": "engine/grab.d.ts",
@@ -5183,13 +5268,13 @@
     },
     {
       "path": "engine/image-bank.d.ts",
-      "bytes": 1271,
-      "sha256": "6ec7a7aad1309a76b87cd4c71e0ce780a356f428750ad054c3b5e15bac6cffe9"
+      "bytes": 2738,
+      "sha256": "120b4c18004065b33a62d33040f2ee160062c7d2cbeff5d4668c717c10baed1e"
     },
     {
       "path": "engine/image-bank.js",
-      "bytes": 8550,
-      "sha256": "ec66456cf3f2e1700c0479455e64df54f061834a39808abfb0bef41ed2f423ef"
+      "bytes": 19689,
+      "sha256": "2a9f0d352cb04cacc3f8921461c6d0527d2d2c5bb8c0ef1ef359b36d625060f8"
     },
     {
       "path": "engine/image-policy.d.ts",
@@ -5223,13 +5308,13 @@
     },
     {
       "path": "engine/index.d.ts",
-      "bytes": 3719,
-      "sha256": "15796ce8f7ab0783188835e6194d2892ced109908c18fe2fdcf211fd5981389f"
+      "bytes": 3930,
+      "sha256": "92b7e5e8edef5bd081735ecc9872dc6453b30bf1e6aaf088a88078c40dabcdc6"
     },
     {
       "path": "engine/index.js",
-      "bytes": 3651,
-      "sha256": "a0123aa1abc3ac485abf28897486d0aff87da82bbfe7982433ab7a6ff504c1d5"
+      "bytes": 4881,
+      "sha256": "f6fd5b4bdf8d2b30b9a59fc8848e317d34bd1d5c86c43af0d84035c364b0a550"
     },
     {
       "path": "engine/indirect.d.ts",
@@ -5383,13 +5468,13 @@
     },
     {
       "path": "engine/lens.d.ts",
-      "bytes": 20822,
-      "sha256": "1644659d9e006228e46ed7d30eabcd6c05b4843b44cefa1b697bf80d0879d99b"
+      "bytes": 21195,
+      "sha256": "e74836e03bae0bc95a282bbffa36f8b388bc1c32a9e1b21fbee4014c30cf04c1"
     },
     {
       "path": "engine/lens.js",
-      "bytes": 82731,
-      "sha256": "2918e433b53ca4867086a25d6244d81c121880c7edbddc1c77a1e3993eece4fd"
+      "bytes": 84433,
+      "sha256": "7b13f2b66b848128f8086ce83225bc5380043f255cecc940898876350700f235"
     },
     {
       "path": "engine/lifetime.d.ts",
@@ -5458,18 +5543,18 @@
     },
     {
       "path": "engine/light-materials.js",
-      "bytes": 37560,
-      "sha256": "75dba76b21f2ed743e6683074a475c86bb46ad7dd4999aaa7ec6070da6ea703a"
+      "bytes": 37597,
+      "sha256": "aae288aeee9993f4e4d7c23c2cf8f405191ec5a1233ab760385ef3c4a96273c0"
     },
     {
       "path": "engine/light-review.d.ts",
-      "bytes": 712,
-      "sha256": "5dac51f38b51694d3e7a1802e332bc21f5c238294f6db50f08209e072d80ff27"
+      "bytes": 753,
+      "sha256": "915c910df66b73cbfd7d5be2adddd12a3b65287614b7d496a56d54c0b1a8570f"
     },
     {
       "path": "engine/light-review.js",
-      "bytes": 7833,
-      "sha256": "7de3a0c2e41168219386b045d7582b8c2d9f0a3e843148620657e39c3dc99544"
+      "bytes": 8034,
+      "sha256": "3536076ea1573374f4144851165e9049dfe2970f35647ea13316b9ee1a611ca5"
     },
     {
       "path": "engine/light-rig.d.ts",
@@ -5608,8 +5693,8 @@
     },
     {
       "path": "engine/material-hooks.js",
-      "bytes": 47959,
-      "sha256": "5c83a6203258b6bfab914efc79a7861af5b4a0ca939f9cd43fc50968f5e57716"
+      "bytes": 48157,
+      "sha256": "eb4a451a0688772c20e02bf6ad7368299790491d7471d91efcc23a8f5cdc1307"
     },
     {
       "path": "engine/material-library.d.ts",
@@ -6132,6 +6217,16 @@
       "sha256": "7fe3aac5400419188d2e05ed1774f4fefc9d4d5d79ab0ba8b283a3f0db44e082"
     },
     {
+      "path": "engine/point-visibility.d.ts",
+      "bytes": 1374,
+      "sha256": "1e0ce08aed2043307aee0863bbc9e1b8403ca3157a2e2f3145acc74d06e09add"
+    },
+    {
+      "path": "engine/point-visibility.js",
+      "bytes": 8103,
+      "sha256": "01b07d9ab5136603fac8d2909d9c671e6505a576005fd1fa2a48b0f70b438ad0"
+    },
+    {
       "path": "engine/pollinators.d.ts",
       "bytes": 4256,
       "sha256": "242506caf1ada41c1d28b1a8357e21d8e255e5e91b1941cf60464ec0cdb05e00"
@@ -6203,13 +6298,13 @@
     },
     {
       "path": "engine/prewarm.d.ts",
-      "bytes": 851,
-      "sha256": "ade07454431384903b9ed02cc177878ac206d5718ad68c6040534cf072a203e3"
+      "bytes": 1266,
+      "sha256": "10a6151890999cf5858ff2980f998e398ff5c62b574ad346cf6ffb963fc451f2"
     },
     {
       "path": "engine/prewarm.js",
-      "bytes": 3034,
-      "sha256": "d395fb41642ea99eec496032321ba1a0e347a4bc560d4edf27df8d3c5ee6328d"
+      "bytes": 6062,
+      "sha256": "f3b967002dc0970f5f64920e9778b0a5d8d97a44484ba3c4fc3c0d0b68a13b95"
     },
     {
       "path": "engine/prime-shadows.d.ts",
@@ -6283,13 +6378,13 @@
     },
     {
       "path": "engine/qc-audit.d.ts",
-      "bytes": 4463,
-      "sha256": "cc9aa366fc32c2ce50269d215a5d1fc0a3ab8360a9eb4e70cb9a835bbde4f3a2"
+      "bytes": 5139,
+      "sha256": "486329f5b868a005fb06389646ac7652fa51cc930fea50b3b126c13850cc75bd"
     },
     {
       "path": "engine/qc-audit.js",
-      "bytes": 23548,
-      "sha256": "7791e909dfd52a291a153fbb1bcce84875cbdcfeb8bd7b2b90e0ddde9d2229f0"
+      "bytes": 25996,
+      "sha256": "a3126e0223f70ca789fa8fe82cd6b414a0c3007901d8e0d743adcc8731cd398d"
     },
     {
       "path": "engine/ragdoll.d.ts",
@@ -6462,6 +6557,16 @@
       "sha256": "10635d52045aa82eb9c30ffd6b8e2e05b4db75dd5bf58b46eaeae138614b6995"
     },
     {
+      "path": "engine/relative-eye.d.ts",
+      "bytes": 689,
+      "sha256": "7132a2c5bb018ab02708fe49b896ecfb16ad9f56e7976dca1ddea9118acf5c81"
+    },
+    {
+      "path": "engine/relative-eye.js",
+      "bytes": 1073,
+      "sha256": "81b4c364ce97f1f4fdb6185173ea4ae2621c74fac1c78715f29162550964b18d"
+    },
+    {
       "path": "engine/relief-grid.d.ts",
       "bytes": 1412,
       "sha256": "27a01898180ba51068908ee2f5193850723e515614b3730375d340dac9286536"
@@ -6522,6 +6627,16 @@
       "sha256": "9a8086493f868fb1914ae501f1e5422a36c8184c6ef289d2de6d49fd705ea7c3"
     },
     {
+      "path": "engine/resolved-galaxy.d.ts",
+      "bytes": 1469,
+      "sha256": "68984be25a9d67505a7bd53d6f3e10912f3d442f89d60b673a16ffa5f209cde4"
+    },
+    {
+      "path": "engine/resolved-galaxy.js",
+      "bytes": 8019,
+      "sha256": "faea2763d7553157903844a06aaf8ab79dbc76270791b804cc07d00669826bb5"
+    },
+    {
       "path": "engine/resources.d.ts",
       "bytes": 3456,
       "sha256": "cda507d323d78aea90197e179ad77ad0458d70d3782b953b0fca208d885d3295"
@@ -6530,6 +6645,16 @@
       "path": "engine/resources.js",
       "bytes": 22431,
       "sha256": "743dd72a232d18076c95f66e80f1bc36300229c6567b0eebd0dc6b7e82fd5e3a"
+    },
+    {
+      "path": "engine/rest-frame.d.ts",
+      "bytes": 2276,
+      "sha256": "bfc00cdfa5714ff327e5b23f3a9a222a2b2dfa27047477caa918c4cf4dd95f93"
+    },
+    {
+      "path": "engine/rest-frame.js",
+      "bytes": 8414,
+      "sha256": "a0c404cfa9cdf33c921a36c3f44b33fa61e0604e76206d347a18947b0f95c129"
     },
     {
       "path": "engine/retarget.d.ts",
@@ -6553,13 +6678,13 @@
     },
     {
       "path": "engine/rig-inspect.d.ts",
-      "bytes": 15719,
-      "sha256": "836e43bc29e35ace89413904dd93b581b2e22d30078b05489222dcd337f51c1c"
+      "bytes": 16403,
+      "sha256": "5f2b0294c18d6c1993f3285acbd56d023add8ba015b0de395befee4d6d05fec2"
     },
     {
       "path": "engine/rig-inspect.js",
-      "bytes": 54175,
-      "sha256": "8f8b6f100b78ab9ab8379096cee5d73ac05e36b4ddb0467b234d0936253fa6a0"
+      "bytes": 57515,
+      "sha256": "1f698eba9c67e6d22d4fd775afe6b023e3568038dac9c1a8002142427841079e"
     },
     {
       "path": "engine/rig-tools.d.ts",
@@ -6693,23 +6818,23 @@
     },
     {
       "path": "engine/runtime.d.ts",
-      "bytes": 18053,
-      "sha256": "6611faee7901ac9ac51aeeffc4f7c73ad3f5bd319d90072a8a34114ceb466843"
+      "bytes": 18167,
+      "sha256": "ffb843ed8ecd6e5eef7e7bc66536a9315b037019a3c47e0e158110f048544455"
     },
     {
       "path": "engine/runtime.js",
-      "bytes": 49283,
-      "sha256": "cdda0e44b798bc452bb43e806eb27c343c657327fa40a4790658ed1829c860e7"
+      "bytes": 55572,
+      "sha256": "9da562d33d760e36514b9cb9e4726930696f06af6bda2b4a50e14c5573c0a46d"
     },
     {
       "path": "engine/scale-track.d.ts",
-      "bytes": 1291,
-      "sha256": "52bd90f476dc7a4eb54cbb20a0362dfc241c34a3c7b1fc2387caa051dbd9c634"
+      "bytes": 2702,
+      "sha256": "fd0656a46646eec591dd1cd292e18d6497102345da87423731b51d78a836fa11"
     },
     {
       "path": "engine/scale-track.js",
-      "bytes": 6571,
-      "sha256": "ea23b7eb7082f2c839dcc661dc6e1a415a683b44e86858fe60872946956498e3"
+      "bytes": 11414,
+      "sha256": "63b84197f0b110eb09b01ed4fa242e8cffb67d3303014dd4a563ffe3f25237e8"
     },
     {
       "path": "engine/scan-geometry.d.ts",
@@ -6912,6 +7037,16 @@
       "sha256": "ca3073d113a60871d750101c303aacb6d256f9fe2f3aa665d7643e1e01807a36"
     },
     {
+      "path": "engine/shader-patch.d.ts",
+      "bytes": 1231,
+      "sha256": "15f419e26dac0268b261a015dbfc535e6a35a7afdd7fafc739d84b850f20e23c"
+    },
+    {
+      "path": "engine/shader-patch.js",
+      "bytes": 4022,
+      "sha256": "3db090aabbfb3c0b7cd722c4461842ee5edb549aa922dcebfddfd8960b483644"
+    },
+    {
       "path": "engine/shadow-rig.d.ts",
       "bytes": 3896,
       "sha256": "a107a0ab7d54cc0c2a1c21a7118255ca4105c5b2dc16121b34bbd5087a28e9ae"
@@ -7005,6 +7140,16 @@
       "path": "engine/sky-lut.js",
       "bytes": 38758,
       "sha256": "cb2bd8780c18679209c9f8492a472d8caf49d9b884e82b3399f0ac09cfc834c3"
+    },
+    {
+      "path": "engine/sky-picker.d.ts",
+      "bytes": 2412,
+      "sha256": "44bdd0ac43711090e4b411fe1c49a545f962d0031baf8574dd3094f1270b47a9"
+    },
+    {
+      "path": "engine/sky-picker.js",
+      "bytes": 9624,
+      "sha256": "38290740d847cc3054b2bfd235d70915b10694cb3247293e3609330ef142bd45"
     },
     {
       "path": "engine/sky-shade.d.ts",
@@ -7218,13 +7363,13 @@
     },
     {
       "path": "engine/staging.d.ts",
-      "bytes": 24139,
-      "sha256": "ab2d07ea34685bb202cbf486a7b2707ede5ebbbce24de764f65e6ad487073d2d"
+      "bytes": 24543,
+      "sha256": "c43ebaa203cf674efae63b42452a0025dca6899ba8cc6cc371a207d1d30732b7"
     },
     {
       "path": "engine/staging.js",
-      "bytes": 57207,
-      "sha256": "f1894384b5cf676925ee26a34a9c135b8d5e2359552faf0297b2006eeec5fa9d"
+      "bytes": 57244,
+      "sha256": "e2c7cda152aa223751ea0cc6bb626a1a4afa227dea562f49f3f487e22e4e7eb4"
     },
     {
       "path": "engine/static-surface.d.ts",
@@ -7237,14 +7382,19 @@
       "sha256": "293fb98469152ea5624e974bf486ebf75a9a1557bd81c641be6bf00fd7e8e214"
     },
     {
+      "path": "engine/stellar-pose.js",
+      "bytes": 1392,
+      "sha256": "27fd057b8b48c48c4266cdebcf7692098b3cf4f46a6a2b4b5f4fe55537e44e4c"
+    },
+    {
       "path": "engine/stellar.d.ts",
-      "bytes": 2545,
-      "sha256": "df78c21d6614f2236d060185821f3f0d5af6e4e7aa91995fa984732a716559a4"
+      "bytes": 4427,
+      "sha256": "84e2b3b108d8b47407028b79be9628079c5cf56222b8c7ba6fadbe841132a7e9"
     },
     {
       "path": "engine/stellar.js",
-      "bytes": 101875,
-      "sha256": "971674407c1bd5949d6934a3bba84bd8ed9c39f4f9d05c12a1068b1d7c773aed"
+      "bytes": 134555,
+      "sha256": "e5509010f30aeeac0643864ee8a1ed21e1255f4aa31c577ee3c71f99f4571d4b"
     },
     {
       "path": "engine/storm-audio.d.ts",
@@ -7633,13 +7783,13 @@
     },
     {
       "path": "engine/tools.d.ts",
-      "bytes": 8890,
-      "sha256": "c878d2fa5ee85967be5f9c4e8b69c0f6413406214c02affc338fbfd47bdb51ce"
+      "bytes": 9142,
+      "sha256": "99eac0f27d7804dc6a3327efc21b2f7ee2295512f3ac0170cb943cd8af863f78"
     },
     {
       "path": "engine/tools.mjs",
-      "bytes": 63665,
-      "sha256": "e54e6932c4be017b37f91187f4dd5b7bf7483f92c48ae383f2efe37c05125979"
+      "bytes": 65563,
+      "sha256": "6efa969339f0f209d060c455814317089b6221e42a7eda5ba5cab0ff79a95c41"
     },
     {
       "path": "engine/tracks.d.ts",
@@ -7738,8 +7888,8 @@
     },
     {
       "path": "engine/type3d.js",
-      "bytes": 26808,
-      "sha256": "423afd902bf16ec8bd4b6b180dbc21f2f33a5a19d39dcdbd9c08bdf0a2f3ceb3"
+      "bytes": 26775,
+      "sha256": "722e7268d4f7dcf76e3bc7c07a6cba5319e6b719d2aeef9728e1a01191dd62d3"
     },
     {
       "path": "engine/underwater.d.ts",
@@ -7753,13 +7903,13 @@
     },
     {
       "path": "engine/upload-queue.d.ts",
-      "bytes": 1462,
-      "sha256": "5f96fa48ecde61f4e2ed37fc24d0350318bca360087327797c1675af4557e52f"
+      "bytes": 1802,
+      "sha256": "052859fa23c755c94770723904b4c2909463fe4d463ca332af99c1b633051d7c"
     },
     {
       "path": "engine/upload-queue.js",
-      "bytes": 7670,
-      "sha256": "410fbb0e9f31b0c6563a8fed186ecb5c355ae5209074a42d78649551e37d4513"
+      "bytes": 10376,
+      "sha256": "8c1002c92ffa252a864360d5f4e0dc3915642bdbf79e2bada527cd25edd664d2"
     },
     {
       "path": "engine/vapor-noise.d.ts",
@@ -7908,8 +8058,8 @@
     },
     {
       "path": "engine/viewport.js",
-      "bytes": 3627,
-      "sha256": "13275040e7cdc995ceb617f652983c52de1dd96fe1806ad96ef851cf79793604"
+      "bytes": 3940,
+      "sha256": "e19707ede73ed5c93ec57c7e3d9d121e21882f42cab54c891e7a4ba6b4db30f6"
     },
     {
       "path": "engine/views.d.ts",
@@ -8100,6 +8250,11 @@
       "path": "engine/world-clock.js",
       "bytes": 4064,
       "sha256": "aced9630e9018c7948ee24a9d4f95b40d6eb338e4fb8abc7168118060489a51d"
+    },
+    {
+      "path": "engine/world-inverse.js",
+      "bytes": 714,
+      "sha256": "39d9911d2a9b6bbfc77016183c12dcc29bd914dfdb99a9d73750ca0ae4526275"
     },
     {
       "path": "engine/world-mask.d.ts",
@@ -9473,13 +9628,13 @@
     },
     {
       "path": "llms.txt",
-      "bytes": 2197,
-      "sha256": "0a53efb5b1bb7bc37ab616bb9a7d2adf3f0789a3ca973d0872d650fb860c5198"
+      "bytes": 2326,
+      "sha256": "7f9948e8fa7a6558568bafac44c1a389ffb6fc6b658517bd759a538b961240cc"
     },
     {
       "path": "package.json",
-      "bytes": 69727,
-      "sha256": "f5b2be68f848afdc3a1defd824497b0dd7bcee0eb8bf63c68abf7f9e4989a0ef"
+      "bytes": 72020,
+      "sha256": "1a42a9251edad062fce06c2fd5be1cb7789c56a0412d5459c86141bf1789103f"
     },
     {
       "path": "tools/salt-client.mjs",
@@ -9487,5 +9642,5 @@
       "sha256": "e764b6aec24474256f362a730ddb33b36799200731c47e32b049221633e92986"
     }
   ],
-  "generated": "2026-12-17T10:45:00.000Z"
+  "generated": "2026-12-20T02:31:40.231Z"
 }

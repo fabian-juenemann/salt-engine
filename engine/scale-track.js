@@ -108,6 +108,111 @@ export function curveJoin(start,end,sample,step=(end-start)/4096){
   }
 }
 
+// Input is additive along a signed sight line. A distant observer moves
+// logarithmically. At the surface the slope is six times finer. Inside
+// the core a tangent line crosses zero without a singularity or a snap.
+// Invert the same curve once per event, including a complete crossing.
+const linearEnd = .22;
+const offset = 6 - 6 * Math.log(linearEnd);
+export function scaleFlightStep(distance, radius, delta) {
+  return moveAlongRay(distance, radius, delta, false);
+}
+
+// When both endpoints share a known axis, return the remaining distance
+// directly. Subtracting two large, nearly equal numbers loses the last
+// few metres when arriving from many orders of magnitude away.
+export function scaleFlightDistance(distance, radius, delta, exitDistance) {
+  return moveAlongRay(distance, radius, delta, true, exitDistance);
+}
+
+function moveAlongRay(distance, radius, delta, remaining, exitDistance) {
+  if (!valid(distance) || !(radius > 0) || !valid(radius) || !valid(delta))
+    throw RangeError('Expected finite distance and input and a positive radius');
+  if (exitDistance !== undefined && (!(exitDistance >= radius) ||
+      !valid(exitDistance) || !valid(exitDistance / radius)))
+    throw RangeError('Expected finite exit distance at least as large as the radius');
+  if (delta === 0) return remaining ? distance : 0;
+  const d = Math.abs(distance) / radius;
+  if (!valid(d)) throw RangeError('Flight scale out of range');
+  const log = d > linearEnd ? Math.log(d) : 0;
+  let coord = d <= linearEnd ? d * (6 / linearEnd) :
+    offset + (log <= 0 ? 6 * log : log + 5 * log / (1 + log));
+  // A through flight can end in a sparse field. Continue on the tangent
+  // beyond a chosen distance so the next gesture cannot jump across it.
+  // Extend the input coordinate too, to keep reversal exactly symmetric.
+  let edge, slope;
+  if (exitDistance !== undefined && (distance < 0 || delta < -coord)) {
+    const l = Math.log(exitDistance / radius);
+    edge = offset + l + 5 * l / (1 + l);
+    slope = 1 + 5 / ((1 + l) * (1 + l));
+    if (distance < -exitDistance) coord = edge + (-distance / exitDistance - 1) * slope;
+  }
+  const next = Math.sign(distance) * coord + delta;
+  if (edge !== undefined && next < -edge) {
+    const result = -exitDistance * (1 + (-next - edge) / slope);
+    if (!valid(result)) throw RangeError('Flight step out of range');
+    return result;
+  }
+  const a = Math.abs(next);
+  if (a <= 6) {
+    const end = radius * (next * (linearEnd / 6));
+    const result = remaining ? end : distance - end;
+    if (!valid(result)) throw RangeError('Flight step out of range');
+    return result;
+  }
+  const t = a - offset, b = t - 6;
+  const y = t <= 0 ? t / 6 : (b + Math.sqrt(b * b + 4 * t)) * .5;
+  // expm1 retains fractional wheel input at very long sight lines.
+  const end = Math.sign(next) * radius * Math.exp(y);
+  const step = remaining ? end :
+    d > linearEnd && Math.sign(next) === Math.sign(distance)
+      ? -distance * Math.expm1(y - log) : distance - end;
+  if (!valid(step)) throw RangeError('Flight step out of range');
+  return step;
+}
+
+function ramp(a, b, x) {
+  const f = Math.max(0, Math.min(1, (x - a) / (b - a)));
+  return f * f * (3 - 2 * f);
+}
+
+// One reusable speed profile per camera. No scene units, input bindings,
+// catalogue state or per-frame allocations. Apply limit to the velocity
+// after damping so a late target can arrest momentum on a slow device.
+export class ScaleFlight {
+  reach = 0;
+  outer = 0;
+  cruise = 0;
+  limit = 0;
+  floor = 0;
+  coast = 0;
+
+  sample(distance, radius, dt, held, leaving, multiplier = 1, core = linearEnd) {
+    if (!(distance >= 0) || !valid(distance) || !(radius > 0) || !valid(radius) ||
+        !(dt > 0) || !valid(dt) || !(held >= 0) || !valid(held) ||
+        !(multiplier > 0) || !valid(multiplier) || !(core > 0 && core <= 1))
+      throw RangeError('Invalid flight distance, radius, time or speed');
+    const reach = Math.max(radius * core, distance);
+    const outer = ramp(2, 12, reach / radius);
+    const sustained = ramp(.47, .94, held);
+    const through = sustained * (1 - ramp(.5, 1, distance / radius)) * radius;
+    const outward = leaving ? sustained * (radius * .93 + reach * (2.1 + 3.3 * outer)) : 0;
+    const rate = leaving ? 4.5 : Math.min(3.2,
+      (.65 + 1.8 * ramp(1, 5, reach / radius)) * Math.max(1, multiplier));
+    const limit = Math.max(reach * (-Math.expm1(-rate * dt) / dt), through * 1.1);
+    const floor = Math.max(through * 1.06, outward);
+    const coast = reach * (.4 + (leaving ? 4.1 : 1.15) * outer);
+    if (!valid(limit) || !valid(floor) || !valid(coast)) throw RangeError('Flight speed out of range');
+    this.outer = outer;
+    this.reach = reach;
+    this.cruise = ramp(.14, .55, held) * outer;
+    this.coast = coast;
+    this.floor = floor;
+    this.limit = limit;
+    return this;
+  }
+}
+
 // A pausable clock with ordered chapter boundaries. The last boundary is
 // the end. Nothing advances in background tabs or during a streaming hold.
 export class ChapterClock{

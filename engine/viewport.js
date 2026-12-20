@@ -76,25 +76,31 @@ export function watchDevicePixelRatio(win, onChange) {
   let last = Number(win.devicePixelRatio) || 1;
   const cleanup = () => {
     if (!mql) return;
-    try { mql.removeEventListener?.('change', handle); } catch {}
+    try {
+      if (typeof mql.removeEventListener === 'function') mql.removeEventListener('change', handle);
+      else mql.removeListener?.(handle);
+    } catch {}
     mql = null;
   };
   const arm = () => {
     cleanup();
     if (stopped) return;
-    last = Number(win.devicePixelRatio) || 1;
     try {
       mql = win.matchMedia(`(resolution: ${last}dppx)`);
-      mql.addEventListener?.('change', handle, { once: true });
+      if (typeof mql.addEventListener === 'function') mql.addEventListener('change', handle, { once: true });
+      else mql.addListener?.(handle);
     } catch {
       mql = null;
     }
   };
   const handle = () => {
     if (stopped) return;
-    const next = Number(win.devicePixelRatio) || 1;
+    // Keep the old ratio until the comparison. The callback may unsubscribe,
+    // so arm the next query before handing control back to the caller.
+    const previous = last;
+    last = Number(win.devicePixelRatio) || 1;
     arm();
-    if (next !== last) onChange(next);
+    if (last !== previous) onChange(last);
   };
   arm();
   return () => { stopped = true; cleanup(); };

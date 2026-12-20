@@ -14,6 +14,31 @@ export function curveJoin<T>(start:number,end:number,sample:(time:number)=>T,ste
   (time:number,project:(record:T)=>number):number;
   <P>(time:number,project:(record:T,param:P)=>number,param:P):number;
 };
+/** Subtract the returned displacement from the signed distance along the
+ * sight line. Negative input approaches or passes the centre. Opposite
+ * deltas retrace the same path. Radius must be finite and positive. */
+export function scaleFlightStep(distance:number, radius:number, delta:number):number;
+/** Return the signed remaining distance directly, including past the
+ * centre. Prefer this form for travel along a fixed camera ray. */
+export function scaleFlightDistance(distance:number, radius:number, delta:number, exitDistance?:number):number;
+/** Reuse one instance per camera. Distances use scene units and times use seconds. */
+export class ScaleFlight {
+  /** Distance with a minimum working scale near the centre. */
+  readonly reach:number;
+  /** Blend between the immediate neighbourhood and long sight lines. */
+  readonly outer:number;
+  /** Long range blend after sustained directional input. */
+  readonly cruise:number;
+  /** Cap applied after velocity damping, in scene units per second. */
+  readonly limit:number;
+  /** Base speed during a sustained crossing or departure. */
+  readonly floor:number;
+  /** Upper bound on the unassisted base speed. */
+  readonly coast:number;
+  /** Each call replaces all fields. The optional core fraction is in (0, 1]. */
+  sample(distance:number, radius:number, dt:number, held:number, leaving:boolean,
+    multiplier?:number, core?:number):this;
+}
 export class ChapterClock {
   constructor(times:readonly number[],options?:{rate?:number,paused?:boolean,time?:number});
   readonly times:readonly number[];

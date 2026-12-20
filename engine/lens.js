@@ -1,7 +1,7 @@
 import {
   WebGLRenderTarget,LinearFilter,LinearMipmapLinearFilter,NearestFilter,DepthTexture,AlwaysDepth,
   HalfFloatType,UnsignedByteType,UnsignedInt101111Type,UnsignedIntType,RGBFormat,RGBAFormat,RedFormat,SRGBColorSpace,
-  Matrix4,Vector2,Vector3,Vector4,Quaternion,Color,Mesh,PlaneGeometry,ShaderMaterial,WebGLCoordinateSystem
+  Matrix4,Vector2,Vector3,Vector4,Quaternion,Color,Object3D,Mesh,PlaneGeometry,ShaderMaterial,WebGLCoordinateSystem
 } from 'three';
 import {FullScreenQuad} from 'three/addons/postprocessing/Pass.js';
 import {clamp} from './math.js';
@@ -1421,9 +1421,16 @@ export class LensPass{
       if(this.main.width!==cx||this.main.height!==cy)this.resize(cx,cy);
       if(this.view.x!==D.x||this.view.y!==D.y)this._applyView(D.x,D.y)
     }else if(this.main.width!==D.x||this.main.height!==D.y)this.resize(D.x,D.y);
-    c.updateWorldMatrix(true,false);
     const p=this.uniforms;
-    this.eye.setFromMatrixPosition(c.matrixWorld);c.getWorldQuaternion(this.rotation);
+    // The Three getter already updates the camera and its parents. A custom
+    // getter may rely on the explicit refresh and the original read order.
+    if(c.getWorldQuaternion===Object3D.prototype.getWorldQuaternion){
+      c.getWorldQuaternion(this.rotation);
+      this.eye.setFromMatrixPosition(c.matrixWorld)
+    }else{
+      c.updateWorldMatrix(true,false);
+      this.eye.setFromMatrixPosition(c.matrixWorld);c.getWorldQuaternion(this.rotation)
+    }
     this.viewProj.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);
     p.invViewProj.value.copy(this.viewProj).invert();
     const jump=!this.history||this.lastCamera!==c||this.lastScene!==scene||time<this.lastTime||time-this.lastTime>.135||

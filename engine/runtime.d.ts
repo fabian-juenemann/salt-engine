@@ -172,6 +172,8 @@ export interface WarmManifestResult{
 export class FrameStats{
   constructor(capacity?:number);
   readonly capacity:number;readonly i:number;readonly j:number;readonly epoch:number;
+  /** Index of the first GPU measurement in this epoch, before wrapping the ring. */
+  readonly gpuStart?:number;
   readonly frame:Float32Array;readonly cpu:Float32Array;readonly gpu:Float32Array;readonly lastGpu:number;
   reset():void;invalidate():void;add(frameMs:number,cpuMs:number):void;gpuSample(ms:number):void;read():FrameReport;
 }

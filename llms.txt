@@ -10,7 +10,8 @@ Target current Chrome, Edge, Firefox and Safari. Use WebGL2 for real-time 3D. A 
 
 - [First scene via MCP](LLMS.md) creates an animated copper dial with spatial audio, edits it, builds a site and explains how to measure it.
 - [Compose a custom player](docs/fallback.md) with WebGL2 and Canvas paths. Ask `salt_guide` for `{"id":"performance-compose"}` to build a musical instrument without a kit.
-- [Install Salt Engine](docs/install.md) (`saltkit-webgl` 2.0.1, Apache-2.0).
+- [Install Salt Engine](docs/install.md) (`saltkit-webgl` 2.2.0, Apache-2.0).
+- [Large astronomical scenes](docs/astronomical-scenes.md) covers precision, volume rendering, frame reuse and GPU measurements.
 - [MCP client](docs/salt-client.md) shows how to call tools and retrieve media.
 
 In the checkout, run `node engine/ai.mjs guide` or `node engine/ai.mjs mcp --project examples --root studio`. Call `salt_guide` and `salt_scene` with `{}`. Read `salt://kit/world` for current fields. Explore `flight`, `rally` and `formula` as simulation examples.

@@ -16,6 +16,7 @@ export interface PrewarmState {
 }
 
 export interface StagePrewarmer {
+  /** False means the queue stopped early. Call run again when the Stage is ready. */
   run(items: PrewarmItem[], options?: {
     camera?: Camera;
     scene?: Scene;
@@ -23,11 +24,17 @@ export interface StagePrewarmer {
     target?: WebGLRenderTarget | null;
   }): Promise<boolean>;
   schedule(fn: () => void, options?: { delayMs?: number; idleTimeoutMs?: number }): () => void;
+  /** Stop a pending queue and forget completed links. Context loss does this automatically. */
   reset(): void;
   readonly state: PrewarmState;
 }
 
 export function createStagePrewarmer(
   stage: Stage,
-  options?: { pauseMs?: number }
+  options?: {
+    /** Delay between links, with no delay after the final link. */
+    pauseMs?: number;
+    compileFn?: (renderer: Stage['renderer'], object: Object3D, camera: Camera, scene: Scene,
+      target: WebGLRenderTarget | null | undefined) => unknown;
+  }
 ): StagePrewarmer;
