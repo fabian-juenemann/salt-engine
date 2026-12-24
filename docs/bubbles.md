@@ -27,4 +27,4 @@ Each group has a fixed number of particles. A full pool returns false on another
 
 The model approximates speed relaxation, expansion with decreasing depth, wobble and an optical rim. Bright arcs are analytic highlights. It does not sample a second refracted view through each air pocket, collide with arbitrary submerged objects or conserve the gas volume. The crop uses the still plane. Hide it gradually if a nearby wave fills the lens. [Waterline](./waterline.md) can supply that weight.
 
-`bytes` counts 16 bytes of normalized seeds per particle, the indexed quad, and 16 bytes of point data per group. It excludes program storage, driver alignment and the framebuffer. All 7,200 simulation steps in the [buffer check](../spec/bubbles.test.mjs) leave the particle attributes at their initial upload version. See [types](../engine/bubbles.d.ts).
+`bytes` counts 16 bytes of normalized seeds per particle, the indexed quad, and 16 bytes of point data per group. It excludes program storage, driver alignment and the framebuffer. The particle attributes stay at their initial upload version across simulation steps. See [types](../engine/bubbles.d.ts).

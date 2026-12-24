@@ -26,5 +26,3 @@ A new fence cannot report completion until the browser regains control under the
 The 1.1 [BrowserLink](./browser-link.md) entry re-exports this function. The direct subpath also works in a development checkout whose original runtime is still frozen. Importing the helper starts no timer and creates no GPU resources.
 
 ## Checks
-
-Run `node --test spec/browser-settled.test.mjs spec/browser-edge-settled.test.mjs` in the source checkout. These CPU fixtures exercise one flush, zero blocking waits, denied scheduling, frozen tabs, aborted work and a lost context.

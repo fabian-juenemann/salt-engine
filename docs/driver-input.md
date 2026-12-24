@@ -84,4 +84,4 @@ The default selects the first connected pad with the [standard mapping](https://
 
 ## Verify locally
 
-Run `node --test spec/driver-input.test.mjs` to exercise device traces and real vehicle movement. Run `node spec/driver-input.test.mjs --touch-browser` for a Chrome phone emulation test with GPU rendering disabled. It checks four viewports, concurrent contacts, cancellation, focus and disposal. Test a physical pad on the target browser to confirm mapping and stick drift.
+Test a physical pad on the target browser to confirm mapping and stick drift.

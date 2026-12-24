@@ -101,13 +101,13 @@ Use one field manager per simulation. A zone sets target acceleration at each ma
 
 Cost grows with the number of awake bodies times the zone count. Large shapes use a single center sample without tidal torque. The peer's friction approximation still uses global gravity magnitude. Changing local gravity leaves the wall's initial vertical support graph intact. A weak field should still pull a free body through the normal sleep timeout. The solver wrapper checks resisting contacts and joints before allowing a slowly accelerating body to fall asleep.
 
-## Reproducing the measurements
+## Measurements
 
-Run `node tools/wall.mjs` in the source checkout. The optional argument `primary`, `costs` or `replay` selects one report. Run the four matching `spec/*.test.mjs` suites with `node --test`. The figures below come from the Windows Node 24.19.0 reports. Repeated trials rotate order. Process CPU counters include runtime work, have coarse resolution and can vary under other host loads. These are CPU measurements. GPU frame times, driver transfers, total memory and other devices require their own tests.
+The figures below come from Windows Node 24.19.0 runs. Repeated trials rotate order. Process CPU counters include runtime work, have coarse resolution and can vary under other host loads. These are CPU measurements. GPU frame times, driver transfers, total memory and other devices require their own tests.
 
 ### Four supports removed, 60 of 512 blocks falling
 
-`checks/wall.json` compares 180 steps at 60 Hz per trial. Setup is separate. The stock reference uses the same wrapper with Cannon SAP, bounding boxes and dense contact matrices. The hash includes Float32 positions and quaternions on **every** step. The table shows median totals from five trials.
+The primary run compares 180 steps at 60 Hz per trial. Setup is separate. The stock reference uses the same wrapper with Cannon SAP, bounding boxes and dense contact matrices. The hash includes Float32 positions and quaternions on **every** step. The table shows median totals from five trials.
 
 | Mode | Elapsed ms | Process CPU ms | Candidate tests | Matches every sample |
 | --- | ---: | ---: | ---: | --- |
@@ -122,7 +122,7 @@ The first four modes submitted the same 29,345 body pairs. The individual Struct
 
 ### Limits and other cases
 
-`checks/wall-costs.json` covers the following tests.
+Additional cost checks cover the following cases.
 
 - A separate 512-fragment release used eight moving groups. Filtering combinations passed 53,183 of 9,397,080 shape pairs to the built-in resolver. The process median for the same grouped motion fell from 594 to 406 ms across 180 ticks. All sampled matrices and event counters matched. Comparing the grouped result with independent bodies gives a 2.14 meter final position RMS difference.
 - In a 4096-tier stack, changing the base, middle or top extra load visited 1, 2049 or 4096 blocks respectively. Every result matched a complete recomputation. The top edit touched the whole path and took 8.15 ms total over 41 trials versus 9.49 ms for a full scan. Removing the top block preserved 127 of 128 static bodies and requested a single 64-byte matrix update. The median removal time was 0.49 ms versus 24.44 ms for forced rebuilding.
@@ -130,7 +130,7 @@ The first four modes submitted the same 29,345 body pairs. The individual Struct
 - The 60-fragment release took 33.67 simulated seconds to sleep with the default 0.24 speed limit. Small repeated collisions can delay rest. Raising the threshold to 0.36 shortened this to 8.62 seconds and changed the final poses. Every settling case then completed 600 advances with zero solver steps and zero matrix writes.
 - Four local fields with 128 awake bodies took 0.090 ms per advance in the active case versus 0.090 ms with fields disabled. Neutral fields retained the exact position hash. For 36 simultaneous contacts, an eight-event limit and radius of 0.31 represented all pairs. A limit of two dropped 23 candidates. Final positions and rotations were identical across all three event modes.
 
-`checks/wall-replay.json` runs the example above with 180 released blocks. It retains 166 samples over 5.5 seconds using 230,408 typed bytes, 91.5% fewer than a direct 512-channel pose ring. A 96 KiB cap retained 39 samples in 97,496 bytes. The mock upload client skipped 60 consecutive updates, then recovered every matrix. During the normal recording run the requested ranges totaled 1,050,432 bytes out of 5,406,720 bytes for full dirty frames.
+The replay check runs the example above with 180 released blocks. It retains 166 samples over 5.5 seconds using 230,408 typed bytes, 91.5% fewer than a direct 512-channel pose ring. A 96 KiB cap retained 39 samples in 97,496 bytes. The mock upload client skipped 60 consecutive updates, then recovered every matrix. During the normal recording run the requested ranges totaled 1,050,432 bytes out of 5,406,720 bytes for full dirty frames.
 
 The forward and reverse passes measured at most 4.77e-7 absolute matrix-component error. Two actual Three camera matrices projected one sampled point to different screen locations. Playback issued zero physics steps or collision callbacks and restored the live matrix buffer exactly. The idle recorder added no samples, solver steps or writes over 600 calls. The isolated 32-channel capture took 0.0044 ms median over 2000 repetitions. Whole-scene timing differences between record and live trials include noise from scheduling and garbage collection.
 

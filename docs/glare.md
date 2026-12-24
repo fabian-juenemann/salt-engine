@@ -61,6 +61,28 @@ glare.update(camera, [sun], dt)
 
 A `Photometry` plan already has the right units and directions. Cache `const sources = [plan.sun, ...plan.lights]` and pass it to `update`. A missing sun is skipped. Use the scaled `intensity` fields directly. Raw lux and candela need exposure scaling first.
 
+## The response of an eye
+
+```js
+const glare = new LensGlare({ response: 'eye', scatter: 1, rays: .3 }).attach(lens)
+```
+
+The default response `image` compresses the light and draws an aperture star. How strong it looks depends on `strength`, which a scene has to choose. `eye` has no such choice: the veil at an angle from a light is its illuminance at the camera times one measured function, so the Sun blinds and a planet does not.
+
+The function is the point spread of the human eye after Vos 1984, as printed in [Yoshida et al. 2008](https://www.cl.cam.ac.uk/~rkm38/pdfs/yoshida08bgi.pdf), equations 3 to 6. Per unit illuminance and steradian, with the angle in degrees, the scattered part is `10 / (t + .02)³ + 10 / (t + .02)²` (both rounded, the exact factors are in `point-spread.js`). Added up over the half sphere with the image itself it gives 1.000, so it neither adds nor loses light. `discVeil()` adds it up over a disc in closed form. Outside the disc of the Sun it is up to 22 % above the direct sum right at the rim, 11 % at 1.3 radii and less than 4 % from two radii on. For discs of 1° radius and more it stays within 9 %.
+
+Inside the disc only the wide part is added, 5 % of the brightness of the disc for the Sun and 13 % for a radius of 16°. The narrow part is light that the disc spreads over itself. The scene already holds it, because it draws the disc at full brightness. At the rim the veil starts at about a quarter of that brightness and falls outwards. This holds if the scene draws the disc with its true radiance, the illuminance divided by `Math.PI * Math.sin(radius) ** 2`. Around a disc drawn darker than that, the veil shows as a bright ring.
+
+* For a light with a `direction`, `intensity` times `color` is the illuminance at the camera in the units of the scene. In a scene where `1` is white paper, sunlight is near `Math.PI`.
+* For a light with a `position`, it is the illuminance at 8 units and falls with the square of the distance, as for `LocalLights`. To reach the illuminance `E` at the distance `d`, use `E * (d * d + radius * radius) / 64`. For a sun, a `direction` is simpler.
+* `scatter` is the scattered share against an eye. A clean photographic lens scatters less. Set it once for a camera.
+* `rays` gathers a part of the veil in six rays. The mean over the turn stays. This part is a drawing choice, no measurement.
+* The veil ends where it is darker than one step of the screen, after the exposure of the lens and its meter.
+* `strength` still works as a fade, for example for a filter. Leave it at 1 otherwise.
+* There are no reflections between lenses in this response.
+
+A disc that is itself exposed correctly has almost no veil, as in a photograph of the Sun through a filter. The illuminance therefore has to carry the exposure of the scene: `Math.PI` belongs to a sunlit landscape. In a view exposed for the surface of the star itself, that value washes out the disc and hides its spots. `glare.response` can be changed while attached and compiles the final pass again.
+
 ## Visibility and cost
 
 The CPU rejects sources outside the camera, near and far planes, spotlight cone and range. A soft frame edge accounts for lens distortion. Among the remaining candidates it keeps up to `maxLights`, with a 12% preference for sources selected on the previous update. `count` reports this CPU selection. An opaque wall can still hide a selected source on the GPU. Keep the candidate list local to the current view if many strong lights occupy separate rooms.
@@ -80,7 +102,7 @@ Set `glare.lean = true` when reducing render resolution. This changes uniforms i
 
 The attachment extends the two final shader variants used by Salt, including the stock SDR path of an HDR output. It preserves the camera's existing uniforms and the original source strings for removal. Use `glare.detach()` or `glare.dispose()` before replacing the lens. A second attachment or incompatible shader layout is rejected before either material is changed. The helper owns no render targets.
 
-Run `node --test spec/glare.test.mjs` for projection, depth thresholds, lamp falloff, response and attachment checks. These CPU tests do not compile GLSL or benchmark the GPU.
+Run `node --test tests/glare-eye.test.mjs tests/lens-pose.test.mjs` for eye point-spread, glare clearing and attachment checks. These CPU tests do not compile GLSL or benchmark the GPU.
 
 ## Implementation references
 

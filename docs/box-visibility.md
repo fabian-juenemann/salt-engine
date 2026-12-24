@@ -30,5 +30,3 @@ The example enables one of four direct children. Call `update(camera)` after cam
 - This controller owns direct child visibility while active. Call `restore()` before manual changes, then `rebuild()` after editing children or their local transforms. Recompute stale geometry bounds separately. Omitted cameras and array cameras restore the original visibility. `dispose()` restores flags and forgets the children without releasing their resources.
 
 The work per changed view scales with the number of boxes. Each draw stops at the first positive test. Prefer a few tight bounds for long, sparse rows. Measure triangles submitted as well as CPU time. The controller does no occlusion testing.
-
-Run `node --test spec/box-visibility.test.mjs spec/formula-harbour.test.mjs` to check moving cameras, original flags and the motion bounds on the full harbour.

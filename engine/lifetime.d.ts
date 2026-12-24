@@ -76,6 +76,8 @@ export class AssetPool<T = unknown, K = unknown> {
   has(key: K): boolean;
   peek(key: K): T | undefined;
   makeRoom(bytes: number): boolean;
+  /** Lower the charge of a loaded value that now takes less. False if it is not loaded or not smaller. */
+  shrink(key: K, bytes: number): boolean;
   /** Share one load per key. A strict unknown charge holds all reclaimable bytes until measured. */
   acquire<V extends T = T>(key: K, load: (signal: AbortSignal) => V | PromiseLike<V>,
     bytes?: number | ((value: V) => number), estimate?: number,

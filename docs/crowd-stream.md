@@ -45,4 +45,4 @@ For opaque independent objects, `stable:true` preserves resident slots and fills
 
 ## Checks
 
-Run `node --test spec/crowd-stream.test.mjs`. Compare ordered and stable selection for the same visible IDs. Measure pending byte ranges separately from browser GPU timings. Test camera motion while paused, a terrain edit, and an offscreen sound source.
+Compare ordered and stable selection for the same visible IDs. Measure pending byte ranges separately from browser GPU timings. Test camera motion while paused, a terrain edit, and an offscreen sound source.

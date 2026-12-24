@@ -94,7 +94,7 @@ Publication uses an exclusive staging file, a new single-owner recording and an 
 
 ## Checks and design sources
 
-Run `node --test spec/project-sounds.test.mjs`. Fixtures cover storage, both indexes, cancellation, concurrent writers, altered bytes, forged catalog paths, hard links and redirected directories. A compact MPEG-2.5 fixture exercises a 900 second duration. The optional shelf test checks a real recording of each supported type. In a separate local comparison on 13 December 2026, the structural probe agreed with the channel count and sample rate of all 249 installed clips. All durations agreed within a microsecond of the rounded catalog values.
+In a local comparison on 13 December 2026, the structural probe agreed with the channel count and sample rate of all 249 installed clips. All durations agreed within a microsecond of the rounded catalog values.
 
 - [music-metadata](https://github.com/Borewit/music-metadata) and [codec-parser](https://github.com/eshaz/codec-parser) informed the split between technical measurements and contributor metadata, and the use of per-frame MPEG timing.
 - The [McGill WAVE specification](https://www.mmsp.ece.mcgill.ca/Documents/AudioFormats/WAVE/WAVE.html) describes RIFF chunk layout and extensible sample formats. [music-metadata's MPEG parser](https://github.com/Borewit/music-metadata/blob/master/lib/mpeg/MpegParser.ts) and [FFmpeg's MP3 demuxer](https://github.com/FFmpeg/FFmpeg/blob/master/libavformat/mp3dec.c) document Xing placement and encoder timing fields. No external parser or executable is bundled or invoked.

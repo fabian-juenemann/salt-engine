@@ -1,4 +1,4 @@
-// Salt 1.5 Programmatic Code-Mode Adapter (Node-only - never import into browser bundles).
+// Salt 2.3.0 Programmatic Code-Mode Adapter (Node-only - never import into browser bundles).
 // Unified first-class Code-Mode API (`salt.*`) for the entire Salt engine:
 // discovery, planning, offline assets, curated actors/animals shelf, thumbnail sheets,
 // GLB inspection, parametric sculta CAD, packing, camera framing, lighting, motions,

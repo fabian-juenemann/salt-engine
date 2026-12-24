@@ -29,4 +29,4 @@ const seeds = dropGeometry([90, 45], {seed: 21, segments: [5, 4]})
 
 ## Cost and checks
 
-Each optional pool costs one sphere template plus 16 bytes per drop. The chain uses one open cylinder template indexed by `gl_InstanceID`. There are no per-link transform uploads. GPU vertex work still scales with instance count and tessellation. Begin with a small pool and compare silhouette, overdraw and draw calls. Run `node --test spec/rain-chain.test.mjs`.
+Each optional pool costs one sphere template plus 16 bytes per drop. The chain uses one open cylinder template indexed by `gl_InstanceID`. There are no per-link transform uploads. GPU vertex work still scales with instance count and tessellation. Begin with a small pool and compare silhouette, overdraw and draw calls.

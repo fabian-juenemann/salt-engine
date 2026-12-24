@@ -70,13 +70,7 @@ recomposed from TRS. A second view needs another update before its render.
 Shared physics, shadow maps and temporal reprojection need their own stable
 frame or the corresponding camera-motion correction.
 
-## Checks and background
-
-`node --test spec/origin.test.mjs` checks signed cell crossings, one-micrometre
-displacements through a large round trip, manual matrices, invalid input and
-1,001 projected samples with float32 camera-relative inputs. The browser
-test in `tools/check-cosmos.mjs` compares real framebuffer bytes before and
-after moving the same apparatus across a cell boundary.
+## Background
 
 For comparison, [Cesium EncodedCartesian3](https://cesium.com/downloads/cesiumjs/releases/b22/Documentation/EncodedCartesian3.html)
 encodes high and low parts for vertex buffers. The implementation here was

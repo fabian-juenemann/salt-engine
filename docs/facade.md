@@ -51,4 +51,4 @@ For a rigid InstancedMesh, call `fitStaticBounds(mesh)` once after placement. Fo
 
 ## Checks
 
-Run `node --test spec/facade.test.mjs spec/quay-skyline.test.mjs` to compare every reduced mask texel against the full image and check spatial bounds and idle uploads. The packed buffers follow the [Three.js geometry contract](https://threejs.org/docs/pages/BufferGeometry.html).
+The packed buffers follow the [Three.js geometry contract](https://threejs.org/docs/pages/BufferGeometry.html).

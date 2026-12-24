@@ -148,7 +148,7 @@ The design draws on [Cesium's memory-driven refinement hold](https://github.com/
 
 ## Checks
 
-Run `node --test spec/device-budget.test.mjs` in the development project. Tests exercise accounting, lifecycle, sparse timers, a real Stage with a stand-in renderer, and simulated feedback at 30 through 240 Hz. The stationary-camera test reduces projection invalidations from 100 to 13 across 650 submissions while preserving frustum coverage. The steep cost test exercises three artificial load curves and verifies a stable texture suggestion after warmup. These CPU tests establish behavior. To measure a device, capture real completed frame intervals with `FrameAudit`, keep `RenderMeter` readings outside the render loop, compare the same camera path with identical display settings and report any stalls or unavailable channels.
+To measure a device, capture real completed frame intervals with `FrameAudit`, keep `RenderMeter` readings outside the render loop, compare the same camera path with identical display settings and report any stalls or unavailable channels.
 
 ## CPU cost check
 

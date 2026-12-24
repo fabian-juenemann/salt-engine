@@ -96,11 +96,9 @@ Use RGBA8 data textures or readable browser images with UVs. Image policies can 
 
 If a model disappears, check `report().limit`, `unsupported` and `culled` first. For solid-colored surfaces with missing detail, inspect `missingMaps`, map dimensions, UV attributes and origin permissions. If a valid static layer never reaches `hit`, check the byte allowance and whether the camera matrix changes on every draw. Moving the camera each frame bypasses reuse even when the movement is subpixel.
 
-## Local verification
+## Local example
 
-In the development workspace, run `node --test spec/capabilities.test.mjs spec/fallback.test.mjs` and `node tools/check-fallback.mjs`. Pass `--all` to include the native comparisons under the same test lock. The browser check needs local Chrome. It reserves temporary disk space, serializes browser measurements and removes its own build directory. See `checks/fallback.json` and the three `checks/fallback*.jpg` captures.
-
-The source laboratory route is `/fallback/` after the lab build. Drag to rotate, use the wheel or pinch to zoom, and try **Zerlegen**, **Rotation**, **Streiflicht** and **Sparmodus**. With focus on the canvas, use the arrows, plus, minus, Space, Enter and Home.
+The example route is `/fallback/`. Drag to rotate, use the wheel or pinch to zoom, and try **Zerlegen**, **Rotation**, **Streiflicht** and **Sparmodus**. With focus on the canvas, use the arrows, plus, minus, Space, Enter and Home.
 
 ## Measurements in this workspace
 
@@ -117,7 +115,7 @@ The 2026-12-13 local run used headless Chrome 158 on Windows with both `--disabl
 | 390 × 844 simulation, moving, compact | 390 × 623 | 216 × 344 | 96 | 50.97 | 47 | 33.3 | 33.5 | 2 / 0 | 17.16 |
 | 390 × 844 simulation, moving, full | 390 × 623 | 154 × 246 | 96 | 37.65 | 33 | 33.4 | 50.0 | 16 / 1 | 24.11 |
 
-The lowest count considers all complete one-second windows during a run. At the display limit, small timing variations can put 59 callbacks in a window even when the average rounds to 60 FPS. The two late counts use frame intervals strictly above 33⅓ ms and above 34 ms. The second count allows small timestamp variations near 30 FPS. The raw traces and the p50, p95, p99 and maximum intervals are in `checks/fallback.json`. A window can meet the 30-frame target and still contain a slow individual frame. Browser callbacks do not measure display scanout.
+The lowest count considers all complete one-second windows during a run. At the display limit, small timing variations can put 59 callbacks in a window even when the average rounds to 60 FPS. The two late counts use frame intervals strictly above 33⅓ ms and above 34 ms. The second count allows small timestamp variations near 30 FPS. A window can meet the 30-frame target and still contain a slow individual frame. Browser callbacks do not measure display scanout.
 
 In this interactive run the lowest one-second count in every uncapped row was at least 30. The fixed native comparisons below use a separate full-viewport test.
 
@@ -129,7 +127,7 @@ The simulation used touch emulation, device scale factor 2, two reported threads
 
 The automatic compact model uses 4,672 triangles. The full model uses 8,692. Set `?detail=small` or `?detail=full` to inspect a particular geometry tier. The model stays at that tier during interaction. A separate unthrottled, interleaved comparison at 310 × 494 without static reuse took 5.45 ms for full geometry and 4.10 ms for compact geometry. Across 12 matched views the mean absolute RGB channel difference was 0.53 out of 255, or 1.81 when excluding pixels that matched the studio background in both images. 0.46% of all pixels differed by more than 24 in at least one channel. Thin edges and round profiles can change visibly.
 
-A separate Node trial compared three coarser tessellations. At 310 × 494, reducing the model to 3,434 triangles saved about 9% versus compact while more than doubling the foreground RGB error. The automatic tier keeps the 4,672-triangle model. See `checks/fallback-geometry.json` for the CPU measurements with a mock canvas and the initial 72-frame browser comparison.
+A separate Node trial compared three coarser tessellations. At 310 × 494, reducing the model to 3,434 triangles saved about 9% versus compact while more than doubling the foreground RGB error. The automatic tier keeps the 4,672-triangle model.
 
 ### Handling camera input on the smaller profile
 
@@ -146,11 +144,11 @@ Before the depth correction described below, two experiments each used three pai
 | Single step | Reference | 29, 30, 38 | 40.00 | 76,226 |
 | Single step | Adopted | 34, 37, 40 | 41.14 | 61,989 |
 
-The repeated reductions used 46.1% fewer pixels on average, reducing the detail available during motion. The adopted path used 18.7% fewer pixels. In the second experiment frames above 34 ms fell from ten to two out of 288. The longest interval was still 50 ms in both paths. Host load varied between experiments. See `checks/fallback-motion.json` for the individual traces, scale changes and source hashes.
+The repeated reductions used 46.1% fewer pixels on average, reducing the detail available during motion. The adopted path used 18.7% fewer pixels. In the second experiment frames above 34 ms fell from ten to two out of 288. The longest interval was still 50 ms in both paths. Host load varied between experiments.
 
 ### Fixed native comparisons
 
-Run `node tools/check-fallback.mjs --native` for `checks/fallback-native.json`. A separate visible canvas covers the complete browser viewport, including the space normally used by controls. These tests fix the drawing buffer for the entire sequence. Each uses the full model and one browser animation callback per frame. The orbit also varies lighting. Each row covers 96 frames after 16 warmup frames. The memory column counts retained arrays in the test renderer at the end of the sequence.
+A separate visible canvas covers the complete browser viewport, including the space normally used by controls. These tests fix the drawing buffer for the entire sequence. Each uses the full model and one browser animation callback per frame. The orbit also varies lighting. Each row covers 96 frames after 16 warmup frames. The memory column counts retained arrays in the test renderer at the end of the sequence.
 
 | Viewport | Load | Internal buffer | MiB | FPS | Lowest 1 s | p95 ms | Max ms | CPU mean ms |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -176,13 +174,13 @@ At 896 × 428, each path ran 120 timed frames after 16 warmup frames per sequenc
 | Rotor only | 7.48 | 7.48 | 7.53 | 1.48 |
 | Orbit and disassembly | 8.80 | 8.67 | 8.81 | 9.03 |
 
-With a fixed camera, the static layer reused 7,002 triangles and reduced mean render time by 80.3% relative to the source build with full redraws. It retained 3,067,904 additional bytes. The mean RGBA region passed to Canvas fell from 1,533,952 to 165,092 bytes. Actual browser transfer traffic was not measured. During the orbit there were zero cache hits and the measured mean changed by +4.2%. All four paths gave identical readback bytes in twelve checked poses. Their SHA-256 values are in `checks/fallback.json`. This result is specific to the rotor scene.
+With a fixed camera, the static layer reused 7,002 triangles and reduced mean render time by 80.3% relative to the source build with full redraws. It retained 3,067,904 additional bytes. The mean RGBA region passed to Canvas fell from 1,533,952 to 165,092 bytes. Actual browser transfer traffic was not measured. During the orbit there were zero cache hits and the measured mean changed by +4.2%. All four paths gave identical readback bytes in twelve checked poses. This result is specific to the rotor scene.
 
 ### Depth ties
 
 The rasterizer rounds the incoming depth with `Math.fround` before comparing it with the stored Float32 value. This keeps the default less-or-equal test consistent for exactly overlapping surfaces. In an orthographic sweep of 230 depths, the former double-precision comparison with a small epsilon rejected 47 equal-depth samples. The new comparison accepted all 230. Moving the second panel 0.00001 units toward or away from the camera produced the expected result in every case.
 
-An interleaved comparison in Node used four rotor sequences with a mock canvas. 41 of 103,032,576 pixels changed after the correction. Each sequence covered 96 frames. Their combined mean CPU time changed from 6.15 to 5.99 ms. The full model with a fixed camera took 2.38 and 2.42 ms respectively. See `checks/fallback-depth.json` for the timings, source hashes and depth sweep. The interactive and native tables use the corrected depth test.
+An interleaved comparison in Node used four rotor sequences with a mock canvas. 41 of 103,032,576 pixels changed after the correction. Each sequence covered 96 frames. Their combined mean CPU time changed from 6.15 to 5.99 ms. The full model with a fixed camera took 2.38 and 2.42 ms respectively. The interactive and native tables use the corrected depth test.
 
 ### Build size and checks
 
@@ -195,6 +193,6 @@ For this CPU-only page the esbuild setting `alias: { three: "three/src/Three.js"
 
 Both bundles were minified. Gzip used level 9 and measures a possible transfer encoding. The check verified drag, wheel, keys, touch, pinch, reduced motion, explicit pause, automatic profile selection, resume, cleanup, switching into and out of fullscreen and simulated document hiding. A separate module worker rendered two verified colors on a transferred 160 × 96 OffscreenCanvas. The interactive example runs on the main thread.
 
-Neon suggested partial presentation, idle suppression and additional clipping and ordering checks. Partial presentation alone reduced the region sent to Canvas but did not consistently improve render time. A separate experiment delayed vertex lighting until after face rejection. All 103,032,576 compared pixels matched. Mean savings during motion were below 1.5% and the fixed camera regressed by up to 2%. The renderer keeps eager vertex lighting. See `checks/fallback-vertex.json`.
+Neon suggested partial presentation, idle suppression and additional clipping and ordering checks. Partial presentation alone reduced the region sent to Canvas but did not consistently improve render time. A separate experiment delayed vertex lighting until after face rejection. All 103,032,576 compared pixels matched. Mean savings during motion were below 1.5% and the fixed camera regressed by up to 2%. The renderer keeps eager vertex lighting.
 
-The clipping test compares six 64 × 64 images with Three ray intersections, allowing one mismatched pixel per image. Reusing the ray vectors and reading the red byte directly reduced the median test time from 56.52 to 16.26 ms in ten paired Node runs. These are historical 14-test and 16-test suites in `checks/fallback-tests.json`. The current 24 tests include both capabilities and rendering. Additional cases exercise lost presentation state, a 32-entry texture cache, exact sRGB texels, uncapped 165 Hz clock ticks and the minimum quality target.
+The clipping test compares six 64 × 64 images with Three ray intersections, allowing one mismatched pixel per image. Reusing the ray vectors and reading the red byte directly reduced the median test time from 56.52 to 16.26 ms in ten paired Node runs. Additional cases exercise lost presentation state, a 32-entry texture cache, exact sRGB texels, uncapped 165 Hz clock ticks and the minimum quality target.

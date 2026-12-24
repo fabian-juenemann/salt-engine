@@ -48,4 +48,4 @@ stage.use(() => {
 
 Apply `ImpactCamera.seek(elapsed,strength,distance)` after the base pose. A negative elapsed time or strength zero removes the effect. The optional distance controls forward travel. Disable camera motion for reduced-motion preferences. No effect is active until explicitly sampled.
 
-Run `node --test spec/impact-cues.test.mjs spec/replay.test.mjs`. Inspect the first and last samples and reverse over a contact. For the camera transform conventions see [Three Object3D](https://threejs.org/docs/pages/Object3D.html).
+Inspect the first and last samples and reverse over a contact. For the camera transform conventions see [Three Object3D](https://threejs.org/docs/pages/Object3D.html).

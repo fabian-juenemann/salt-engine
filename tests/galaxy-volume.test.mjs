@@ -47,7 +47,7 @@ function column(material, jitter) {
   const steps = Math.round(uLight.value[3] * .69);
   const shader = material.fragmentShader.replace(/\s+/g, '');
   const core = shader.match(/coreStep=min\(([\d.]+),([\d.]+)\*h\/uProfile.w\)/);
-  const layer = shader.match(/thin=1\.\+min\(([\d.]+),([\d.]+)\*h\)\*clamp\(\(n-([\d.]+)\)\*([\d.]+)/);
+  const layer = shader.match(/thin=1\.\+min\(([\d.]+),([\d.]+)\*h\)\*clamp\(\(full-([\d.]+)\)\*([\d.]+)/);
   assert.ok(core && layer);
   const coreStep = Math.min(+core[1], +core[2] * height / depth);
   const thin = 1 + Math.min(+layer[1], +layer[2] * height) * Math.max(0, Math.min(1, (steps - layer[3]) * layer[4]));
@@ -210,4 +210,98 @@ test('cluster validation rejects non-finite offsets and invalid budgets even wit
     assert.throws(() => fixture(t, { clusters: bad }), RangeError);
   }
   fixture(t, { clusters: [knot] });
+});
+
+test('catalogued stars replace the synthetic points and named groups follow behind them', t => {
+  const size = 32, pixels = new Uint8Array(4 * size * size).fill(146);
+  const position = Int16Array.from([0, 0, 0, 40, -60, 20, -32767, 32767, 5]), light = Uint8Array.from([9, 200, 255, 30, 12, 97]);
+  const knot = { centre: new Vector3(.2, .1, 0), radius: .002, count: 30, peak: .6 };
+  const make = options => {
+    const disc = buildStellarDisc({ size, pixels, seed: 5, count: 600, catalogue: { position, light }, ...options });
+    t.after(() => disc.dispose());
+    return disc.stars.geometry;
+  };
+  const only = make();
+  assert.equal(only.drawRange.count, 3);
+  assert.notEqual(only.attributes.position.array, position);
+  const both = make({ clusters: [knot] });
+  assert.equal(both.drawRange.count, 33);
+  assert.deepEqual(both.attributes.position.array.subarray(0, 9), position);
+  assert.deepEqual(both.attributes.aStar.array.subarray(0, 6), light);
+  const star = new Vector3();
+  for (let i = 3; i < 33; i++) {
+    star.fromBufferAttribute(both.attributes.position, i);
+    assert.ok(star.distanceTo(knot.centre) < .0021);
+    assert.ok(Math.abs(both.attributes.aStar.getY(i) - .5) < .11);
+  }
+  // The room for points is never exceeded.
+  assert.equal(make({ clusters: [knot], count: 12 }).drawRange.count, 12);
+  assert.equal(make({ clusters: [knot], count: 3 }).drawRange.count, 3);
+  for (const bad of [null, {}, { position, light: light.subarray(0, 4) }, { position: [...position], light },
+    { position: position.subarray(0, 4), light: light.subarray(0, 3) }, { position: new Int16Array(0), light: new Uint8Array(0) }])
+    assert.throws(() => make({ catalogue: bad }), RangeError);
+  assert.throws(() => make({ count: 2 }), RangeError);
+  // Only the points in use take memory.
+  assert.equal(only.attributes.position.count, 3);
+  assert.equal(both.attributes.aStar.count, 33);
+});
+
+test('a catalogue cannot use the colour bytes of the clusters', t => {
+  const size = 8, pixels = new Uint8Array(4 * size * size).fill(146), position = new Int16Array(6);
+  const make = colour => {
+    const disc = buildStellarDisc({ size, pixels, catalogue: { position, light: Uint8Array.from([128, 40, 90, colour]) } });
+    t.after(() => disc.dispose());
+    return disc;
+  };
+  for (const colour of [98, 128, 157]) assert.throws(() => make(colour), RangeError);
+  // A brightness of 128 is allowed, and so are the limits of both groups.
+  for (const colour of [0, 97, 158, 255]) assert.equal(make(colour).pointBytes, 16);
+});
+
+test('a view in motion may take a share of the steps without a second program', t => {
+  const size = 4, disc = buildStellarDisc({ size, pixels: new Uint8Array(4 * size * size).fill(128), count: 0 });
+  t.after(() => disc.dispose());
+  const { material } = disc.volume, { uShare } = material.uniforms, { version, fragmentShader } = material;
+  assert.equal(disc.stepShare, 1);
+  assert.equal(uShare.value, 1);
+  disc.stepShare = .5;
+  assert.equal(disc.stepShare, .5);
+  assert.equal(uShare.value, .5);
+  // Another view of the same disc keeps the share, and nothing is compiled again.
+  disc.sample(new Vector3(0, 0, 2), 500);
+  assert.equal(uShare.value, .5);
+  assert.equal(material.version, version);
+  assert.equal(material.fragmentShader, fragmentShader);
+  for (const share of [.49, 1.01, 0, NaN, Infinity, '1', null, undefined]) {
+    assert.throws(() => { disc.stepShare = share; }, RangeError);
+    assert.equal(uShare.value, .5);
+  }
+});
+
+test('each pixel changes once from half to all steps, and a small disc keeps its own', t => {
+  const shader = fixture(t).fragmentShader.replace(/\/\/[^\n]*/g, '').replace(/\s+/g, '');
+  const grain = shader.match(/floatgrain=(fract\([^;]+);/)?.[1], whole = shader.match(/boolwhole=([^;]+);/)?.[1], half = shader.match(/floatn=whole\?full:([^;]+);/)?.[1];
+  assert.ok(grain && whole && half && shader.includes('floatfull=floor(raw+.5);'));
+  const steps = new Function('raw', 'uShare', 'grain', `const {max,min}=Math,full=Math.floor(raw+.5);return (${whole})?full:${half}`);
+  const pixel = (x, y) => { const f = v => v - Math.floor(v); return f(52.982 * f(x * .06711 + y * .005837)); };
+  assert.equal(grain, 'fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))))');
+  for (const raw of [6.9, 12.4, 13.2, 18, 26.22, 38]) {
+    const full = Math.floor(raw + .5), fewer = Math.max(Math.min(full, 13), raw / 2), counts = [];
+    for (const share of [.5, .6, .75, .9, 1]) {
+      let whole = 0;
+      for (let y = .5; y < 64; y++) for (let x = .5; x < 64; x++) {
+        const n = steps(raw, share, pixel(x, y));
+        assert.ok(n === full || n === fewer);
+        if (pixel(x, y) < 2 * share - 1) { assert.equal(n, full); whole++; } else assert.equal(n, fewer);
+      }
+      counts.push(whole / 4096);
+    }
+    // No pixel takes all steps at first, then evenly more, at last every one.
+    [0, .2, .5, .8, 1].forEach((share, i) => assert.ok(Math.abs(counts[i] - share) < .02, counts.join()));
+    assert.deepEqual([counts[0], counts[4]], [0, 1]);
+  }
+  // The thickness of the young layer belongs to the full number. Otherwise the shape would change with the share.
+  assert.ok(shader.includes('clamp((full-8.)*.125,0.,1.)'));
+  // The grain of the picture stays as it was with all steps. With half of them it would show as dots at a dust lane.
+  assert.ok(shader.includes('floatjitter=whole?.50+.135*uTint.a*(grain-.5):.50;'));
 });

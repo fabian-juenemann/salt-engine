@@ -37,22 +37,22 @@ Use the WebGL branch of a portable stage. Start Stage before awaiting the work. 
 
 The shared allowance follows the scheduling idea in [PixiJS PrepareSystem](https://pixijs.download/v8.18.1/docs/rendering.PrepareSystem.html). Admission runs before the draw, following [WebGL guidance on uploads](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices). Byte counts come from `textureBytes`, including mip estimates. They describe the texture payload. Actual driver copies, allocation sizes and memory bus traffic are outside this measurement.
 
-Run `node --test spec/upload-queue.test.mjs` and `node tools/check-upload-queue.mjs`. The latter writes `checks/upload-queue.json`. Eight detached objects with three 1024-square RGBA textures each use the same decoded inputs in four alternating runs. Independent calls to `warmResources` and a shared queue both render an animated foreground at 1920 × 1080 with uncapped Stage pacing and fixed resolution.
+Run `node --test tests/image-bank.test.mjs` for deterministic bitmap decode and upload queue checks. The browser comparisons below used eight detached objects with three 1024-square RGBA textures each, with the same decoded inputs in four alternating runs. Independent calls to `warmResources` and a shared queue both rendered an animated foreground at 1920 × 1080 with uncapped Stage pacing and fixed resolution.
 
 The test groups calls by [animation frame timestamp](https://developer.mozilla.org/en-US/docs/Web/API/Window/requestAnimationFrame). It measures CPU time around each upload, uses WebGL timer queries if available and records both submission time and an asynchronous completion fence. It checks full-frame pixels after timing, then releases all test textures. File decoding and network time are excluded.
 
 The 24 maps contain 96 MiB of decoded data. Their mip chains bring the texture estimate to 134,217,696 bytes. A 16 MiB budget needs at least eight upload frames here. At 60 Hz the gap between the first and eighth starts is already about 116.7 ms. CPU submission and GPU completion can take longer.
 
-For additional comparisons, run `node tools/check-upload-queue.mjs` with one of these flags.
+Additional browser comparisons covered the following cases:
 
-| Flag | What changes |
+| Case | What changes |
 | --- | --- |
-| `--sweep` | Measure whole GPU frames in the light scene. Compare fixed limits, gradual ramp and the current feedback policy in forward and reverse order. |
-| `--pressure` | Render eight meshes with a physical material under twelve point lights. Compare the same policies and an experimental fence check. After timing, interrupt a partial upload with actual context loss when supported. |
-| `--memory` | Use an isolated browser and the [residency observer](../tools/check-residency.mjs). Pause at decoded, half-uploaded, fully uploaded and released states. Force collection and take three samples per state outside all frame timing. |
-| `--staging` | Compare native WebGL2 uploads from a byte array or an ImageBitmap with fresh or reused storage in four fresh browser sessions. |
-| `--drain` | After the last forced collection, watch native counters again at 2, 5, 10 and 20 seconds without further explicit collection. |
-| `--history` | Navigate away and restore a completed, half-uploaded or cancelled batch. Add `--require-bfcache` to fail if the page reloads. |
+| Sweep | Measure whole GPU frames in the light scene. Compare fixed limits, gradual ramp and the current feedback policy in forward and reverse order. |
+| Pressure | Render eight meshes with a physical material under twelve point lights. Compare the same policies and an experimental fence check. After timing, interrupt a partial upload with actual context loss when supported. |
+| Memory | Use an isolated browser and pause at decoded, half-uploaded, fully uploaded and released states. Force collection and take three samples per state outside all frame timing. |
+| Staging | Compare native WebGL2 uploads from a byte array or an ImageBitmap with fresh or reused storage in four fresh browser sessions. |
+| Drain | After the last forced collection, watch native counters again at 2, 5, 10 and 20 seconds without further explicit collection. |
+| History | Navigate away and restore a completed, half-uploaded or cancelled batch with back/forward cache checks. |
 
 On Windows, separate process private bytes, V8 backing storage and GPU shared usage describe different views of memory. Some pages appear in more than one view. [Microsoft explains the overlap](https://devblogs.microsoft.com/directx/gpus-in-the-task-manager/) and [counter limitations](https://learn.microsoft.com/en-us/troubleshoot/windows-client/performance/gpu-process-memory-counters-report-wrong-value). Keep the columns separate. A missing counter or ambiguous adapter produces a null summary.
 
@@ -65,9 +65,9 @@ The headless Chrome 158 run used the AMD integrated GPU via ANGLE D3D11. The Web
 | Eight independent loaders | 13 / 14 | 66.7 / 33.4 ms | 89.7 / 61.5 ms | 166.6 / 116.9 ms |
 | Shared queue | 3 / 3 | 16.9 / 16.9 ms | 18.6 / 17.2 ms | 166.8 / 166.9 ms |
 
-The shared queue reduced the longest gap between draws in both comparisons. The GPU barrier for the full batch completed about 0.2 ms later in the first pair and 50.0 ms later in the second. In `checks/upload-queue-sweep.json`, the first feedback run received a 22.9 ms and a 4.3 ms GPU sample together on its seventh turn. The queue saw the earlier spike and kept the limit at one map. This run took 15 upload turns and the second took eight.
+The shared queue reduced the longest gap between draws in both comparisons. The GPU barrier for the full batch completed about 0.2 ms later in the first pair and 50.0 ms later in the second. In the sweep comparison, the first feedback run received a 22.9 ms and a 4.3 ms GPU sample together on its seventh turn. The queue saw the earlier spike and kept the limit at one map. This run took 15 upload turns and the second took eight.
 
-Under the twelve-light foreground in `checks/upload-queue-pressure.json`, the shared feedback policy reached 45.3 and 17.3 ms between completed JS draws. Its GPU barriers resolved after 500.5 and 300.3 ms. A fixed three-map limit finished in 317.1 and 233.6 ms with worst draw gaps of 40.7 and 26.2 ms. An expensive individual map or foreground can still miss a frame. These times describe browser callbacks, submission and GPU synchronization. Display scanout was outside the test.
+Under the twelve-light foreground in the pressure run, the shared feedback policy reached 45.3 and 17.3 ms between completed JS draws. Its GPU barriers resolved after 500.5 and 300.3 ms. A fixed three-map limit finished in 317.1 and 233.6 ms with worst draw gaps of 40.7 and 26.2 ms. An expensive individual map or foreground can still miss a frame. These times describe browser callbacks, submission and GPU synchronization. Display scanout was outside the test.
 
 The pressure run also forced real WebGL context loss after the first 12 maps. Both direct uploads and detached scene preparation rejected the interrupted batch. Old texture disposal listeners fell from 12 to zero. A fresh request after restoration prepared all 24 maps and recovered the same frame checksum.
 
@@ -75,13 +75,13 @@ The [back/forward cache](https://web.dev/articles/bfcache) test used 24 smaller 
 
 ### Delayed release
 
-In `checks/upload-queue-drain.json`, three production queue cycles each returned Three.js texture counts to baseline. V8 backing storage went from 1.3 to 97.3 and back to 1.3 MiB. GPU process private bytes took longer to settle.
+In the drain run, three production queue cycles each returned Three.js texture counts to baseline. V8 backing storage went from 1.3 to 97.3 and back to 1.3 MiB. GPU process private bytes took longer to settle.
 
 | Sample | Warm | Last release | +2 s | +5 s | +10 s | +20 s |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | GPU process private MiB | 223.5 | 594.7 | 582.7 | 346.4 | 214.1 | 214.2 |
 
-The separate native controls in `checks/upload-queue-staging.json` updated 24 RGBA8 textures with 11 mip levels four times per session. A one-pixel tag verified each of the 384 updates after a GPU fence. The bitmap arms closed each temporary ImageBitmap after upload. Reusing the same 24 storage allocations left GPU process private bytes at 391.2 MiB for arrays and 381.1 MiB for bitmaps five seconds after release. Fresh allocations per batch ended at 219.5 and 215.1 MiB. A separate reused-array run still showed 379.4 MiB after 20 seconds against a 201.3 MiB warm baseline. These observations depend on the driver and browser. Process counters alone cannot identify a leak or predict the memory cost on another machine.
+The separate native staging controls updated 24 RGBA8 textures with 11 mip levels four times per session. A one-pixel tag verified each of the 384 updates after a GPU fence. The bitmap arms closed each temporary ImageBitmap after upload. Reusing the same 24 storage allocations left GPU process private bytes at 391.2 MiB for arrays and 381.1 MiB for bitmaps five seconds after release. Fresh allocations per batch ended at 219.5 and 215.1 MiB. A separate reused-array run still showed 379.4 MiB after 20 seconds against a 201.3 MiB warm baseline. These observations depend on the driver and browser. Process counters alone cannot identify a leak or predict the memory cost on another machine.
 
 ## Off-thread bitmap decode (`uploadDecoded`)
 

@@ -10,8 +10,15 @@ Target current Chrome, Edge, Firefox and Safari. Use WebGL2 for real-time 3D. A 
 
 - [First scene via MCP](LLMS.md) creates an animated copper dial with spatial audio, edits it, builds a site and explains how to measure it.
 - [Compose a custom player](docs/fallback.md) with WebGL2 and Canvas paths. Ask `salt_guide` for `{"id":"performance-compose"}` to build a musical instrument without a kit.
-- [Install Salt Engine](docs/install.md) (`saltkit-webgl` 2.2.0, Apache-2.0).
-- [Large astronomical scenes](docs/astronomical-scenes.md) covers precision, volume rendering, frame reuse and GPU measurements.
+- [Install Salt Engine](docs/install.md) (`saltkit-webgl` 2.3.0, Apache-2.0).
+- [Large astronomical scenes](docs/astronomical-scenes.md) covers precision, volume rendering, `surface-approach`, `recede`, `point-triangles`, frame reuse and GPU measurements.
+- [Millions of stars from a catalogue](docs/star-field.md) covers `star-field` streaming and renderer-free `star-cells` selection.
+- [Foil and thin lines](docs/foil.md) covers `foil` LEAN facet maps and anti-aliased thin lines.
+- [Smooth edges](docs/smooth-edges.md) covers `smooth-edges` selective multisampling for opaque objects.
+- [Points and lines in motion](docs/steady-marks.md) covers `steady-marks` for flicker-free point sprites and thin lines.
+- [Still images at rest](docs/lens.md#a-still-image-at-rest) covers `still-image` 13-frame settling on a `LensPass`.
+- [Tone curves](docs/tone.md) covers `tone` hue-preserving, luminance and neutral curves for `LensPass`, and [eye glare response](docs/glare.md#the-response-of-an-eye) covers `point-spread`.
+- [Block compression while loading](docs/block-textures.md) covers `block-textures` GPU BC7, BC5 and BC4 encoding.
 - [MCP client](docs/salt-client.md) shows how to call tools and retrieve media.
 
 In the checkout, run `node engine/ai.mjs guide` or `node engine/ai.mjs mcp --project examples --root studio`. Call `salt_guide` and `salt_scene` with `{}`. Read `salt://kit/world` for current fields. Explore `flight`, `rally` and `formula` as simulation examples.
@@ -33,3 +40,4 @@ In the checkout, run `node engine/ai.mjs guide` or `node engine/ai.mjs mcp --pro
 - [Frame timing and ownership](docs/runtime.md)
 - [CPU and GPU timings](docs/render-meter.md)
 - [Shared memory budgets](docs/device-budget.md)
+- [Same picture, less time](docs/picture-proof.md) covers `reference-image`, `picture-distance` and `ab-timing` for visual and GPU timing proofs.

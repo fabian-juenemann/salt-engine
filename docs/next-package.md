@@ -1,6 +1,6 @@
-# Salt Engine 2.0.1
+# Salt Engine 2.3.0
 
-Use the local archive for a separate browser project, a local language model or a trusted MCP client. Start with [LLMS.md](../LLMS.md) to create and edit the tide bell scene with synthesized sound and no external media. Original Salt Engine code is licensed under Apache-2.0 (see LICENSE). Keep NOTICE.txt and original media credits when redistributing. The older installation guide describes the 1.0 package.
+Use the local archive for a separate browser project, a local language model or a trusted MCP client. Start with [LLMS.md](../LLMS.md) to create and edit the tide bell scene with synthesized sound and no external media. Original Salt Engine code is licensed under Apache-2.0 (see LICENSE). Keep NOTICE.txt and original media credits when redistributing. See [Install and run Salt](install.md) for the general installation and verification guide.
 
 ## Direct a shot
 
@@ -18,7 +18,7 @@ The preview targets Node.js 22.12 or newer. The installation tests ran on Window
 
 ```sh
 npm init -y
-npm install ./saltkit-webgl-2.0.1.tgz three@0.187.0
+npm install ./saltkit-webgl-2.3.0.tgz three@0.187.0
 npm install --save-dev esbuild@0.28.2 typescript @types/three@0.187.0
 npx --no-install salt guide
 npx --no-install salt get first-frame
@@ -70,7 +70,7 @@ Use the included command-line client for a one-shot request. It starts and close
 '[{"name":"salt_scene"},{"name":"salt_guide","arguments":{"id":"device-first-use"}}]' | node node_modules/saltkit-webgl/tools/salt-client.mjs --project node_modules/saltkit-webgl/examples --root my-world
 ```
 
-The optional Flight, Formula, Rally and World kits use JSON templates and editable sources. Inspect `manifest.json` for installed kit inputs and renderer media. Each `kits` entry lists the default scene's external `catalogKeys`. Changing a scene can change this list. A template can refer to assets from a separate catalog. Add `--catalog DIR` pointing at a local shelf whose subdirectories are `assets`, `materials` and `sounds`. Confirm the keys through `salt_assets` before planning or building the scene. The full catalog stays outside the package. The optional `--meter` flag on the server adds the lab display to supported renderer builds.
+The optional Flight, Formula, Rally and World kits use JSON templates and editable sources. Inspect `manifest.json` for public `subpaths` and SHA-256 digests of the package files. A template can refer to assets from a separate catalog. Add `--catalog DIR` pointing at a local shelf whose subdirectories are `assets`, `materials` and `sounds`. Confirm the keys through `salt_assets` before planning or building the scene. The full catalog stays outside the package. The optional `--meter` flag on the server adds the lab display to supported renderer builds.
 
 With a private root, call `salt_make` with `{}` to get reusable model and surface recipes. The [asset authoring guide](ai-make.md) explains how to check budgets, export a GLB or a set of PNG maps with `sharp`, and use the recipes in World. Generated files stay in the selected project.
 
@@ -80,6 +80,15 @@ Use local HTTP for the exported websites and keep their generated credits alongs
 
 ## Rebuild in the source workspace
 
-Run `node tools/pack-next.mjs` with development dependencies installed. The builder makes a fresh package, generates the versioned API reference inside it, installs the archive in a temporary external project and checks browser bundles, Node imports, CLI discovery, a stdio round trip and strict TypeScript. It uses npm offline with lifecycle hooks disabled. The test consumer runs the guide without peers, builds the examples with local copies of Three.js and esbuild and adds the remaining development peers for the complete API and declaration checks. The generated archive is `dist/saltkit-webgl-2.0.1.tgz`. The workspace manifest, engine sources and shared reference stay intact.
+With development dependencies installed (`npm install --ignore-scripts`), run `npm test` to run the Node test suite under `tests/`, the TypeScript declaration examples (`npm run test:types`) and the package checks (`npm run check:package`). `npm run check:package` runs `node tools/package.mjs --check`, `node tools/update-ai-reference.mjs --check` and `node tools/check-package.mjs --check` to verify the generated entry points, `dist/ai-reference.json`, `manifest.json` and public exports.
 
-Use `--check` to verify a temporary build only. Use `--require-all-kits` to require all four templates and players during development. Either flag also packs the staged payload twice and requires identical archive hashes. After reviewing the current code in `LLMS.md`, add `--check-guide` to run its first JavaScript example in the external test app. This option executes trusted code and checks the tide bell build, its second revision, edits and dependency graph. To test full template exports, add `--check-catalog` with a complete checkout shelf under `dist/lab-next`. This option reads the shelf and builds private temporary websites with their selected assets. The archive still excludes the catalog. The installed manifest lists SHA-256 digests of all payload files except itself. The command also prints the archive SHA-256.
+After a deliberate package change, refresh the generated files and re-run the checks:
+
+```sh
+node tools/package.mjs --index
+node tools/update-ai-reference.mjs --write
+node tools/package.mjs --manifest
+npm run check:package
+```
+
+To build a local tarball in the repository root, run `npm pack --ignore-scripts`. That writes `saltkit-webgl-2.3.0.tgz`. The installed `manifest.json` lists SHA-256 digests of all payload files except itself. See [Install and run Salt](install.md) for local archive verification.

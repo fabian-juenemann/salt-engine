@@ -72,8 +72,6 @@ The local ray and 3D field strategy adapts the MIT-licensed [Three.js volume exa
 
 ## Verification
 
-Run `node --test spec/photosphere.test.mjs` for independent distance checks, strand geometry, local eye position, repeatability, resource counts and disposal. `node tools/review-photosphere.mjs` renders seven 1920 × 1080 views, compares direct output and the lens chain, checks the linear intensity response, and verifies that the same seek produces the same pixels. It writes `checks/photosphere.json` plus `checks/photosphere-*.jpg`. Use `--frames` for images only or `--bench` for timings without screenshots.
-
 The GPU comparison rotates direct, lens and lean lens draws through 24 rounds after warmup. The moving-camera check records 72 consecutive browser frame intervals at native cadence. These numbers include the sky and one star. Measure the complete journey separately when adding planets, clouds or extra passes.
 
 One 1920 × 1080 run on AMD Radeon graphics (device 0x15BF, ANGLE D3D11) gave the following GPU times. The lens used packed HDR, bloom and sharpening. Lens glare was attached and faded to zero at this distance.

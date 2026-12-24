@@ -77,4 +77,4 @@ Use `draw(seconds)` before rendering. For large groups, select the visible subse
 
 The [DataTexture](https://threejs.org/docs/pages/DataTexture.html) holds two RGBA16F rows per sample and bank. Each bank adds a seam sample. Storage is `16 × width × banks × (steps+1)` bytes for the CPU image, plus GPU storage after upload. The default per-axis ceiling is `maxSize=2048` with `maxBytes=16777216` for the image. Lower the limits to match the device. Source vertices, simplifier workspace, geometry and textures require their own budget. Two filtered vertex fetches are needed for a basic pose. Clock phases should wrap into [0,1). Use WebGL 2 with high precision vertex arithmetic.
 
-Run `node --test spec/crowd-pose.test.mjs`. Inspect the first and last vertex of each bank, the loop seam and any sparse variant. Run `spec/quay-people-motion.test.mjs` for real sole-contact checks.
+Inspect the first and last vertex of each bank, the loop seam and any sparse variant.

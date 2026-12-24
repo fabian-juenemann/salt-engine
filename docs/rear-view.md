@@ -116,7 +116,7 @@ function beforeDraw(frame) { feed.capture(frame) }
 
 Provide a borrowed `receiver` with local `center`, `normal` and `up` vectors, positive `width` and `height`, plus two lightweight setters. `setViewport(u,v,width,height)` receives a UV rectangle. Height becomes negative for vertical reversal. `setTexture(texture,flipX)` receives the horizontal reversal flag and a shared texture or null. Use null to activate a fallback. The setters should only write uniforms, without scene edits, rendering or throwing. The feed clears live references during the capture to prevent feedback. Skipped captures with unchanged visibility and crop produce no setter calls. Changing the crop or toggling visibility can still rebind the texture.
 
-The aperture inherits parent transforms. Its initial axes and dimensions are copied. Move `monitor.object` to animate a rigid mount or rebind after changing size. `feed.remove(monitor)` or `feed.dispose()` detaches only the generated aperture. The display, its material and parent remain yours. Check the five skipped updates and visibility transitions in `node --test spec/rear-view.test.mjs`.
+The aperture inherits parent transforms. Its initial axes and dimensions are copied. Move `monitor.object` to animate a rigid mount or rebind after changing size. `feed.remove(monitor)` or `feed.dispose()` detaches only the generated aperture. The display, its material and parent remain yours.
 
 ## Visibility and instance selection
 

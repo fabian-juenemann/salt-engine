@@ -82,8 +82,6 @@ typed binding buffers. This count excludes engine objects and driver storage.
 
 The [actor lab](./adult.md) includes an authored hairline, a temple fade,
 expressive brows and a goatee in [crop.js](../examples/actors/crop.js).
-Run `node --test spec/bound-fibres.test.mjs` to check area distribution,
-joint transforms, face tracking, reset stability and cleanup.
 
 The tangent basis and follower offset construction adapt AMD TressFX
 [v4.1.0, TressFXAsset.cpp](https://github.com/GPUOpen-Effects/TressFX/blob/ba0bdacdfb964e38522fda812bf23169bc5fa603/src/TressFX/TressFXAsset.cpp#L34-L59)

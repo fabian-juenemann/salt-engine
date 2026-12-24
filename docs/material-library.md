@@ -102,7 +102,7 @@ Catalog version 1 has an `entries` array. Each entry needs a unique string `id` 
 
 Occlusion strength and the two channel multipliers default to 1. The studio changes `ormBlend` and `saltNormalScale` without creating another shader. Both the bitmap decoder and Canvas fallback flip the source vertically once. Textures then use `flipY = false` and repeat wrapping. Check UV orientation when assigning the maps to an imported model.
 
-The optional local pack contains 18 [Poly Haven](https://polyhaven.com/license) materials identified as [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) in the supplied metadata. `dist/materials/CREDITS.txt` lists individual artists and source pages. The 144 px WebP swatches are small offline renders of the three maps on a curved sample. Fine fabrics are shown up close. The Jersey and Jacquard swatches amplify the normal slope by 1.87 to keep their weave readable. This does not change the imported files or the viewer settings. Rebuild them offline with `node tools/swatches.mjs` in the source workspace. Each source JPEG is checked against the catalog first. The catalog records source URLs, map sizes and SHA-256 digests. The studio only requests local assets. The source link opens the original asset page on user action.
+The optional local pack contains 18 [Poly Haven](https://polyhaven.com/license) materials identified as [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) in the supplied metadata. `dist/materials/CREDITS.txt` lists individual artists and source pages. The 144 px WebP swatches are small offline renders of the three maps on a curved sample. Fine fabrics are shown up close. The Jersey and Jacquard swatches amplify the normal slope by 1.87 to keep their weave readable. This does not change the imported files or the viewer settings. Each source JPEG is checked against the catalog first. The catalog records source URLs, map sizes and SHA-256 digests. The studio only requests local assets. The source link opens the original asset page on user action.
 
 ## Budgets
 
@@ -122,22 +122,15 @@ The optional local pack contains 18 [Poly Haven](https://polyhaven.com/license) 
 - The studio allows 16 MiB idle in the normal profile. Its low profile limits the pool to 8 MiB, disables 1K, evicts idle samples and runs at most two map jobs.
 - The library's optional `settleMs` defaults to 0. A third argument to `slot.select(id, size, delay)` overrides the delay. The first sample and cache hits skip it. The studio starts an isolated choice immediately. When choices arrive less than 250 ms apart, it waits 90 ms before starting an uncached load. Another choice within that window cancels the timer.
 
-## Local verification
+## Local measurements
 
-From the source workspace run `node --test spec/library.test.mjs` and `node tools/check-library.mjs`. The latter builds in an isolated scratch folder using hard links to the optional materials. It checks the SHA-256 digests of all 54 JPEGs (35,938,773 bytes), renders all 18 selections and saves the measured results in `checks/library.json`. The 18 WebP previews total 59,690 bytes in `checks/swatches.json`. The browser test requests just three JPEGs at startup.
+In local verification of the optional pack, all 54 JPEGs (35,938,773 bytes) and all 18 selections were checked, with the 18 WebP previews totalling 59,690 bytes and three JPEGs requested at startup.
 
 The primary build measured 6,564 bytes of minified loader code, 2,945 bytes with gzip, when Three.js and Salt's shared lifetime and math modules were external. The complete studio JavaScript bundle measured 590,006 bytes, 155,840 with gzip. Both counts exclude image files.
 
-- Use `--repeat` for a second complete report in `checks/library-repeat.json`.
-- Use `--cancel` to check late decoders, rapid changes, missing maps, context restoration and release in `checks/library-cancel.json`.
-- Use `--low` for the touch profile alone, including its 1K budget explanation and `checks/library-low.json`.
-- Use `--minute` for a separate minute of native 1080p motion and six 1K material switches with upload timers in `checks/library-minute.json`. The probe collects every browser animation timestamp, including those outside the stage's rolling statistics window. It counts gaps above 1.5 times the median and above 33.5 ms separately.
-- Use `--no-gpu` to check just the assets and the color fallback. The full test also includes this pass.
-- Use `--wait-storage` to retry temporary disk guard failures while other tests are running. Each retry waits outside the GPU lock and checks available space again.
-
 ### Moving light
 
-The primary run on 13 December 2026 used headless Chrome 158 on Windows, AMD Radeon graphics through ANGLE Direct3D 11 and WebGL 2 timer queries. Desktop submitted its first draw 1.39 seconds after navigation. Each view warmed up for 18 frames with dynamic resolution disabled. Two draw calls produced each frame. The studio rendered on all 600 browser animation callbacks across the four windows. An earlier 30 FPS reference is archived separately in `checks/library-capped.json`.
+The primary run on 13 December 2026 used headless Chrome 158 on Windows, AMD Radeon graphics through ANGLE Direct3D 11 and WebGL 2 timer queries. Desktop submitted its first draw 1.39 seconds after navigation. Each view warmed up for 18 frames with dynamic resolution disabled. Two draw calls produced each frame. The studio rendered on all 600 browser animation callbacks across the four windows.
 
 | View | Drawing buffer | Frames | FPS | Frame p95 | Longest frame | CPU mean | GPU mean |
 |---|---|---:|---:|---:|---:|---:|---:|

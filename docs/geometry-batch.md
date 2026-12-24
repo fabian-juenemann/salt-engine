@@ -32,4 +32,4 @@ For packed attributes, reuse a `GeometryTransfer`. Its `write(g,positions,indice
 
 ## Cost and checks
 
-The builder grows typed buffers during construction. `count` counts staged vertices. `geometry()` requires at least one, transfers compact storage and resets the builder. The returned mesh data costs 36 bytes per vertex, plus 8 for UVs and 2 or 4 per index. Dispose generated geometry and materials when their shared owner is done. Keep spatially distant parts separate so invisible pieces can still be culled. Check seam normals, UVs and resulting render calls. Run `node --test spec/geometry-batch.test.mjs`.
+The builder grows typed buffers during construction. `count` counts staged vertices. `geometry()` requires at least one, transfers compact storage and resets the builder. The returned mesh data costs 36 bytes per vertex, plus 8 for UVs and 2 or 4 per index. Dispose generated geometry and materials when their shared owner is done. Keep spatially distant parts separate so invisible pieces can still be culled. Check seam normals, UVs and resulting render calls.

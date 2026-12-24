@@ -64,4 +64,4 @@ Each checkpoint stores `schema`, a positive integer `version` and `data` under o
 | `conflict` | Current stored bytes differ from the last successful read or write. This also protects an unread or damaged slot. Offer a separate slot or reload. Reserve `save({ overwrite: true })` for deliberate replacement. The comparison and write are separate calls, so simultaneous tabs can still race. |
 | `quota` or `unavailable` | Keep playing in memory. Report that persistence failed. Inspect `world.error` and retry later. |
 
-`reset()` restores the initial in-memory snapshot. It leaves storage alone. Run `node --test spec/game.test.mjs` for overlapping loads, reentrant cancellation, cleanup, migration, corruption, quotas and independent writers. Storage tests use an injected memory adapter.
+`reset()` restores the initial in-memory snapshot. It leaves storage alone.

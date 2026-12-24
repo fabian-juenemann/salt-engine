@@ -52,4 +52,4 @@ Defaults limit one build to 160 draws, 1,200 occurrences, 170,000 triangles and 
 
 The pool defaults to 30 MiB with 2 MiB idle. Adjust `bytes` and `idleBytes` separately. There can be 32 declared surfaces. The default per-map limit is 524288 pixels and the default total is 14 MiB of mipmapped maps. `maxWork` counts width times height times one plus layer count, up to 4,000,000 by default. Configure `maxPixels`, `maxMapBytes`, `maxWork` and `anisotropy` before building a batch. These limits exclude driver overhead and transient CPU arrays.
 
-Run `node --test spec/recipe-preview.test.mjs spec/craft.test.mjs`. Check the gate still has eight rows after editing. Force an invalid draft and verify the prior mesh and its textures stay usable. Dispose individual results when replacing them and close the workshop when the last editor closes.
+Check the gate still has eight rows after editing. Force an invalid draft and verify the prior mesh and its textures stay usable. Dispose individual results when replacing them and close the workshop when the last editor closes.

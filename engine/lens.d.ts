@@ -11,6 +11,7 @@ import type {VisBuffer} from './vis-buffer.js';
 import type {IndirectLight} from './indirect.js';
 import type {SSR} from './ssr.js';
 import type {TAAU} from './taau.js';
+import type {StillImage} from './still-image.js';
 import type {DirectionalLight,Material} from 'three';
 
 /** Options of LensPass.setPipeline (M2). */
@@ -311,10 +312,14 @@ export class LensPass {
   readonly blurPrefilter:boolean;
   readonly nativeShutter:boolean;
   readonly blur?:WebGLRenderTarget;
-  readonly final:ShaderMaterial;
+  final:ShaderMaterial;
   readonly output:LensOutput|null;
   readonly temporal:TemporalResolve|null;
   readonly autoExposure:ExposureMeter|null;
+  /** Shift of this frame in render pixels, for effects that read the depth. Zero unless a still image settles. */
+  readonly jitter:Vector2;
+  /** The StillImage of this pass, or null. It attaches itself. */
+  readonly still:StillImage|null;
   /** Estimated image storage. Excludes GPU alignment, driver and scene allocations. */
   readonly bytes:number;
   readonly history:boolean;
@@ -337,6 +342,16 @@ export class LensPass {
   readonly enlarges:boolean;
   distortion:number;
   reducedMotion:boolean;
+  /**
+   * Draw the final pass on the canvas with a program that holds only the features in use. Off by default.
+   * The picture is the same and integrated GPUs save time. These programs compile in the background; the
+   * full program draws until one is ready and in the frame a feature is switched on. It stays in use for
+   * photos, droplets, a custom output, shader code that the engine did not write and in browsers without
+   * KHR_parallel_shader_compile.
+   */
+  trimFinal:boolean;
+  /** True when the last frame drew with a trimmed final program. */
+  readonly trimmed:boolean;
   /** Dither 8-bit and screen output by one step after tone mapping. */
   dither:boolean;
   /** Half-size ambient occlusion, applied before glow. Needs aoSupported. */

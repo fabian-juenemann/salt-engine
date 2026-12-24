@@ -1,3 +1,6 @@
+// The galaxy of this chapter is the original artistic model of docs/galaxy.md, which its light and
+// camera were set for. The model of MILKY-WAY.md, engine/galaxy-warped.js, has other populations and
+// draws its resolved stars smaller, for scenes that add catalogue stars.
 import * as T from 'three';
 import {DeepField} from '../engine/deep-field.js';
 import {buildGalaxy} from '../engine/galaxy.js';

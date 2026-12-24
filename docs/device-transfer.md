@@ -53,19 +53,7 @@ The smaller of the configured and current device limits wins. An indivisible map
 - [Chromium](https://chromium.googlesource.com/chromium/src/%2B/208eff98b054570a1450953fd03e48f81db2b188/third_party/blink/renderer/modules/webgl/webgl2_rendering_context_base.cc), [WebKit](https://github.com/WebKit/WebKit/blob/main/Source/WebCore/html/canvas/WebGLSync.cpp) and [Gecko](https://github.com/mozilla/gecko-dev/blob/master/dom/canvas/ClientWebGLContext.cpp#L5214-L5269) implement delayed or cached completion checks. A slice of at least 1 MiB with more maps pending can create one fence. If both batches fit the available staging budget after decoder reservations and handoff space, the first check can wait for the following slice. This leaves an extra frame boundary for the browser to publish completion. All checks use zero timeout. At most one sync object is held. An unused last check is discarded when the remaining maps fit. Failed checks fall back to ordinary slicing. The final slice never inserts a fence.
 - [MDN's WebGL recommendations](https://developer.mozilla.org/en-US/docs/Web/API/WebGL_API/WebGL_best_practices) explain browser frame boundaries and avoiding synchronous calls. During continuous rendering, the helper relies on the normal frame boundary. On a stopped or on-demand stage, it calls `flush` once immediately after inserting a fence. It never uses `finish`, pixel reads or a blocking wait. The [WebGL 2 specification](https://registry.khronos.org/webgl/specs/latest/2.0/#CLIENT_WAIT_SYNC) distinguishes command dispatch from waiting for completion. [PlayCanvas](https://github.com/playcanvas/engine/blob/main/src/platform/graphics/webgl/webgl-gpu-profiler.js) illustrates disjoint handling. The existing stage timer owns that check. The budget reads its epoch and never consumes the driver flag itself.
 
-## Reproduce
-
-Run `node --test spec/device-budget.test.mjs spec/device-transfer.test.mjs`. The device harness uses the project's GPU lock, a temporary local site and the installed Chrome. It prints results and removes the site on exit.
-
-```sh
-node spec/device-transfer-browser.mjs
-node spec/device-transfer-browser.mjs --voyage --reverse
-node spec/device-transfer-browser.mjs --no-timer
-node spec/device-transfer-browser.mjs --voyage --repeat
-node spec/device-transfer-browser.mjs --repeat --reverse
-node spec/device-transfer-browser.mjs --cold
-node spec/device-transfer-browser.mjs --cold --reverse
-```
+## Benchmark setup
 
 For live runs A uses `warmResources` with one map per frame and B uses `warmDevice`. Both use a 0.75 ms CPU slice and preload identical maps while a lit sphere rotates at 1920 × 1080. The mixed case uses 16 textures. The Voyage case loads the eight Earth chapter images at the small-device dimensions. Decoding and shader compilation are outside the timed comparison. An offscreen contact sheet is hashed after each timing window. The benchmark checks the same output, resource release, uncapped frame pacing and actual buffers at full and 75% resolution. Inspect the reported p95 and missed intervals together with total warmup time. A faster warmup can still hurt the visible frame. The GPU timer covers stage draws and may exclude uploads outside a draw. This short test does not certify a minimum sustained FPS.
 

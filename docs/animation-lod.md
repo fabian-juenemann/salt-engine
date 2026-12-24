@@ -80,16 +80,10 @@ tracks, custom or indexed tracks and IK are outside interpolation.
 
 ## Verification
 
-Run `node --test spec/animation-lod.test.mjs` to compare with a continuously
-updated GLB during crossfades, reverse playback and re-entry. Other checks
-cover layers, changing projection, budget fairness, lifecycle and interpolation.
-
-Run `node tools/animation-lod.mjs` to refresh
-[`checks/animation-lod.json`](../checks/animation-lod.json). This CPU-only
-test drives 192 independent mixers on one shared GLB. Node omits image
-decoding. There are 12 close, 36 medium, 72 distant and 72 behind the camera.
+The CPU-only measurements below drove 192 independent mixers on one shared GLB.
+Node omits image decoding. There are 12 close, 36 medium, 72 distant and 72 behind the camera.
 Each profile takes every position in a five-round rotation. Each round warms
-up for 60 frames and measures 80. The script synchronizes all actors and
+up for 60 frames and measures 80. The benchmark synchronizes all actors and
 checks elapsed mixer time outside each timed interval.
 
 | Profile | Mean scheduled poses per frame | Median ms | p95 ms |

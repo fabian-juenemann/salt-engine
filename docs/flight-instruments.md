@@ -37,4 +37,4 @@ export const release = display.dispose
 
 ## Cost and checks
 
-The route texture is 152 × 96 pixels, or 112 × 70 in lean mode. The shared monochrome atlas is 192 × 192 pixels. Both have mipmaps. Before mipmaps the route and symbols together occupy 95,232 bytes in full mode or 68,224 bytes in lean mode. Bundlers can retain only `FlightReadout` or `flightHeading` for a numerical display without the 3D panel code. Rebuild the map when the terrain or route changes. A moving marker outside the bounds stays near the chart edge. Test shared ownership, map reuse and HUD cadence with `node --test spec/flight-instruments.test.mjs`.
+The route texture is 152 × 96 pixels, or 112 × 70 in lean mode. The shared monochrome atlas is 192 × 192 pixels. Both have mipmaps. Before mipmaps the route and symbols together occupy 95,232 bytes in full mode or 68,224 bytes in lean mode. Bundlers can retain only `FlightReadout` or `flightHeading` for a numerical display without the 3D panel code. Rebuild the map when the terrain or route changes. A moving marker outside the bounds stays near the chart edge.

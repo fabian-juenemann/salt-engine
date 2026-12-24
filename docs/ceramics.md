@@ -20,4 +20,4 @@ The shader projects screen derivatives of world position before choosing each UV
 
 Combine `water.surface` and `focus.surface` around the returned options for [water](./water.md) and [caustics](./caustics.md). To assign a stripe by wall orientation, test `geometricNormal` rather than the beveled `N`. The extra `coat` hook runs after the procedural layer. The pool uses `tileFace` as the weight for submerged marking paint.
 
-See [types](../engine/ceramics.d.ts) and [composition tests](../spec/ceramics.test.mjs).
+See [types](../engine/ceramics.d.ts).

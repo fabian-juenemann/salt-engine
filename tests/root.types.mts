@@ -2,6 +2,7 @@ import * as root from 'saltkit-webgl';
 import { armRadiusKpc } from 'saltkit-webgl/galactic-structure';
 import { createResolvedGalaxy } from 'saltkit-webgl/resolved-galaxy';
 import { setRelativeEye } from 'saltkit-webgl/relative-eye';
+import { Recede } from 'saltkit-webgl/recede';
 
 // The eleven explicit groups and six new root modules share their value types.
 type Shared =
@@ -25,6 +26,11 @@ type Shared =
 
 const shared: Shared = root;
 const alias: typeof import('saltkit-webgl/index') = root;
-const optional = { armRadiusKpc, createResolvedGalaxy, setRelativeEye };
+const optional = { armRadiusKpc, createResolvedGalaxy, setRelativeEye, Recede };
 // Each of these helpers has its own subpath.
 const privateToSubpaths: Record<Extract<keyof typeof root, keyof typeof optional>, never> = {};
+
+const recede = new Recede<'near' | 'far'>({ floor: .1 });
+recede.setFocus('near');
+// @ts-expect-error Only the groups of this scene can be chosen.
+recede.setFocus('middle');

@@ -1,6 +1,6 @@
 # Salt API field guide
 
-Use this page to choose modules, plan ownership and assemble a render loop. The [installation guide](docs/install.md) starts with two runnable pages. The [packaged README](README.md) lists every public module, its named exports, peers and declaration file. The declarations beside the source are the reference for the exact archive installed. Use its SHA-256 to distinguish development builds.
+Use this page to choose modules, plan ownership and assemble a render loop. The [installation guide](docs/install.md) starts with two runnable pages. The [AI reference](dist/ai-reference.json) (`dist/ai-reference.json`) lists every public module, its named exports, peers and declaration file. The declarations beside the source are the reference for the exact archive installed. Use its SHA-256 to distinguish development builds.
 
 ## Boundaries for code generation
 
@@ -72,11 +72,13 @@ For an idle viewer, set `continuous: false` and call `request()` on changes. [Br
 | Districts and traffic | [Static batches](docs/batches.md), [windows](docs/interiors.md), [traffic](docs/traffic.md) | [Traffic sound](docs/traffic-sound.md), [crowds](docs/population.md), [LOD](docs/mesh-lod.md) |
 | A face or moving character | [Models](docs/models.md), [skin](docs/skin.md), [expressions](docs/morph.md), [hair](docs/bound-fibres.md) | [Retargeting](docs/retarget.md), [IK](docs/ik.md), [cloth](docs/cloth.md), [animation LOD](docs/animation-lod.md) |
 | Indirect light and reflections | [Lighting](docs/lighting.md), [native probe bake](engine/native/README.md), [surface lightmaps](docs/lightmaps.md) | [Glass](docs/refract.md), [filled vessels](docs/vessel.md), [fog, particles and lights](docs/fx.md) |
-| Material detail | [Texture preparation](docs/texture-pack.md), [library](docs/material-library.md) | [Ceramics](docs/ceramics.md), [knit](docs/knit.md). Validate the final material at grazing angles and with motion. |
+| Material detail | [Texture preparation](docs/texture-pack.md), [library](docs/material-library.md) | [Ceramics](docs/ceramics.md), [knit](docs/knit.md), [foil and thin lines](docs/foil.md) (`foil`), [GPU block compression](docs/block-textures.md) (`block-textures`). Validate the final material at grazing angles and with motion. |
 | Storms and surface water | [Weather fronts](docs/fronts.md), [catchments](docs/runoff.md), [surface waves](docs/ripple-displacement.md) | [Refraction](docs/water.md), [waterline](docs/waterline.md), [caustics](docs/caustics.md), [droplets](docs/droplets.md), [bubbles](docs/bubbles.md) |
 | Living worlds | [Vegetation, weather and tracks](docs/nature.md), [flocking](docs/flock.md) | [Birds](docs/birds.md), [pollinators](docs/pollinators.md), [hares](docs/hares.md), [astronomical views](docs/cosmos.md) |
+| Astronomical scenes | [Large astronomical scenes](docs/astronomical-scenes.md) (`surface-approach`, `recede`, `point-triangles`), [star catalogues](docs/star-field.md) (`star-field`, `star-cells`) | [Milky Way model](MILKY-WAY.md), [sky light](docs/sky-lut.md), [globe](docs/globe.md), [stars](docs/stellar.md) |
 | Reactive sound | [Audio](docs/audio.md), [synthesis](docs/synthesis.md), [rhythm](docs/rhythm.md) | [Acoustics](docs/acoustics.md), [propagation](docs/propagation.md), [rooms](docs/room.md) |
-| Shots, effects and exports | [Direction, subtitles and clocks](docs/cinematics.md), [camera and temporal effects](docs/lens.md) | [Multi-exposure photos](docs/photo.md), [video clips](docs/clip.md) |
+| Shots, effects and exports | [Direction, subtitles and clocks](docs/cinematics.md), [camera and temporal effects](docs/lens.md) | [Still images at rest](docs/lens.md#a-still-image-at-rest) (`still-image`), [tone curves](docs/tone.md) (`tone`), [eye glare response](docs/glare.md#the-response-of-an-eye) (`point-spread`), [steady points and lines](docs/steady-marks.md) (`steady-marks`), [smooth edges](docs/smooth-edges.md) (`smooth-edges`), [group receding](docs/astronomical-scenes.md#letting-parts-of-a-scene-step-back) (`recede`), [multi-exposure photos](docs/photo.md), [video clips](docs/clip.md) |
+| Visual and timing checks | [Same picture, less time](docs/picture-proof.md) (`reference-image`, `picture-distance`, `ab-timing`) | [Frame audit](docs/frame-audit.md) |
 
 ## Performance acceptance
 

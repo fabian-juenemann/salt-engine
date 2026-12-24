@@ -10,6 +10,12 @@ export interface GlareOptions {
   maxLights?:number;
   /** Non-negative multiplier on incident light before the response curve. */
   strength?:number;
+  /** image (default): aperture star and reflections with a bounded gain. eye: the veil an eye spreads, from the light alone. */
+  response?:'image'|'eye';
+  /** Share of the scattered light of an eye, for the response eye. One value for a camera. Default 1. */
+  scatter?:number;
+  /** Part of that veil that gathers in six rays, 0 to 1. The mean stays. Default .3. */
+  rays?:number;
 }
 
 interface GlareEmitter {
@@ -17,7 +23,7 @@ interface GlareEmitter {
   id?:string|number;
   /** A linear RGB triple, a Three.js Color or a hexadecimal sRGB integer. */
   color?:Color|readonly [number,number,number]|number;
-  /** Scene-scaled directional or local light intensity. Defaults to 1. */
+  /** Scene-scaled light intensity: at the camera for a direction, at 8 units for a position. Defaults to 1. */
   intensity?:number;
   /** Linear scene luminance for full visibility through clouds or glass. Zero disables the check. */
   minLuminance?:number;
@@ -56,12 +62,18 @@ export class LensGlare {
   readonly count:number;
   lean:boolean;
   strength:number;
+  /** Changing it compiles the final pass again. */
+  response:'image'|'eye';
+  scatter:number;
+  rays:number;
   readonly uniforms:{
     saltGlareSource:{value:Vector4[]};
     saltGlareLight:{value:Vector4[]};
     saltGlareJitter:{value:Readonly<Vector2>};
     saltGlareCount:{value:number};
     saltGlareLean:{value:boolean};
+    saltGlareEye?:{value:Vector4};
+    saltGlareAngle?:{value:Vector4};
   };
   /** Install on both display variants before warming up the borrowed LensPass. */
   attach(lens:LensPass):this;

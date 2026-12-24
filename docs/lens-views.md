@@ -46,4 +46,4 @@ stage.step = dt => {
 
 Use an unparented CameraRig in orbit mode. The world-space arc peaks midway. A duration of zero snaps. Interrupt on manual movement to retain the current pose. `orient()` applies absolute roll after rig updates. Keep requesting frames while `moving` is true and update your own subject animations independently.
 
-Run `node --test spec/lens-views.test.mjs spec/views.test.mjs`. Compare both views at odd dimensions, cuts and fractional DPR. [WebGL sample queries](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/getInternalformatParameter) and [Three viewport control](https://threejs.org/docs/pages/WebGLRenderer.html) cover the underlying operations.
+Compare both views at odd dimensions, cuts and fractional DPR. [WebGL sample queries](https://developer.mozilla.org/en-US/docs/Web/API/WebGL2RenderingContext/getInternalformatParameter) and [Three viewport control](https://threejs.org/docs/pages/WebGLRenderer.html) cover the underlying operations.

@@ -54,4 +54,4 @@ const yaw = orbit.step(1 / 60, 1.1)
 
 `OrbitArc({arc,speed,ramp})` eases from a manual yaw, including a start outside the arc. Pass `step(dt,yaw,false)` during manual control to track the new start, then enable it again. The ramp lasts 0.56 s by default, with extra time for the residual angle.
 
-Run `node --test spec/face-motion.test.mjs`. Check a retarget mid-fade, a held pose, and eye convergence while the parent turns.
+Check a retarget mid-fade, a held pose, and eye convergence while the parent turns.

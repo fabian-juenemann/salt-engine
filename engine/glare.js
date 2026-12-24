@@ -1,6 +1,7 @@
 import {Color,Vector2,Vector3,Vector4,WebGLCoordinateSystem} from 'three';
 import {smooth} from './math.js';
 import {VIEW_GLSL} from './view-rect.js';
+import {POINT_SPREAD_GLSL,veilReach} from './point-spread.js';
 
 // Projection, element spacing and vertex visibility adapted from Three.js
 // r187 Lensflare (MIT, copyright 2010-2026 three.js authors, see NOTICE.txt).
@@ -132,9 +133,40 @@ vec3 saltGlareImage(vec2 uv){
 }
 `;
 
+// The other response: the veil of point-spread.js. It needs no strength for each scene, no core and no ghosts.
+const spread=common+`
+uniform vec4 saltGlareEye;
+uniform vec4 saltGlareAngle;
+${POINT_SPREAD_GLSL}
+vec3 saltGlareImage(vec2 uv){
+  if(saltGlareCount<=0)return vec3(0.);
+  // The exposure of the lens comes after this.
+  float gain=timeExposure;
+  #ifdef METER
+    if(hasExposure)gain*=exp2(unpackEV(texelFetch(exposureEV,ivec2(0),0).rg));
+  #endif
+  vec2 metric=vec2(pixel.y/pixel.x,1.)*saltGlareEye.x;
+  vec3 ray=normalize(vec3((uv-.5)*metric,1.)),sum=vec3(0.);
+  float soft=.5*saltGlareEye.x*pixel.y*57.29578,e=.0004+soft*soft;
+  for(int g=0;g<saltGlareCount;g++){
+    if(saltGlareSeen[g]<=.0001)continue;
+    vec3 power=saltGlareLight[g].rgb*(saltGlareSeen[g]*saltGlareEye.y);
+    vec2 origin=(saltGlareSource[g].xy-.5)*metric;
+    float x=57.29578*length(ray-normalize(vec3(origin,1.)));
+    // Ends where the veil is darker than one step of the screen.
+    float reach=saltGlareEye.w*sqrt(gain*max(power.r,max(power.g,power.b)));
+    if(x>=reach)continue;
+    float veil=saltDiscVeil(x,saltGlareAngle[g],e)*(1.-smoothstep(.5,1.,x/reach));
+    if(saltGlareEye.z>0.)veil*=mix(1.,saltGlareRays((uv-.5)*metric-origin,x,saltGlareAngle[g],e),saltGlareEye.z);
+    sum+=power*veil;
+  }
+  return sum;
+}
+`;
+
 const begin='void main(){',beforeGrade='c*=vec3(1.+grade.z*.12,1.,1.-grade.z*.12);';
 const apply='c+=saltGlareImage(uv);\n  ';
-function patch(material,uniforms){
+function patch(material,uniforms,lens,fragment){
   const vs=material?.vertexShader,fs=material?.fragmentShader,u=material?.uniforms;
   if(!u?.sceneZ||!u.beauty||!u.pixel||!vs?.includes(begin)||!fs?.includes('float invZ(float raw)')||!fs.includes(beforeGrade))
     throw TypeError('Expected the final material of a Salt LensPass');
@@ -143,17 +175,20 @@ function patch(material,uniforms){
   // Give only this final material the extra uniforms. LensPass can share
   // its original dictionary with the atmosphere and highlight passes.
   const next={...u,...uniforms};
+  const write=(vertexShader,fragmentShader)=>{
+    lens._edited?.(material.vertexShader,vertexShader);lens._edited?.(material.fragmentShader,fragmentShader);
+    material.vertexShader=vertexShader;material.fragmentShader=fragmentShader
+  };
   return {
+    material,
     install(){
       material.uniforms=next;
-      material.vertexShader=vertex+vs.replace(begin,begin+sample);
-      material.fragmentShader=fs.replace(beforeGrade,apply+beforeGrade)
-        .replace('float invZ(float raw)',fragment+'float invZ(float raw)');
+      write(vertex+vs.replace(begin,begin+sample),fs.replace(beforeGrade,apply+beforeGrade)
+        .replace('float invZ(float raw)',fragment+'float invZ(float raw)'));
       material.needsUpdate=true
     },
     remove(){
-      material.vertexShader=material.vertexShader.replace(vertex,'').replace(sample,'');
-      material.fragmentShader=material.fragmentShader.replace(fragment,'').replace(apply,'');
+      write(material.vertexShader.replace(vertex,'').replace(sample,''),material.fragmentShader.replace(fragment,'').replace(apply,''));
       if(material.uniforms===next&&Object.keys(next).length===Object.keys(u).length+Object.keys(uniforms).length&&
          Object.keys(u).every(name=>u[name]===next[name]))material.uniforms=u;
       else for(const [name,value] of Object.entries(uniforms))if(material.uniforms[name]===value)delete material.uniforms[name];
@@ -187,10 +222,10 @@ function tint(out,color=0xffffff){
   if(!Number.isFinite(out.r+out.g+out.b)||Math.min(out.r,out.g,out.b)<0)throw RangeError('Bad glare colour');
   return Math.max(out.r,out.g,out.b)
 }
-const slot=()=>({source:new Vector4(),light:new Vector4(),score:0,key:null,gain:0});
+const slot=()=>({source:new Vector4(),light:new Vector4(),angle:0,score:0,key:null,gain:0});
 
 export class LensGlare{
-  constructor({lean=false,maxLights=lean?2:4,strength=1}={}){
+  constructor({lean=false,maxLights=lean?2:4,strength=1,response='image',scatter=1,rays=.3}={}){
     if(!Number.isInteger(maxLights)||maxLights<1||maxLights>4)throw RangeError('Bad glare capacity');
     this._maxLights=maxLights;
     this._color=new Color();this._view=new Vector3();this._screen=new Vector3();
@@ -202,7 +237,7 @@ export class LensGlare{
       saltGlareLight:U(Array.from({length:4},()=>new Vector4())),
       saltGlareJitter:U(this._zero),saltGlareCount:U(0),saltGlareLean:U(false)
     };
-    this.lean=lean;this.strength=strength
+    this.response=response;this.lean=lean;this.strength=strength;this.scatter=scatter;this.rays=rays
   }
   get maxLights(){return this._maxLights}
   get count(){return this.uniforms.saltGlareCount.value}
@@ -210,20 +245,51 @@ export class LensGlare{
   set lean(value){this.uniforms.saltGlareLean.value=!!value}
   get strength(){return this._strength}
   set strength(value){this._strength=positive(value,'strength')}
+  /** image: the aperture star with a bounded gain. eye: the veil that follows from the light of the source. */
+  get response(){return this._response}
+  set response(value){
+    if(value===this._response)return;
+    if(value!=='image'&&value!=='eye')throw RangeError('Unknown glare response '+value);
+    const lens=this._lens,materials=(this._changes??[]).map(change=>change.material),u=this.uniforms;
+    this.detach();this._response=value;
+    if(value==='eye'){u.saltGlareEye=U(new Vector4(1,this._scatter??1,this._rays??0,veilReach(1)));u.saltGlareAngle=U(new Vector4())}
+    else{delete u.saltGlareEye;delete u.saltGlareAngle}
+    if(lens)this._install(lens,materials)
+  }
+  /** Share of the light an eye would scatter. One value for a camera, not for a scene. */
+  get scatter(){return this._scatter}
+  set scatter(value){
+    this._scatter=positive(value,'scatter');
+    if(this.uniforms.saltGlareEye)this.uniforms.saltGlareEye.value.y=value
+  }
+  /** Part of the veil that gathers in six rays, 0 to 1. The veil keeps its mean. */
+  get rays(){return this._rays}
+  set rays(value){
+    if(!(value>=0&&value<=1))throw RangeError('Bad glare rays');
+    this._rays=value;
+    if(this.uniforms.saltGlareEye)this.uniforms.saltGlareEye.value.z=value
+  }
   attach(lens){
     if(this._lens&&lens===this._lens)return this;
     if(this._lens)throw Error('Detach lens glare before switching cameras');
-    const changes=[patch(lens?.final,this.uniforms)];
-    if(lens.standardFinal)changes.push(patch(lens.standardFinal,this.uniforms));
+    return this._install(lens,[lens?.final,lens?.standardFinal].filter((m,i)=>m||!i))
+  }
+  _install(lens,materials){
+    const text=this._response==='eye'?spread:fragment;
+    const changes=materials.map(m=>patch(m,this.uniforms,lens,text));
     for(const change of changes)change.install();
     this._changes=changes;this._lens=lens;
-    this.uniforms.saltGlareJitter.value=lens.temporal?.offset??this._zero;
+    this._shift();
     return this
+  }
+  // Temporal antialiasing shifts the frame while it is on, else a still image may.
+  _shift(){
+    const lens=this._lens;
+    this.uniforms.saltGlareJitter.value=(lens?.temporal?.enabled?lens.temporal.offset:lens?.jitter)??this._zero
   }
   detach(){
     for(const change of this._changes??[])change.remove();
-    this._changes=null;this._lens=null;
-    this.uniforms.saltGlareJitter.value=this._zero;
+    this._changes=null;this._lens=null;this._shift();
     return this.cut()
   }
   dispose(){this.detach()}
@@ -287,12 +353,14 @@ export class LensGlare{
 
     const prev=this._keys.indexOf(key);
     // Compress only the effect. The original source is already in beauty.
-    let gain=(local?1.24:1.9)/(1+4/emitted)/(1+.17/emitted);
+    const eye=this._response==='eye';
+    let gain=eye?emitted:(local?1.24:1.9)/(1+4/emitted)/(1+.17/emitted);
     if(prev>=0)gain+=(this._gains[prev]-gain)*damping;
     const level=gate*gain;
     if(!(level>1e-5))return false;
     slot.source.set(.5+.5*p.x,.5+.5*p.y,Math.min(.1,footprint),z);
     slot.light.set(c.r/peak*level,c.g/peak*level,c.b/peak*level,Math.min(65504,threshold));
+    if(eye)slot.angle=(local?Math.atan2(radius,v.length()):Math.atan(radius))*180/Math.PI;
     slot.score=level*(prev>=0?1.12:1);slot.key=key;slot.gain=gain;
     return true
   }
@@ -302,6 +370,7 @@ export class LensGlare{
       throw TypeError('LensGlare requires a conventional perspective camera');
     if(!Array.isArray(lights))throw TypeError('Expected glare sources');
     positive(dt,'time step');
+    this._shift();
     if(this._camera!==camera||dt>.2)this.cut();
     // Empty frames still clear the previous ranking below.
     let damping=0;
@@ -327,8 +396,10 @@ export class LensGlare{
     this._keys.length=this._gains.length=n;
     for(let i=0;i<n;i++){
       const r=rank[i];this._keys[i]=r.key;this._gains[i]=r.gain;
-      u.saltGlareSource.value[i].copy(r.source);u.saltGlareLight.value[i].copy(r.light)
+      u.saltGlareSource.value[i].copy(r.source);u.saltGlareLight.value[i].copy(r.light);
+      if(u.saltGlareAngle)u.saltGlareAngle.value.setComponent(i,r.angle)
     }
+    if(u.saltGlareEye)u.saltGlareEye.value.set(2/camera.projectionMatrix.elements[5],this._scatter,this._rays,veilReach(1));
     u.saltGlareCount.value=n;this._camera=camera;
     return this
   }

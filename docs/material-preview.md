@@ -48,4 +48,4 @@ For catalog materials call `library.slot(light, materialPreview({channel,compari
 
 ## Checks
 
-Run `node --test spec/material-preview.test.mjs spec/library.test.mjs`. Switch two samples, then drag the divider. The shader and uniform references should remain stable. Compare plate and knot shading with the proxy enabled only for the knot. Verify that silent browsing allocates no audio buffers.
+Switch two samples, then drag the divider. The shader and uniform references should remain stable. Compare plate and knot shading with the proxy enabled only for the knot. Verify that silent browsing allocates no audio buffers.

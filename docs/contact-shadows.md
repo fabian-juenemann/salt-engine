@@ -44,4 +44,4 @@ stage.use(s => place(s.time));
 - The CPU projects a height-clipped approximation of each transformed local bounding box. Tall blocks affect the floor near their base. Holes, curved ground, cutouts, animation in vertex shaders, skinning, material visibility and custom instance hiding are outside the approximation. A zero-scale matrix removes a box from the sheet.
 - Call `invalidate()` for manual changes outside the normal attribute version mechanism. It forces the next `update` to rebuild. A stage can own disposal, or call `dispose()` after removing the receivers.
 
-The interactive example in `examples/lab-firebird.js` uses the same field for simulated tiles and recorded poses. Run `node --test spec/contact-shadows.test.mjs` to verify the CPU path, including exact restoration after rewind.
+The interactive example in `examples/lab-firebird.js` uses the same field for simulated tiles and recorded poses.

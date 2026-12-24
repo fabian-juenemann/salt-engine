@@ -104,8 +104,6 @@ Keep `soundWalls` to simple occluder meshes with current world matrices. Vectors
 
 For long tracks, `voice.mediaTime` exposes current playback seconds while the stream is active. For decoded buffers or ended voices it returns `null`. See [Rhythm](rhythm.md) for beat scheduling and analyser taps, and [Acoustics](acoustics.md) for an optional BVH and door callback. [Synthesis](synthesis.md) creates procedural PCM, [Room](room.md) adds material-dependent shared reverb and [Soundscape](soundscape.md) manages weather, footsteps and directional emitters.
 
-For the scheduler and cancellation tests run `node --test spec/audio.test.mjs`. Run `node tools/check-audio.mjs` for actual offline rendering and a headless Chrome activation, local WAV stream, pause, crossfade and cleanup test.
-
 ## Voice loudness trims, pre-duck and mobile safety (v2.1.0)
 
 - **Loudness targets (AES TD1004):** Keep raw speech clips near `-23 LUFS` and

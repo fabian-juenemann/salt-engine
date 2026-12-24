@@ -9,6 +9,7 @@ import {
   Vector4, WebGLRenderTarget
 } from 'three';
 import { clamp, lerp, random, smooth, TAU } from './math.js';
+import { MARCH_FRAGMENT, MARCH_VERTEX, VolumeHistory } from './volume-history.js';
 import { WorldInverse } from './world-inverse.js';
 
 const { abs, atan2, cos, exp, floor, log, max, min, sin, sqrt } = Math;
@@ -59,11 +60,17 @@ function flareFactor(r) {
   return 1.0 + 0.36 * smooth(0.62, 1.0, r);
 }
 
-// Projected 2D Milky Way gas/star-formation atlas in the galaxy's own frame.
-// R = young blue-white OB associations & spiral star-cloud knots
-// G = fine lace-like dark chestnut-umber dust extinction (hugs outer bar & inner arm edges)
-// B = compact rose-magenta H II emission knots
-// A = fine local vertical midplane undulation (0.5 = 0; global S-warp is analytical)
+// Relative surface brightness of the young stars, declineAt().y in the shader.
+const youngDecline = r => 2 ** (-3.4 * max(0, r - .28)) * (1 - smooth(.87, 1, r));
+
+// Projected atlas of the gas and of star formation in the galaxy's own frame.
+// R = young stars: a broad arm component below clumpy associations
+// G = dust: soft lanes on the inner side of the arms and a web of threads
+// B = compact H II regions
+// A = older stars gathered in the arms, broad and smooth
+// The radial decline of the light is not in here, so eight bits resolve the
+// faint outer arms as finely as the inner ones. The shader applies it. The
+// decline of the dust is part of G.
 function nursery(seed, size) {
   const next = random(seed);
   const source = new Float32Array(256 * 256);
@@ -80,6 +87,30 @@ function nursery(seed, size) {
     const v = fz * fz * (3 - 2 * fz);
     return lerp(lerp(source[c + a], source[c + b], u), lerp(source[d + a], source[d + b], u), v);
   }
+  // Noise drawn out along a trailing spiral. Azimuth and the logarithm of the
+  // radius form a conformal plane, so every cloud keeps its proportions and
+  // its pitch at all radii. A turn moves the lattice by whole cells (m, n).
+  function stream(cells, aspect, pitch, salt) {
+    const n = Math.round(cells * TAU * sin(pitch * Math.PI / 180));
+    const m = Math.round(cells * TAU * cos(pitch * Math.PI / 180) / aspect);
+    const tan = Math.tan(pitch * Math.PI / 180);
+    const ax = m / TAU, bx = -ax * tan, ay = n / TAU, by = ay / tan;
+    return (phi, depth) => {
+      const x = ax * phi + bx * depth + salt, y = ay * phi + by * depth + salt;
+      const i = floor(x), j = floor(y), fx = x - i, fy = y - j;
+      const u = fx * fx * (3 - 2 * fx), v = fy * fy * (3 - 2 * fy);
+      const t = floor(j / n), s = floor((j + 1) / n);
+      const c = ((j - t * n) & 255) << 8, d = ((j + 1 - s * n) & 255) << 8;
+      const p = i - t * m, q = i - s * m;
+      return lerp(lerp(source[c + (p & 255)], source[c + ((p + 1) & 255)], u),
+        lerp(source[d + (q & 255)], source[d + ((q + 1) & 255)], u), v);
+    };
+  }
+  const reach = stream(5.2, 2.2, 13, 31);
+  const cloud = stream(11, 1.9, 17, 7);
+  const thread = stream(14, 3.8, 14, 90);
+  const feather = stream(33, 2.8, 24, 143);
+  const barb = stream(66, 2.1, 33, 201);
 
   const bytes = new Uint8Array(size * size * 4);
   const invHalf = 2 / size;
@@ -92,82 +123,65 @@ function nursery(seed, size) {
       const x = (col + 0.5) * invHalf - 1;
       const r2 = x * x + z * z;
       if (r2 >= 1) {
-        bytes[k + 3] = 128;
         continue;
       }
       const r = sqrt(r2);
-      const phi = atan2(z,x);
-      // A low-frequency displacement shared by the stars and the molecular gas,
-      // with shorter, partly decorrelated streams in the sheared gas frame.
-      const bend = noise(4*x+47, 4*z+23);
-      const macro = noise(2.1*x+19, 2.7*z-14);
-      const split = noise(13*x+80, 14*z-7);
-      const broken = noise(29*x-12,31*z-24);
-      const spin = 2.35*log(max(r,.11))+.14*bend+.11*macro;
-      const cs=cos(spin), sn=sin(spin);
-      const u=x*cs-z*sn+.019*split, v=z*cs+x*sn+.015*broken;
-      const tide = noise(6.6*u+12, 6.1*v+94);
-      const whorl = noise(15.1*u+63, 18.4*v-34);
-      const fine = noise(42*x-11, 40*z+67);
-      const a = u+.012*broken+.004*fine;
-      const b = v-.013*split+.005*whorl;
-      const strand = noise(37*a+5,35*b-9);
-      const knot = noise(78*x+1.6*whorl,76*z+1.5*strand);
-      const grit = noise(92*a+strand,87*b+whorl);
-      const grain = noise(244*x+17,242*z-29);
-      const shards = noise(136*x+1.8*strand,149*z+1.6*fine);
-      const dr = .016*bend+.012*split+.007*whorl+.004*fine+.002*grit;
-      sampleArms(phi,r,dr,.61*broken+.48*whorl+.23*strand,profile);
-      const association=profile[0], lane=profile[1], shoulder=profile[2];
-      const rim = 1-smooth(.53,.995,r+.025*macro+.018*bend+.009*whorl);
-      const tapered = smooth(.115,.30,r)*rim;
-      // Filaments and their finer offshoots trace the sheared gas. Dense
-      // patches can coincide with star formation or screen it from view.
-      // Displace a continuous filament before varying its opacity. The
-      // finer threads can leave and rejoin it across several gas clouds.
-      const fibre = strand+.48*broken+.24*grit+.11*shards;
-      const fork = fibre+.63*whorl+.18*shards-.15*grain;
-      const lace = .73*grit+.39*knot+.22*strand+.13*shards;
-      const skein = 1.74*band((fibre-.05)*5.1)+.72*band((fork+.36)*7.2)+.39*band((lace-.04)*5.2);
-      const veins = (.115+skein)*max(.05,.69+.28*knot+.24*grit+.33*grain+.26*shards+.19*tide);
-      // Luminous ends of the bar and two broken, leading dust lanes. Let
-      // their covering fraction fall towards the central stellar component.
-      let barLight=0, barDust=0;
-      if (r<.51) {
-        const along = BAR_COS*x + BAR_SIN*z;
-        const cross = -BAR_SIN*x + BAR_COS*z;
-        const bar = sqrt(sq(along/.286)+sq(cross/.184));
-        barLight = exp(-sq((bar+.10*strand-1.10)/.30))*smooth(.14,.25,r)
-          *(.18+.82*smooth(.063,.251,abs(along)));
-        if (r<.31) {
-          const shock = cross-.041*along/sqrt(.00105+sq(along))+.53*along*abs(along)
-            +.005*fine+.004*strand+.002*shards;
-          const offset = shock/(.004+.028*abs(along));
-          const spur = (shock+.005*whorl-.006*broken+.0028*grit)/(.003+.015*abs(along));
-          const cover = .40+.65*smooth(-.62,.35,broken+.55*whorl+.28*grain);
-          const fringe = band((bar+.10*strand+.05*fine-.78)/.27)
-            *smooth(-.60,.33,split+.5*tide-.25*whorl);
-          barDust = ((.064+.29*veins)*cover*(band(offset)+.42*band(spur))
-            +.092*veins*fringe)*smooth(.033,.115,r)*(1-smooth(.16,.31,r));
-        }
+      const phi = atan2(z, x);
+      const depth = log(max(r, .03));
+      // Displacements from large to small bend arms, clouds and dust alike.
+      const macro = noise(2.1 * x + 19, 2.7 * z - 14);
+      const bend = noise(5 * x + 47, 5 * z + 23);
+      const split = noise(13 * x + 80, 14 * z - 7);
+      const broken = noise(31 * x - 12, 33 * z - 24);
+      const fine = noise(71 * x - 11, 69 * z + 67);
+      const grit = noise(149 * x + 5, 152 * z - 9);
+      const grain = noise(307 * x + 17, 303 * z - 29);
+      const turn = phi + .05 * bend + .045 * split + .016 * broken;
+      const sink = depth + .06 * macro + .05 * split + .022 * broken + .007 * fine;
+      const group = reach(turn, sink), clump = cloud(turn, sink);
+      sampleArms(phi, r, .016 * bend + .012 * split + .007 * broken + .003 * fine,
+        .8 * clump + .5 * broken, profile);
+      const association = profile[0], lane = profile[1], broad = profile[2];
+      // Clear an oval around the bar, whose own dust lanes follow below.
+      const along = BAR_COS * x + BAR_SIN * z, cross = -BAR_SIN * x + BAR_COS * z;
+      const edge = 1 - smooth(.85, 1, r + .08 * macro + .06 * bend + .03 * split);
+      const tapered = smooth(.15, .30, sqrt(sq(along) + 3.2 * sq(cross)) + .02 * split) * edge;
+
+      // Star formation multiplies over the scales, as turbulent gas does:
+      // few bright groups, many faint ones and nothing repeated.
+      // Outwards the groups thin out into a smooth, faint light.
+      const calm = smooth(.60, .90, r), rough = 1 - .52 * calm;
+      const lump = exp(rough * (.50 * group + .55 * clump + .45 * split + .55 * broken + .70 * fine + .85 * grit + .75 * grain - .30 * rough));
+      const blue = tapered * (1 - .30 * calm) * (.09 * broad + .13 * association + .05 * calm + (.022 + .28 * association * (1 - .42 * calm)) * lump);
+      const crowd = lerp(.44, broad * (.34 + .40 * broad), smooth(.15, .36, r)) * (1 + .25 * group + .16 * split + .10 * broken);
+
+      // Dust follows the same rule. Its threads, feathers and barbs multiply,
+      // so a small part of the area holds most of the column. The thinner gas
+      // outside the inner disc is more broken up.
+      const outer = smooth(.34, .54, r), sharp = 1 + .42 * outer;
+      const patch = smooth(-.45, .40, .7 * reach(turn + 1.9, sink - .7) + .6 * bend + .35 * split);
+      const t1 = thread(turn, sink) + .30 * broken, t2 = feather(turn, sink) + .30 * fine, t3 = barb(turn, sink) + .30 * grit;
+      const column = exp(sharp * (1.35 * t1 + 1.35 * t2 + 1.15 * t3 + .6 * grit + .6 * grain - .88 * sharp)) * (.55 + .8 * band(3.2 * t1) + .7 * band(2.6 * t2));
+      const web = column / (1 + .16 * column);
+
+      // Luminous ends of the bar and two broken, leading dust lanes.
+      let barDust = 0;
+      if (r < .31) {
+        const shock = cross - .041 * along / sqrt(.00105 + sq(along)) + .53 * along * abs(along)
+          + .006 * split + .004 * broken + .003 * fine;
+        const offset = shock / (.004 + .024 * abs(along));
+        const spur = (shock + .008 * clump + .005 * broken) / (.003 + .013 * abs(along));
+        barDust = (.14 + .28 * min(web, 1.8)) * (.35 + .75 * smooth(-.5, .4, broken + .6 * clump))
+          * (band(offset) + .45 * band(spur)) * smooth(.030, .10, r) * (1 - smooth(.17, .31, r));
       }
-      // Star-forming complexes follow both large associations and smaller
-      // knots. Keep diffuse light between them without a continuous blue rim.
-      const flock = .54+.24*tide+.30*split+.31*whorl+.24*strand+.28*knot+.20*grit+.21*grain+.24*shards;
-      const clusters = sq(max(.02,flock));
-      const interarm = .043+.039*band((whorl+.61*broken-.16)*3.9);
-      const young = interarm+.78*association+.045*shoulder+.19*barLight;
-      const blue = tapered*young*(.083+.83*clusters)*(.85+.24*smooth(.18,.60,r));
-      const extinction = .079+.13*shoulder+.80*lane+.12*association+.18*barLight;
-      const dust = tapered*extinction*(.12+veins)*(.92-.19*r)+barDust
-        + .047*barLight*(.72+.28*broken);
-      const hii = blue*sq(clamp((knot+.63*broken+.46*grit+.26*shards-1.12)*2.1,0,1))*smooth(.22,.38,r);
-      const elevation = .0038*bend+.0025*split+.0013*broken+.0012*whorl+.0006*fine;
+      const gasFall = exp(-1.5 * max(0, r - .33) - 4.2 * max(0, r - .56));
+      const dust = tapered * gasFall * (.03 + .11 * lane + web * (.06 + .10 * outer + .13 * patch + .48 * lane * (.45 + .55 * patch))) + barDust;
+      const hii = .8 * blue * sq(clamp((.55 * fine + .5 * broken + .9 * grit + .55 * grain - .98) * 1.9, 0, 1)) * smooth(.22, .34, r);
 
       bytes[k] = quantize(blue);
       bytes[k + 1] = quantize(dust);
       bytes[k + 2] = quantize(hii);
-      bytes[k + 3] = quantize(0.5 + elevation / 0.056);
+      bytes[k + 3] = quantize(crowd * edge);
     }
   }
 
@@ -183,7 +197,8 @@ function nursery(seed, size) {
     for (let attempt = 0; attempt < 96; attempt++) {
       i = floor(complexes() * size);
       j = floor(complexes() * size);
-      if (bytes[(j * size + i) * 4] > 42 + 132 * complexes()) {
+      const r = Math.hypot(2 * i / size - 1, 2 * j / size - 1);
+      if (bytes[(j * size + i) * 4] * youngDecline(r) > 30 + 110 * complexes()) {
         placed = true;
         break;
       }
@@ -330,7 +345,7 @@ function population(seed, lean, survey, warpOnset) {
           const ix = clamp(floor((x + 1) * width * 0.5), 0, width - 1);
           const iz = clamp(floor((z + 1) * width * 0.5), 0, width - 1);
           j = (ix + width * iz) * 4;
-          if (data[j] > 1.5 + next() * 86) { hit = true; break; }
+          if (data[j] * youngDecline(sqrt(x * x + z * z)) > 1.5 + next() * 86) { hit = true; break; }
         }
         if (!hit) {
           const th = TAU * next();
@@ -340,8 +355,7 @@ function population(seed, lean, survey, warpOnset) {
           j = 0;
         }
         const r = sqrt(x * x + z * z);
-        const und = j ? (data[j + 3] / 255 - 0.5) * 0.056 : 0;
-        y = warpHeight(x, z, warpOnset) + und + 0.0085 * flareFactor(r) * bell();
+        y = warpHeight(x, z, warpOnset) + 0.0085 * flareFactor(r) * bell();
         // A larger share of luminous blue stars in the brightest knots.
         // Sparse interarm draws contribute mostly warm, fainter stars.
         const activity = j ? min(1, data[j] / 144) : 0;
@@ -362,8 +376,9 @@ function population(seed, lean, survey, warpOnset) {
         const th = TAU * next();
         // Ease the sparse tail towards the rim. A hard clamp piles stars
         // onto a single circle that remains visible from outside the disc.
-        const radius = -0.34 * log(1 - 0.948 * next()) + 0.06 * next();
-        const rr = radius - 1.10 * sq(max(0, radius - .84));
+        const share = next();
+        const radius = -0.26 * log(1 - 0.965 * share) + 0.05 * next();
+        const rr = radius + .24 * sq(smooth(.90, 1, share));
         x = rr * cos(th);
         z = rr * sin(th);
         y = warpHeight(x, z, warpOnset) + bell() * 0.0155 * flareFactor(rr);
@@ -400,9 +415,27 @@ function population(seed, lean, survey, warpOnset) {
     properties[a + 3] = floor(256 * next());
   }
 
+  // Neighbours in the disc follow each other in memory, so that the atlas reads of
+  // consecutive points stay close together. Their light adds up in any order.
+  const cells = 64, first = new Uint32Array(cells * cells + 1), place = new Uint16Array(global);
+  for (let i = 0; i < global; i++) {
+    const a = clamp(floor((positions[3 * i] / OUTER_RIM + 1) * .5 * cells), 0, cells - 1);
+    const b = clamp(floor((positions[3 * i + 2] / OUTER_RIM + 1) * .5 * cells), 0, cells - 1);
+    // Every second row runs backwards.
+    place[i] = b * cells + (b & 1 ? cells - 1 - a : a);
+    first[place[i] + 1]++;
+  }
+  for (let i = 0; i < cells * cells; i++) first[i + 1] += first[i];
+  const sortedPositions = positions.slice(), sortedProperties = properties.slice();
+  for (let i = 0; i < global; i++) {
+    const j = first[place[i]]++;
+    for (let k = 0; k < 3; k++) sortedPositions[3 * j + k] = positions[3 * i + k];
+    for (let k = 0; k < 4; k++) sortedProperties[4 * j + k] = properties[4 * i + k];
+  }
+
   const geometry = new BufferGeometry();
-  geometry.setAttribute('position', new BufferAttribute(positions, 3));
-  geometry.setAttribute('stellar', new BufferAttribute(properties, 4));
+  geometry.setAttribute('position', new BufferAttribute(sortedPositions, 3));
+  geometry.setAttribute('stellar', new BufferAttribute(sortedProperties, 4));
   // Local points have zero visibility at 2.4 layer radii. Round outwards
   // for shader precision, even on a device with reduced vertex precision.
   for (let i = 0; i < layers; i++) {
@@ -424,8 +457,13 @@ const output = `
 `;
 const volumeVertex = `
 varying vec3 vSight;
+#ifdef INTERLEAVED
+${MARCH_VERTEX}
+#else
+#define marchedPoint(ndc) (ndc)
+#endif
 void main(){
-  vec2 slope=(position.xy+projectionMatrix[2].xy)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
+  vec2 slope=(marchedPoint(position.xy)+projectionMatrix[2].xy)/vec2(projectionMatrix[0][0],projectionMatrix[1][1]);
   vSight=transpose(mat3(modelViewMatrix))*vec3(slope,-1.);
   gl_Position=vec4(position.xy,0.,1.);
   ${farDepth}
@@ -464,9 +502,19 @@ const vec3 sunLocation=vec3(.53,.0013,0.);
 const vec3 reddening=vec3(1.,1.48,2.24);
 float sq(float x){return x*x;}
 float peak(float y){return 1./sq(1.+y*y);}
+// The gas layer is Gaussian. Its column equals that of peak(y).
+float gasLayer(float y){return 1.15*exp2(-2.43*y*y);}
+// Seen from outside, the sightline crosses so much gas that even its faint upper layers
+// are opaque. A thinner layer with the same column keeps the lane narrow.
+float layerScale(){return mix(215.,158.,uInside);}
 ${discWarp}
 float flareAt(float r){
   return 1.+.36*smoothstep(.62,1.,r);
+}
+// Relative light of the old disc and of its young stars at a radius.
+vec2 declineAt(float r){
+  float fade=1.-smoothstep(.87,1.,r);
+  return exp2(-vec2(6.2*r*r/(r+.3),3.4*max(0.,r-.28)))*fade;
 }
 vec3 drift(vec3 p){
   return vec3(2.15*p.x-1.22*p.z,1.48*p.x+2.30*p.z,6.10*p.y);
@@ -481,19 +529,33 @@ float folds(vec3 p,vec4 cloud,vec4 small){
   float slope=v.y-.002-.011*(cloud.b-.5)-.086*v.z-.003*(small.a-.5);
   return shell*peak(slope*147.);
 }
+// How far the fine noise rises into a thread.
+float strand(vec4 clouds,vec4 small){return sq(max(0.,small.r+.32*clouds.r+.46*small.g-.72));}
 float density(vec3 p,float gas,vec4 slab,vec4 clouds,vec4 small,float wall){
   float fine=(small.r-.32)*1.25;
   float local=smoothstep(.000012,.00021,dot(p-sunLocation,p-sunLocation));
   float fluff=.18+1.62*clouds.r+.36*clouds.a+fine;
-  float tendrils=1120.*wall*sq(max(0.,small.r+.32*clouds.r+.46*small.g-.72));
+  float tendrils=1120.*wall*strand(clouds,small);
   return (203.*slab.g*gas*sq(max(.04,fluff))+tendrils)*local;
 }
 `;
 
+// Radius at which the faint light outside the gas ends, 18 kpc.
+const OUTER_RIM = 1.18;
 const volumeFragment = medium + `
+#define OUTER_RIM ${OUTER_RIM}
 varying vec3 vSight;
 uniform float uVolume,uQuality;
 uniform vec2 uBudget;
+#ifdef INTERLEAVED
+${MARCH_FRAGMENT}
+// The sum of light / distance. Whatever dims the light behind it has to dim this sum as well.
+vec3 reached=vec3(0.);
+void reach(vec3 light,float t){reached+=light/max(t,.0005);}
+#else
+#define ditherTexel() gl_FragCoord.xy
+#define reach(light,t)
+#endif
 
 float glow(vec3 ro,vec3 rd,vec3 widths){
   vec3 o=ro/widths,d=rd/widths;
@@ -508,21 +570,21 @@ vec3 heart(vec3 o,vec3 d){
   mat2 bar=mat2(.8910065,-.4539905,.4539905,.8910065);
   o.xz=bar*o.xz;
   d.xz=bar*d.xz;
-  float veil=glow(o,d,vec3(.410,.078,.304));
-  float oval=glow(o,d,vec3(.261,.033,.085));
-  float bridge=glow(o,d,vec3(.212,.019,.045));
-  float peanutL=glow(o-vec3(.067,0.,0.),d,vec3(.083,.053,.054));
-  float peanutR=glow(o+vec3(.067,0.,0.),d,vec3(.083,.053,.054));
-  float bulge=glow(o,d,vec3(.078,.050,.066));
-  float central=glow(o,d,vec3(.028,.016,.024));
+  float veil=glow(o,d,vec3(.150,.088,.138));
+  float oval=glow(o,d,vec3(.158,.024,.062));
+  float bridge=glow(o,d,vec3(.250,.013,.052));
+  float peanutL=glow(o-vec3(.082,0.,0.),d,vec3(.052,.056,.040));
+  float peanutR=glow(o+vec3(.082,0.,0.),d,vec3(.052,.056,.040));
+  float bulge=glow(o,d,vec3(.074,.050,.048));
+  float central=glow(o,d,vec3(.028,.018,.022));
   float nucleus=glow(o,d,vec3(.006,.004,.006));
-  return vec3(.044,.036,.031)*veil
-    +vec3(.198,.151,.115)*oval
-    +vec3(.265,.204,.15)*bridge
-    +vec3(.073,.057,.044)*(peanutL+peanutR)
-    +vec3(.177,.151,.117)*bulge
-    +vec3(.60,.51,.405)*central
-    +vec3(1.34,1.23,1.12)*nucleus;
+  return vec3(.060,.0350,.0182)*veil
+    +vec3(.345,.232,.132)*oval
+    +vec3(.105,.078,.053)*bridge
+    +vec3(.102,.066,.035)*(peanutL+peanutR)
+    +vec3(.530,.366,.202)*bulge
+    +vec3(.83,.64,.41)*central
+    +vec3(1.36,1.17,.94)*nucleus;
 }
 
 float concentrate(float u,float mid,float nearWeight){
@@ -534,6 +596,14 @@ float concentrate(float u,float mid,float nearWeight){
   float settled=mid+offset*(.265+.735*relative*relative);
   return mix(settled,closeUp,nearWeight);
 }
+#ifdef INTERLEAVED
+// The steps of an averaged march in the dust around the Sun: shorter where the dust is dense, longer
+// right before the eye and far behind the dust.
+float amidDust(float u){
+  float fourth=sq(u*u);
+  return u*(.06+fourth*(.12+fourth*.82));
+}
+#endif
 void main(){
   vec3 o=uEye,d=normalize(vSight);
   float centre=-dot(o,d);
@@ -549,13 +619,59 @@ void main(){
   float start=max(0.,max(min(bounds.x,bounds.y),(-b-chord)/a));
   float end=min(max(bounds.x,bounds.y),(-b+chord)/a);
   float span=end-start;
-  vec3 light=vec3(0.);
-  float veil=0.,opticalDepth=0.;
+  vec3 light=vec3(0.),rim=vec3(0.);
+  float veil=0.,opticalDepth=0.,rimAt=1.;
   float grazing=1.-smoothstep(.05,.34,abs(d.y));
   // The diffuse old population has a much longer path through the disc
   // at a grazing angle. Limit the added light along those sightlines.
-  float discLight=mix(1.56-.43*uInside,1.21,grazing);
+  float discLight=mix(mix(1.80,.54,grazing),1.42,uInside);
+  // A texel taller than the thin layers meets them only by chance, and an edge-on disc breaks up into
+  // dashes. So each layer grows with the texel and keeps its light. The thinned dust hides less of it,
+  // which the last factor makes up for. The growth is two texels of the whole picture, also while only
+  // some of its rows are marched.
+  #ifdef INTERLEAVED
+    float rows=2./uCell.y;
+  #else
+    float rows=2.;
+  #endif
+  float texel=grazing*(1.-uInside)*max(0.,length(dFdy(d))*rows*max(0.,-b/a)-.002);
+  vec3 wide=inversesqrt(1.+sq(min(.09,texel))*vec3(25900.,6400.,722.));
+  float unhidden=1.-.2*(1.-wide.x);
+  float gasHeight=layerScale()*wide.x;
+  float gasFall=-2.43*sq(gasHeight),gasPeak=1.15/158.*gasHeight;
+  // The young stars share this layer, which keeps their clouds compact in an inclined
+  // view. Near the Sun they fill the layer of the thin disc, with the same column.
+  float youngGas=1.398*(1.-uInside);
+  vec3 armLight=mix(vec3(4.6,3.82,3.85),vec3(4.6,4.05,3.72),uInside);
+  vec3 youngLight=vec3(8.7,9.7,17.)*(1.+.15*uInside);
+  // Small clouds modulate the starlight near the Sun and hardly at all from far away.
+  float grainy=mix(.30,1.,uInside);
+  vec2 cloudWeight=grainy*vec2(.77,.33);
+  float evenWeight=.96-.55*grainy;
   float intersection=-1.;
+  // Where the sightline meets the faint outskirts, on the warped midplane.
+  // That one can lie ahead while the flat plane is already behind the eye.
+  float outskirts=(1.-uInside)*smoothstep(.12,.30,abs(d.y));
+  if(outskirts>0.){
+    float t=max(0.,-o.y/dy);
+    vec2 hit=o.xz+d.xz*t;
+    float r2=dot(hit,hit);
+    if(r2>.45&&r2<2.4){
+      t=(warpHeight(hit)-o.y)/dy;hit=o.xz+d.xz*t;
+      t=(warpHeight(hit)-o.y)/dy;hit=o.xz+d.xz*t;
+      float r=length(hit);
+      outskirts*=exp2(-5.4*(r-1.))*smoothstep(.74,1.02,r)*(1.-smoothstep(.98,OUTER_RIM,r));
+      if(outskirts>0.&&t>0.){
+        // A logarithmic spiral looks the same after a turn and a change of scale. The
+        // arms further in, turned by their pitch of 12 degrees, thus carry on past the rim.
+        vec4 arm=textureLod(uLanes,.5+.37*vec2(.154*hit.x-.988*hit.y,.988*hit.x+.154*hit.y),3.4+log2(uAtlas/1024.));
+        vec4 wisp=textureLod(uCloud,hit.x*vec3(.71,.37,.52)+hit.y*vec3(-.44,.83,.29),0.);
+        rim=(vec3(.0052,.0045,.0050)+vec3(.022,.0195,.0215)*arm.a+vec3(.020,.024,.040)*arm.r)
+          *(outskirts*inversesqrt(abs(d.y))*(.45+1.1*wisp.g));
+        rimAt=t;
+      }
+    }
+  }
   if(discriminant>0.&&span>.000001){
     float tMid=-o.y/dy;
     if(abs(d.y)>.12){
@@ -573,31 +689,62 @@ void main(){
     // Boost step count along grazing edge-on sightlines so the thin warped dust lane never aliases.
     float baseSteps=mix(uBudget.x,uBudget.y,smoothstep(.10,.95,extent));
     float steps=clamp(uQuality*(baseSteps+grazing*(14.*(1.-focus))),10.,52.);
+    // Rays above or below the dust see only smooth starlight. The outer warp
+    // stays within .078 at the rim, so clearance never overstates the gap.
+    vec3 first=o+d*start,last=o+d*end;
+    float outer=sqrt(max(dot(first.xz,first.xz),dot(last.xz,last.xz)));
+    float lift=.078*clamp((outer-uWarpOnset)/(1.-uWarpOnset),0.,1.);
+    float clearance=first.y*last.y>0.?min(abs(first.y),abs(last.y))-lift:0.;
+    steps=max(6.,steps*(1.-.67*smoothstep(.017,.042,clearance)));
+    float localGas=1.-smoothstep(.26,.39,length(uEye-sunLocation));
+    float seen=1.;
+  #ifdef INTERLEAVED
+    // One march has to fade the small local gas out where its steps are longer than the clumps. Averaged marches
+    // sample a step at several places and can keep it. Shorter steps near dust hold their noise down.
+    float amid=0.;
+    if(uCell.x>1.){seen=.25;amid=focus*localGas;steps=min(72.,steps*(1.+.7*amid));}
+  #endif
     float inv=1./steps;
     float spread=grazing*(1.-focus)*.68;
     float projectedWidth=sqrt(a)*uAtlas*mix(.34,.44,uNear);
-    float localGas=1.-smoothstep(.26,.39,length(uEye-sunLocation));
-    float noise=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
-    float jitter=.5+(.30-.21*focus)*(noise-.5);
+    float noise=fract(52.982*fract(dot(ditherTexel(),vec2(.06711,.005837))));
+    float dither=.30-.21*focus;
+  #ifdef INTERLEAVED
+    noise=fract(noise+uPhase);
+    dither=mix(dither,1.,uRefine);
+  #endif
+    float jitter=.5+dither*(noise-.5);
     float t=start;
+  #ifdef INTERLEAVED
+    for(int i=0;i<72;i++){
+  #else
     for(int i=0;i<52;i++){
+  #endif
       float u=min(1.,float(i+1)*inv);
       float su=mix(concentrate(u,mid,focus),u,spread);
+  #ifdef INTERLEAVED
+      su=mix(su,amidDust(u),amid);
+  #endif
       float nextT=min(end,start+extent*su);
       float ds=max(0.,nextT-t),at=t+ds*jitter;
       vec3 p=o+d*at;
-      float lod=clamp(log2(max(1.,ds*projectedWidth)),0.,4.2);
-      vec4 lane=textureLod(uLanes,p.xz*.5+.5,lod);
-      vec3 uvw=drift(p);
       float radius=length(p.xz);
       float flare=flareAt(radius);
       float dyWarp=p.y-warpAtRadius(p.xz,radius);
-      vec4 cloud=textureLod(uCloud,uvw,0.);
+      // Nothing is lit past the trim below, even at the largest undulation.
+      if(abs(dyWarp)>.007+.105*(.5+.5*flare)){
+        t=nextT;
+        if(u>=1.||t>=end)break;
+        continue;
+      }
+      float lod=clamp(log2(max(1.,ds*projectedWidth)),0.,4.2);
+      vec4 lane=textureLod(uLanes,p.xz*.5+.5,lod);
+      vec4 cloud=textureLod(uCloud,drift(p),0.);
       vec4 small=vec4(.32,.5,.5,.5);
       float wall=0.;
       vec3 nearby=vec3(0.);
-      if(localGas>0.&&at<.25&&ds<.022){
-        float k=localGas*(1.-smoothstep(.075,.25,at))*(1.-smoothstep(.004,.022,ds));
+      if(localGas>0.&&at<.25&&ds*seen<.022){
+        float k=localGas*(1.-smoothstep(.075,.25,at))*(1.-smoothstep(.004,.022,ds*seen));
         small=mix(small,wisps(p,cloud),k);
         cloud.y+=.62*(small.y-.5);cloud.z+=.28*(small.a-.5);
         wall=k*folds(p,cloud,small);
@@ -612,28 +759,30 @@ void main(){
               vec3(54.,92.,168.)*exp2(-dot(cluster,cluster)))*excitation*wall;
         }
       }
-      float y=dyWarp-.056*(lane.w-.5)-.007*(cloud.z-.5);
+      float y=dyWarp-.010*(cloud.z-.5);
       float invFlare=1./flare;
       float height=y*invFlare;
-      float thin=peak(height*113.);
-      float thick=peak(y*38.*mix(1.,invFlare,.45));
+      float thin=wide.y*peak(height*113.*wide.y);
+      float thick=wide.z*peak(y*38.*wide.z*mix(1.,invFlare,.45));
       // The dust and compact H II regions share the thin gas layer.
-      float gas=peak(height*158.);
-      float rimFade=1.-smoothstep(.565+.07*lane.r,1.,radius);
-      float mass=exp2(-radius*3.93)*rimFade;
-      float armWarm=1.+1.31*sqrt(lane.r)*smoothstep(.14,.36,radius);
-      float textureWeight=.41+.77*cloud.g+.33*cloud.a;
-      vec3 old=mass*armWarm*(vec3(3.08,2.52,2.22)*thick+vec3(2.83,2.53,2.25)*thin)*textureWeight*discLight;
-      vec3 young=vec3(5.95,8.35,14.6)*lane.r*thin*(.12+1.22*sq(textureWeight))*(.75+.30*smoothstep(.28,.76,radius));
-      vec3 emission=vec3(33.,7.2,13.)*lane.b*gas*(.16+1.5*sq(cloud.g));
-      float tau=density(p,gas,lane,cloud,small,wall)*ds;
+      float gas=gasPeak*exp2(gasFall*sq(height));
+      float fresh=youngGas*gas+uInside*thin;
+      vec2 decline=declineAt(radius);
+      float textureWeight=evenWeight+dot(cloudWeight,cloud.ga);
+      // Old stars between the arms are the reddest light. Younger ones crowd in the arms.
+      vec3 old=(decline.x*textureWeight*discLight*(1.05*thick+thin))*(vec3(3.40,2.42,1.92)*(.24+.52*decline.x)+armLight*lane.a);
+      vec3 young=youngLight*(lane.r*decline.y*fresh*(.12+1.22*sq(textureWeight)));
+      vec3 emission=vec3(33.,7.2,13.)*(lane.b*decline.y*gas*(.16+1.5*sq(cloud.g)));
+      float tau=wide.x*density(p,gas,lane,cloud,small,wall)*ds;
       float resolved=.11+.89*smoothstep(.009,.17,at);
       // Sum the optical depth once. All three channels use the same path,
       // with the current source attenuated to the midpoint of this step.
       vec3 transmission=exp2(-(opticalDepth+.5*tau)*reddening);
       // Trim relative to the warped & flared midplane so the outer rim never clips flat
       float trim=1.-smoothstep(.062,.105,abs(y)*mix(1.,invFlare,.5));
-      light+=transmission*((old+young)*resolved+emission+nearby)*(trim*ds);
+      vec3 shone=transmission*((old+young)*resolved+emission+nearby)*(trim*ds*unhidden);
+      light+=shone;
+      reach(shone,at);
       opticalDepth+=tau;
       veil+=tau*smoothstep(-.064,.064,centre-at);
       t=nextT;
@@ -653,29 +802,60 @@ void main(){
         // Use the geometric mean of the projected footprint axes on the
         // thin layer. The longer path through the volume is filtered above.
         float footprint=clamp(log2(max(1.,uAtlas*tn*.00063*inversesqrt(abs(d.y)))),0.,5.);
-        float height=(textureLod(uLanes,uv,footprint).a-.5)*.056;
-        vec2 gasUV=uv+.44*d.xz*height/dy;
-        vec4 young=textureLod(uLanes,gasUV,footprint);
-        vec2 average=textureLod(uLanes,gasUV,footprint+1.55).rg;
+        vec4 young=textureLod(uLanes,uv,footprint);
+        // From nearby the volume steps are longer than the clouds, so compare over a wider area.
+        float nearby=uInside*smoothstep(.01,.06,tn);
+        vec4 average=textureLod(uLanes,uv,footprint+1.55+1.25*nearby);
         // Resolve compact clouds against the surrounding material using
         // two scales of the same field, stable in galactocentric coordinates.
-        vec2 fine=max(vec2(0.),young.rg+vec2(.76,.88)*(young.rg-average));
+        vec2 fine=max(vec2(0.),young.rg+vec2(.76,.88)*(young.rg-average.rg));
         float r=sqrt(r2);
-        float edgeFade=1.-smoothstep(.78,.998,r2);
-        float narrow=smoothstep(.12,.34,abs(d.y))*.58/sqrt(abs(d.y))*edgeFade;
+        float narrow=smoothstep(.12,.34,abs(d.y))*.58/sqrt(abs(d.y));
         // Blue-white associations and a smaller contribution from warm emission.
-        vec3 filigree=vec3(.120,.115,.127)*fine.r*smoothstep(.16,.40,r)*(1.05-.35*r);
-        vec3 clusters=vec3(.176,.25,.46)*young.r*fine.r+vec3(.47,.092,.17)*young.b;
-        light+=(filigree+clusters)*sqrt(through)*narrow;
+        vec3 filigree=vec3(.115,.104,.130)*fine.r*smoothstep(.16,.40,r);
+        vec3 clusters=vec3(.17,.20,.34)*young.r*fine.r+vec3(.47,.092,.17)*young.b;
+        vec3 sheet=(filigree+clusters)*sqrt(through)*(narrow*declineAt(r).y);
+        light+=sheet;
+        reach(sheet,tn);
         // Narrow dust spines are fixed in the disc, with area-filtered sampling.
-        light*=exp2(-.95*reddening*fine.g*narrow);
+        vec3 spine=exp2(-(.62+.33*uInside+.40*nearby)*reddening*fine.g*narrow);
+        // Nearby starlight takes the relief of the disc as well.
+        spine*=1.+nearby*min(1.,narrow)*clamp(1.2*(young.r-average.r)+1.1*(young.a-average.a),-.40,.55);
+        // The atlas is coarser than a pixel here. Threads of dust continue its lanes at a finer scale.
+        // They shrink with the radius, so they end where a pixel would skip parts of them.
+        float close=nearby*(1.-uNear)*(1.-smoothstep(.55,1.45,tn*inversesqrt(abs(d.y))/max(r,.001)));
+        if(close>0.){
+          // They trail along the arms at 14 degrees, five times as long as wide. Whole
+          // periods around the circle close without a seam.
+          float turn=atan(hit.y,hit.x),depth=.5*log(r2);
+          vec4 fibre=textureLod(uCloud,vec3(3.1831*turn+12.767*depth+.85*average.g,2.5465*turn-.6349*depth+.55*average.a,1.6*average.r),0.);
+          float thread=smoothstep(.50,.95,fibre.r)*smoothstep(.31,.63,fibre.g)*(.15+.85*smoothstep(.03,.26,young.g));
+          spine*=exp2(-(1.5*close*min(1.4,narrow*1.6)*thread)*reddening);
+        }
+        light*=spine;
+      #ifdef INTERLEAVED
+        reached*=spine;
+      #endif
         veil+=.82*fine.g*narrow*smoothstep(-.075,.075,centre-tn);
       }
     }
   }
-  light+=nucleus*exp2(-reddening*veil);
-  light*=1.-.46*uInside-.22*uNear;
+  rim*=through;
+  light+=rim;
+  reach(rim,rimAt);
+  nucleus*=exp2(-reddening*veil);
+  light+=nucleus;
+  float exposure=1.-.46*uInside-.22*uNear;
+  light*=exposure;
+#ifdef INTERLEAVED
+  // Half of the light that remains when the centre lies beside or behind the eye comes from within .03.
+  reach(nucleus,max(centre,.03));
+  nearness=brightness(reached)*exposure;
+  // The composite applies the opacity, so a fade leaves the history valid.
+  gl_FragColor=vec4(light,1.-through.g);
+#else
   gl_FragColor=uVolume*vec4(light,1.-through.g);
+#endif
   ${output}
 }`;
 
@@ -684,29 +864,126 @@ attribute vec4 stellar;
 uniform float uPointScale,uStars,uStarDust;
 varying vec3 vLight;
 varying vec2 vShape;
-float column(vec3 delta){
+// Height above the warped midplane in units of the gas layer.
+float layerHeight(vec3 p,float scale){
+  float r=length(p.xz);
+  return scale*(p.y-warpAtRadius(p.xz,r))/flareAt(r);
+}
+// Integral of gasLayer from the midplane, with an error below one percent of the layer, and its inverse.
+float gasBelow(float y){return .7853*sign(y)*sqrt(max(0.,1.-exp2(-3.094*y*y)));}
+vec3 heightOf(vec3 gas){
+  vec3 u=clamp(gas/.7853,-.9999,.9999);
+  return sign(u)*sqrt(max(vec3(0.),-log2(1.-u*u)/3.094));
+}
+// Mean of clouds that are too small for a share, with the red of their mean density.
+const vec4 haze=vec4(.478,.5,.5,.5);
+const float cloudSize=.06;
+// The gas is far thinner than the distance between a few samples, and in the warped disc a
+// sightline can cross it twice or skim it. The height of the sightline is therefore followed
+// in short pieces first, which costs no texture. The atlas and the clouds are then read at
+// three places, each in the middle of a third of the gas.
+float column(vec3 delta,float localGas){
+  // Inside the cylinder and the slab that hold the gas.
   float dy=abs(delta.y)<.000001?.000001:delta.y;
-  vec2 limits=(vec2(-.20,.20)-uEye.y)/dy;
-  float lo=max(0.,min(limits.x,limits.y)),hi=min(1.,max(limits.x,limits.y));
+  float flat2=max(.000000001,dot(delta.xz,delta.xz));
+  float middle=-dot(uEye.xz,delta.xz)/flat2,reach=middle*middle-(dot(uEye.xz,uEye.xz)-1.)/flat2;
+  if(reach<=0.)return 0.;
+  reach=sqrt(reach);
+  vec2 limits=(vec2(-.0835,.0835)-uEye.y)/dy;
+  float lo=max(max(0.,min(limits.x,limits.y)),middle-reach),hi=min(min(1.,max(limits.x,limits.y)),middle+reach);
   if(hi<=lo)return 0.;
-  float stepSize=(hi-lo)/float(STAR_SAMPLES);
-  float sum=0.;
-  float footprint=length(delta.xz)*stepSize;
-  float lod=clamp(log2(max(1.,footprint*uAtlas*.39)),0.,4.);
-  for(int i=0;i<STAR_SAMPLES;i++){
-    vec3 p=uEye+delta*(lo+stepSize*(float(i)+.5));
-    vec4 lane=textureLod(uLanes,p.xz*.5+.5,lod);
-    vec4 cloud=textureLod(uCloud,drift(p),0.);
-    vec4 small=vec4(.32,.5,.5,.5);
-    float wall=0.;
-    if(length(p-sunLocation)<.114){
-      small=wisps(p,cloud);wall=folds(p,cloud,small);
+  // The warp grows outwards, so the largest radius on the way allows a thinner slab.
+  float outer=max(length(uEye.xz+delta.xz*lo),length(uEye.xz+delta.xz*hi));
+  float slab=.0255+.058*clamp((outer-uWarpOnset)/(1.-uWarpOnset),0.,1.);
+  limits=(vec2(-slab,slab)-uEye.y)/dy;
+  lo=max(lo,min(limits.x,limits.y));hi=min(hi,max(limits.x,limits.y));
+  if(hi<=lo)return 0.;
+  // A steep sightline is through before the warp can bend its height, so one piece will do.
+  float way=(hi-lo)*sqrt(flat2);
+  bool steep=way<.1;
+  float count=steep?1.:float(STAR_PIECES),piece=(hi-lo)/count,across=max(.000001,way/count);
+  // As in the volume, the layer is thinner for an eye outside the disc and holds the same column.
+  float scale=layerScale(),thinner=scale/158.;
+  float y=layerHeight(uEye+delta*lo,scale),last=layerHeight(uEye+delta*hi,scale);
+  // The undulation has .39 of the variance of the thicker layer. It widens the gas where it is finer than a piece.
+  float spread=inversesqrt(1.+.39*sq(thinner)*(1.-min(1.,sq(cloudSize*max(1.,abs(last-y)/count)/across))));
+  float below=gasBelow(y*spread),total=0.;
+  // Place, height at the start of a piece, rise, and the gas below the start less the gas before it.
+  vec4 a,b,c;
+  if(steep){
+    if(abs(last-y)<.01)last=y+.01;
+    total=max(0.,(gasBelow(last*spread)-below)/(last-y));
+    a=b=c=vec4(0.,y,last-y,below);
+  }else{
+    vec4 parts[STAR_PIECES];
+    float passed[STAR_PIECES];
+    for(int k=0;k<STAR_PIECES;k++){
+      float next=k<STAR_PIECES-1?layerHeight(uEye+delta*(lo+piece*float(k+1)),scale):last;
+      if(abs(next-y)<.01)next=y+.01;
+      float above=gasBelow(next*spread);
+      parts[k]=vec4(float(k),y,next-y,below-total*(next-y));
+      passed[k]=total;
+      total+=max(0.,(above-below)/(next-y));
+      y=next;below=above;
     }
-    float r=length(p.xz);
-    float y=p.y-warpAtRadius(p.xz,r)-.056*(lane.w-.5)-.007*(cloud.z-.5);
-    sum+=density(p,peak(158.*y/flareAt(r)),lane,cloud,small,wall);
+    a=b=c=parts[0];
+    for(int k=1;k<STAR_PIECES;k++){
+      if(passed[k]<=total/6.)a=parts[k];
+      if(passed[k]<=total*.5)b=parts[k];
+      if(passed[k]<=total*5./6.)c=parts[k];
+    }
   }
-  return sum*length(delta)*stepSize;
+  float far=length(delta),amount=total*piece*far*thinner;
+  if(amount<.00005)return 0.;
+  vec3 height=vec3(a.y,b.y,c.y),rise=vec3(a.z,b.z,c.z);
+  vec3 within=clamp((heightOf(vec3(a.w,b.w,c.w)+total*vec3(1.,3.,5.)/6.*rise)/spread-height)/rise,0.,1.);
+  vec3 at=vec3(a.x,b.x,c.x)+within;
+  height+=rise*within;
+  vec3 size=max(vec3(.000001),across*vec3(at.y-at.x,.5*(at.z-at.x),at.z-at.y));
+  float sum=0.;
+  for(int i=0;i<3;i++){
+    float place=lo+piece*at[i];
+    vec3 p=uEye+delta*place;
+    vec4 lane=textureLod(uLanes,p.xz*.5+.5,clamp(log2(max(1.,size[i]*uAtlas*.39)),0.,4.));
+    vec4 cloud=mix(haze,textureLod(uCloud,drift(p),0.),min(1.,cloudSize/size[i]));
+    // Only an eye near the Sun sees the small local clouds. A third of the gas holds many, so their mean will do.
+    vec4 small=vec4(.32+.106*localGas*(1.-smoothstep(.075,.25,place*far)),.5,.5,.5);
+    // Shifting the layer changes the gas around the height that halves this share.
+    float lift=.01*scale*(cloud.z-.5)/flareAt(length(p.xz));
+    sum+=density(p,min(12.,exp2(2.43*lift*(2.3*height[i]-.8*lift))),lane,cloud,small,0.);
+  }
+  return sum*amount/3.;
+}
+// Integral of peak from the midplane.
+float peakBelow(float y){return .5*(y/(1.+y*y)+atan(y));}
+// The threads around the Sun hang in a thin wall beside most of the gas, so the places above miss
+// them. The sightline through the wall is cut in two. Each part has the exact mean of the wall's
+// profile. Two places say little about the fine noise, so its usual value counts for one half.
+float threads(vec3 ray,float far,float localGas){
+  vec3 o=uEye-sunLocation;
+  float middle=-dot(o,ray),reach=middle*middle-dot(o,o)+.013;
+  if(reach<=0.)return 0.;
+  reach=sqrt(reach);
+  float slope=147.*(ray.y-.086*ray.z),offset=147.*(o.y-.002-.086*o.z);
+  if(abs(slope)<.001)slope=slope<0.?-.001:.001;
+  // The noise bends the wall by up to one of its widths and its flanks are long. Ending closer makes stars jump.
+  vec2 wall=(vec2(-4.5,4.5)-offset)/slope;
+  float lo=max(max(0.,middle-reach),min(wall.x,wall.y)),hi=min(min(min(far,.25),middle+reach),max(wall.x,wall.y));
+  if(hi<=lo)return 0.;
+  float part=.5*(hi-lo),rise=slope*part,sum=0.;
+  for(int i=0;i<2;i++){
+    float from=lo+part*float(i),at=from+.5*part;
+    vec3 p=uEye+ray*at,v=p-sunLocation;
+    float shell=dot(v,v),near=localGas*(1.-smoothstep(.075,.25,at));
+    if(shell<=.000012||shell>=.013||near<=0.)continue;
+    vec4 cloud=textureLod(uCloud,drift(p),0.);
+    vec4 small=mix(vec4(.32,.5,.5,.5),wisps(p,cloud),near);
+    float y=offset+slope*from-1.617*(cloud.b-.5);
+    float profile=abs(rise)<.02?peak(y+.5*rise):(peakBelow(y+rise)-peakBelow(y))/rise;
+    float usual=.022+cloud.r*(.045+.06*cloud.r);
+    sum+=near*profile*mix(strand(cloud,small),usual,.5*near)*(1.-smoothstep(.0025,.013,shell))*smoothstep(.000012,.00021,shell);
+  }
+  return 1120.*sum*part;
 }
 void main(){
   vec3 delta=position-uEye;
@@ -733,7 +1010,14 @@ void main(){
   // Restrained ESA Gaia stellar temperatures: pale periwinkle-white -> warm ivory -> soft amber
   vec3 hue=mix(vec3(.70,.81,1.),vec3(1.,.96,.90),smoothstep(.0,.50,heat));
   hue=mix(hue,vec3(1.,.78,.58),smoothstep(.50,1.,heat));
-  float depth=column(delta)*uStarDust;
+  float depth=0.;
+  if(uStarDust>0.){
+    // Like the volume, only an eye near the Sun sees the small local clouds.
+    float localGas=1.-smoothstep(.26,.39,length(uEye-sunLocation));
+    depth=column(delta,localGas);
+    if(localGas>0.)depth+=threads(delta/distanceToEye,distanceToEye,localGas);
+    depth*=uStarDust;
+  }
   // Keep the faintest distant stars wide enough to cross pixel boundaries
   // smoothly. Their fixed luminosities provide fine grain in the old disc.
   float nearBoost=1.-smoothstep(.25,2.,d);
@@ -772,9 +1056,10 @@ function configure(object, name, order) {
 
 // Test the four side planes in galaxy space before dividing by w. This
 // also rejects a galaxy entirely behind the camera. The unit gas cylinder
-// reaches y = 0.41, the analytic core fits inside a unit sphere and the
-// resolved stars are inside 1.10. Allow the same 4% border as the star
+// reaches y = 0.41, the analytic core fits inside a unit sphere, and the
+// resolved stars and the faint outskirts are inside BOUND. Allow the same 4% border as the star
 // shader. Skip near and far as the background has its own depth policy.
+const BOUND = OUTER_RIM + .02;
 function outsideGalaxy(m) {
   for (let row = 0; row < 2; row++) {
     for (let side = -1; side <= 1; side += 2) {
@@ -783,7 +1068,7 @@ function outsideGalaxy(m) {
       const x = 1.04 * m[3] + side * m[row];
       const y = 1.04 * m[7] + side * m[4 + row];
       const z = 1.04 * m[11] + side * m[8 + row];
-      if (w < -1.12 * sqrt(x*x + y*y + z*z) - 1e-5) return true;
+      if (w < -BOUND * sqrt(x*x + y*y + z*z) - 1e-5) return true;
     }
   }
   return false;
@@ -807,13 +1092,13 @@ function matchingRays(m, p, eye) {
     abs(a*d+b*e+c*f) < eps && abs(a*x+b*y+c*z) < eps && abs(d*x+e*y+f*z) < eps;
 }
 
-// The volume is a cylinder. Each cap projects to an ellipse. For a projected
+// The faint outskirts widen the cylinder of gas. Each cap projects to an ellipse. For a projected
 // coordinate p, tangency on the cap satisfies (p*w-c)^2=(p*e-a)^2+(p*f-b)^2.
 // Solve for both extrema, without estimating a projected radius from distance.
 // The gas ends at |y|=.21. By .41 the analytic halo has fallen below the
 // precision of the half-float integration target, even on a grazing ray.
 function clipVolume(m, width, height, area, scissor, eye, projection) {
-  const e = m[3], f = m[11], r = Math.hypot(e, f);
+  const e = OUTER_RIM * m[3], f = OUTER_RIM * m[11], r = Math.hypot(e, f);
   let left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
   for (let side = -1; side <= 1; side += 2) {
     const y = .41 * side;
@@ -822,7 +1107,7 @@ function clipVolume(m, width, height, area, scissor, eye, projection) {
       // Behind the eye, perspective division reverses inequalities.
       // Keep the full view inside the enclosing sphere. Otherwise clip
       // only at planes proven to exclude the entire sphere on one side.
-      if (eye.lengthSq() <= 1.12 * 1.12 || !matchingRays(m, projection, eye)) {
+      if (eye.lengthSq() <= BOUND * BOUND || !matchingRays(m, projection, eye)) {
         area.set(0, 0, 1, 1);
         scissor.set(0, 0, width, height);
         return;
@@ -836,7 +1121,7 @@ function clipVolume(m, width, height, area, scissor, eye, projection) {
           // For every point with positive w, side * coordinate >= p*w.
           const p = (lo + hi) * .5;
           const x = side*m[row] - p*m[3], y = side*m[4 + row] - p*m[7], z = side*m[8 + row] - p*m[11];
-          if (side*m[12 + row] - p*m[15] > 1.12*sqrt(x*x + y*y + z*z) + 1e-5) lo = p;
+          if (side*m[12 + row] - p*m[15] > BOUND*sqrt(x*x + y*y + z*z) + 1e-5) lo = p;
           else hi = p;
         }
         if (row === 0) { if (side > 0) left = lo; else right = -lo; }
@@ -846,7 +1131,7 @@ function clipVolume(m, width, height, area, scissor, eye, projection) {
     }
     const aa = w * w - r * r;
     for (let i = 0; i < 2; i++) {
-      const a = m[i], b = m[8 + i], c = m[12 + i] + m[4 + i] * y;
+      const a = OUTER_RIM * m[i], b = OUTER_RIM * m[8 + i], c = m[12 + i] + m[4 + i] * y;
       const mid = c * w - a * e - b * f;
       const half = sqrt(max(0, mid * mid - aa * (c * c - a * a - b * b)));
       const lo = (mid - half) / aa, hi = (mid + half) / aa;
@@ -865,7 +1150,8 @@ function clipVolume(m, width, height, area, scissor, eye, projection) {
   scissor.set(x, y, min(width, x1 + 1) - x, min(height, y1 + 1) - y);
 }
 
-export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAULT_WARP_ONSET } = {}) {
+export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAULT_WARP_ONSET,
+  temporal = false } = {}) {
   if (!Number.isFinite(warpOnset) || warpOnset < 0 || warpOnset > .9) throw RangeError('Galaxy warpOnset must be in [0, 0.9]');
   if (!Number.isSafeInteger(seed)) throw RangeError('Galaxy seed must be a safe integer');
   const root = new Group();
@@ -877,7 +1163,7 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
   const { geometry: field, global, local, reach } = population(seed, lean, lanes, warpOnset);
   const eye = new Vector3();
   const viewport = new Vector4();
-  const clip = new Matrix4(), area = new Vector4(0, 0, 1, 1);
+  const clip = new Matrix4(), area = new Vector4(0, 0, 1, 1), box = new Vector4();
   const common = {
     uEye: uniform(eye),
     uLanes: uniform(lanes),
@@ -909,7 +1195,7 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
     vertexShader: starVertex,
     fragmentShader: starFragment,
     uniforms: { ...common, uStars, uStarDust, uPointScale },
-    defines: { STAR_SAMPLES: lean ? 3 : 4 },
+    defines: { STAR_PIECES: 5 },
     depthWrite: false,
     blending: AdditiveBlending
   });
@@ -922,12 +1208,21 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
   scene?.add(root);
   let closed = false;
   let time = 0;
+  // The composite and the two ways to fill its image: one target marched whole, or VolumeHistory.
   let resolved = null;
+  let interleaved = Boolean(temporal);
+  // True when the last prepare() took its image from the history.
+  let averaged = false;
+  // Whether it may take more samples of a view at rest.
+  let wanted = true;
+  // Distance to the disc or its rim, the scale on which a step of the eye changes the view.
+  let clearance = 1;
   // Everything the low-resolution march reads apart from its two fixed textures. The march has no time
   // input and its dither depends on the pixel alone, so while none of these values changes, the target
   // still holds exactly the image a new march would draw: a camera at rest (an Explore stop, a paused
   // film) then costs the volume nothing. Values are compared bit for bit; any change draws again.
   const VIEW_KEYS = 4 * 16 + 14; // four matrices and the 14 values of readView()
+  const OPACITY = VIEW_KEYS - 8; // followed by the settings that do not follow the camera
   const viewNow = new Float64Array(VIEW_KEYS + 4);
   const viewLast = new Float64Array(VIEW_KEYS);
   const drawn = new Float64Array(VIEW_KEYS + 4);
@@ -940,6 +1235,7 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
     inverseRoot.apply(root.matrixWorld, eye.setFromMatrixPosition(camera.matrixWorld));
     const height = abs(eye.y - warpHeight(eye.x, eye.z, warpOnset));
     const vertical = max(height, sqrt(eye.x * eye.x + eye.z * eye.z) - 1);
+    clearance = max(.03, vertical);
     common.uNear.value = 1 - smooth(0.022, 0.103, vertical);
     common.uInside.value = 1 - smooth(0.031, 0.437, vertical);
   }
@@ -971,9 +1267,12 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
   // True when the volume was ray-marched in the last frame: into the target, or in the main pass when
   // the low-resolution path is off.
   let marched = false;
-  let contextCanvas = null;
-  // A restored WebGL context comes back with empty targets.
-  const forgetMarch = () => { drawnValid = false; };
+  let host = null, contextCanvas = null;
+  // Another renderer and a restored WebGL context have none of the images.
+  const forgetMarch = () => {
+    drawnValid = false;
+    resolved?.history?.forget();
+  };
   const putMatrix = (k, i, m) => {
     const e = m.elements;
     for (let j = 0; j < 16; j++) k[i + j] = e[j];
@@ -999,28 +1298,45 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
   }
 
   function allocate(width, height) {
-    const target = new WebGLRenderTarget(width, height, { type: HalfFloatType, depthBuffer: false });
-    target.texture.name = 'Milky Way / integrated light';
-    const proxy = new Mesh(volume.geometry, new ShaderMaterial({
-      name: 'Milky Way / low resolution',
-      uniforms: surface.uniforms,
-      defines: surface.defines,
-      vertexShader: volumeVertex,
-      fragmentShader: volumeFragment,
-      blending: NoBlending,
-      depthWrite: false,
-      depthTest: false
-    }));
-    proxy.frustumCulled = false;
-    proxy.matrixAutoUpdate = false;
-    const present = new ShaderMaterial({
+    resolved ??= { target: null, proxy: null, history: null, present: composite() };
+    if (interleaved) {
+      resolved.history ??= new VolumeHistory({
+        geometry: volume.geometry, name: 'Milky Way', vertexShader: volumeVertex,
+        fragmentShader: volumeFragment, uniforms: surface.uniforms, defines: surface.defines
+      });
+      return resolved;
+    }
+    if (!resolved.target) {
+      resolved.target = new WebGLRenderTarget(width, height, { type: HalfFloatType, depthBuffer: false });
+      resolved.target.texture.name = 'Milky Way / integrated light';
+    }
+    if (!resolved.proxy) {
+      const proxy = new Mesh(volume.geometry, new ShaderMaterial({
+        name: 'Milky Way / low resolution',
+        uniforms: surface.uniforms,
+        defines: surface.defines,
+        vertexShader: volumeVertex,
+        fragmentShader: volumeFragment,
+        blending: NoBlending,
+        depthWrite: false,
+        depthTest: false
+      }));
+      proxy.frustumCulled = false;
+      proxy.matrixAutoUpdate = false;
+      resolved.proxy = proxy;
+    }
+    return resolved;
+  }
+
+  function composite() {
+    return new ShaderMaterial({
       name: 'Milky Way / integrated sky',
       depthWrite: false,
       blending: CustomBlending,
       blendSrc: OneFactor,
       blendDst: OneMinusSrcAlphaFactor,
       uniforms: {
-        uLight: uniform(target.texture), uArea: uniform(area),
+        uLight: uniform(null), uArea: uniform(area), uOpacity: uniform(1),
         uEye: common.uEye, uAtlas: common.uAtlas, uLanes: common.uLanes,
         uWarpOnset: common.uWarpOnset
       },
@@ -1040,10 +1356,10 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
         varying vec3 vSight;
         uniform sampler2D uLight,uLanes;
         uniform vec3 uEye;
-        uniform float uAtlas,uWarpOnset;
+        uniform float uAtlas,uWarpOnset,uOpacity;
         ${discWarp}
         void main(){
-          vec4 colour=texture2D(uLight,vUV);
+          vec4 colour=texture2D(uLight,vUV)*uOpacity;
           // Resolve the structure lost between the integration grid and
           // the display pixel. The field stays fixed in the warped disc.
           float scale=float(textureSize(uLight,0).y)*abs(dFdy(vUV.y));
@@ -1073,12 +1389,10 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
               float span=.425*uAtlas*depth*slope*inversesqrt(tilt);
               float lod=clamp(log2(max(1.,span)),0.,5.);
               vec2 uv=hit*.5+.5;
-              float height=(textureLod(uLanes,uv,lod+.6).a-.5)*.056;
-              uv+=.44*ray.xz*height/ray.y;
               vec3 gas=textureLod(uLanes,uv,lod).rgb;
               vec3 meanGas=textureLod(uLanes,uv,lod+1.35).rgb;
               vec3 detail=gas-meanGas;
-              vec3 contrast=vec3(.69,.85,1.25)*detail.r-vec3(.80,1.,1.24)*detail.g
+              vec3 contrast=vec3(.75,.80,1.12)*detail.r-vec3(.52,.68,.90)*detail.g
                 +vec3(1.,.12,.37)*detail.b;
               float amount=(1.-smoothstep(.59,.96,r2))*smoothstep(.18,.46,tilt)
                 *smoothstep(.05,.29,abs(uEye.y))*(1.-smoothstep(3.,6.,depth));
@@ -1090,20 +1404,19 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
           ${output}
         }`
     });
-    return { target, proxy, present };
   }
 
   // reuse = false draws every frame even when nothing changed, so the caller can measure the load of
-  // a view at rest.
-  function prepare(renderer, camera, width, height, scale = 0.625, reuse = true, crop = true) {
+  // a view at rest. refine = false keeps the first image of a view at rest without adding samples.
+  function prepare(renderer, camera, width, height, scale = 0.625, reuse = true, crop = true, refine = true) {
     if (closed) return false;
     if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
       !Number.isFinite(scale) || scale < 0.25 || scale > 1) {
       throw RangeError('Expected positive integer dimensions and a scale in [.25,1]');
     }
     volume.material = surface;
-    reused = false;
-    marched = false;
+    reused = marched = averaged = false;
+    wanted = Boolean(refine);
     if (!camera?.isPerspectiveCamera) {
       // A skipped prepass never required a camera. Valid perspective
       // views must still refresh culling, even at full resolution.
@@ -1133,28 +1446,39 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
       marched = true;
       return false;
     }
-    resolved ??= allocate(w, h);
-    const { target, proxy, present } = resolved;
+    const { target, proxy, present, history } = allocate(w, h);
     const canvas = renderer.domElement;
-    if (canvas !== contextCanvas) {
+    if (renderer !== host || canvas !== contextCanvas) {
       contextCanvas?.removeEventListener?.('webglcontextrestored', forgetMarch);
       canvas?.addEventListener?.('webglcontextrestored', forgetMarch);
+      host = renderer;
       contextCanvas = canvas;
-      drawnValid = false;
+      forgetMarch();
     }
-    viewNow[n] = w; viewNow[n + 1] = h; viewNow[n + 2] = proxy.material.version;
+    viewNow[n] = w; viewNow[n + 1] = h;
+    viewNow[n + 2] = interleaved ? -1 - history.march.material.version : proxy.material.version;
     viewNow[n + 3] = Number(crop);
-    if (reuse && drawnValid && same(viewNow, drawn, n + 4)) {
+    // The composite applies the opacity of an interleaved image, so a fade alone draws nothing new.
+    if (interleaved) viewNow[OPACITY] = 1;
+    present.uniforms.uOpacity.value = interleaved ? uVolume.value : 1;
+    const still = drawnValid && same(viewNow, drawn, n + 4);
+    if (reuse && still && !(interleaved && refine && history.refining)) {
       reused = true;
+      averaged = interleaved;
       volume.material = present;
       return true;
     }
+    if (interleaved && !still) {
+      // Movement keeps the history. A change of anything else the march reads starts again.
+      for (let j = OPACITY; j < n + 4; j++) if (viewNow[j] !== drawn[j]) history.valid = false;
+    }
     // Recorded only after the draw went through, so a failed draw is never reused.
     drawnValid = false;
-    target.setSize(w, h);
+    const scissor = interleaved ? box : target.scissor;
+    if (!interleaved) target.setSize(w, h);
     clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse).multiply(volume.matrixWorld);
     if (crop) {
-      clipVolume(clip.elements, w, h, area, target.scissor, eye, camera.projectionMatrix.elements);
+      clipVolume(clip.elements, w, h, area, scissor, eye, camera.projectionMatrix.elements);
       if (area.z === 0 || area.w === 0) {
         volume.visible = false;
         autoHidden = true;
@@ -1162,12 +1486,14 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
         return false;
       }
     } else {
-      target.scissor.set(0, 0, w, h);
+      scissor.set(0, 0, w, h);
       area.set(0, 0, 1, 1);
     }
-    target.scissorTest = target.scissor.z < w || target.scissor.w < h;
-    proxy.matrix.copy(volume.matrixWorld);
-    proxy.matrixWorldNeedsUpdate = true;
+    if (!interleaved) {
+      target.scissorTest = scissor.z < w || scissor.w < h;
+      proxy.matrix.copy(volume.matrixWorld);
+      proxy.matrixWorldNeedsUpdate = true;
+    }
     const last = renderer.getRenderTarget();
     const face = renderer.getActiveCubeFace();
     const mip = renderer.getActiveMipmapLevel();
@@ -1180,12 +1506,28 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
       renderer.autoClear = false;
       renderer.xr.enabled = false;
       shadows.autoUpdate = shadows.needsUpdate = false;
-      renderer.setRenderTarget(target);
-      renderer.render(proxy, camera);
+      if (interleaved) {
+        history.draw(renderer, camera, {
+          width: w, height: h, scissor, matrixWorld: volume.matrixWorld, eye, reach: clearance, still,
+          gain: 1 - .46 * common.uInside.value - .22 * common.uNear.value,
+          // From outside the disc is thin and a single march is clean. Near dust shows its steps.
+          noise: .6 * common.uInside.value + .4 * common.uNear.value
+        });
+      } else {
+        renderer.setRenderTarget(target);
+        renderer.render(proxy, camera);
+      }
+      present.uniforms.uLight.value = interleaved ? history.texture : target.texture;
       for (let j = 0; j < n + 4; j++) drawn[j] = viewNow[j];
-      drawnValid = true;
-      marched = true;
+      drawnValid = marched = true;
+      averaged = interleaved;
       volume.material = present;
+      // An exported frame can be far larger than the view. Its image is not needed any more. The
+      // next export allocates it again and keeps the compiled program.
+      if (interleaved && target && (w < target.width || h < target.height)) {
+        target.dispose();
+        resolved.target = null;
+      }
       return true;
     } finally {
       shadows.autoUpdate = shadowAuto;
@@ -1220,6 +1562,9 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
     applyVisibility(camera);
   }
 
+  // A hidden or culled volume has nothing to add, so a host that waits for the end can stop drawing.
+  const refining = () => !closed && averaged && wanted && root.visible && volume.visible && resolved.history.refining;
+
   function report() {
     const atlas = lanes.image.data.byteLength;
     const noise = cloud.image.data.byteLength;
@@ -1227,30 +1572,41 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
     const points = attributes.position.array.byteLength + attributes.stellar.array.byteLength;
     const shown = !closed && root.visible;
     const prepared = shown && !!resolved && volume.visible && volume.material === resolved.present;
-    const targetBytes = resolved ? resolved.target.width * resolved.target.height * 8 : 0;
+    const whole = resolved?.target, history = resolved?.history;
+    const targetBytes = (whole ? whole.width * whole.height * 8 : 0) + (history?.bytes ?? 0);
+    const image = averaged || !whole ? history?.image : whole;
+    const passes = !prepared || reused ? 0 : averaged ? history.passes : 1;
     return {
       seed, lean, time, closed, prepared, targetBytes, stars: attributes.position.count,
-      width: resolved?.target.width ?? 0, height: resolved?.target.height ?? 0, culled,
-      draws: !shown ? 0 : Number(volume.visible) + Number(stars.visible) + Number(prepared && !reused),
+      width: image?.width ?? 0, height: image?.height ?? 0, culled,
+      draws: !shown ? 0 : Number(volume.visible) + Number(stars.visible) + passes,
       reused: shown && reused, stillFrames, marched: shown && marched,
+      temporal: interleaved, refining: refining(),
       areaFraction: !shown || !volume.visible ? 0 : prepared ? area.z * area.w : 1,
       minSamples: max(10, minSamples * uQuality.value), maxSamples: clamp(maxSamples * uQuality.value, 10, 52),
       distanceToSun: eye.distanceTo(sun), atlasBytes: atlas, cloudBytes: noise, pointBytes: points
     };
   }
 
+  // A new shot: the next image takes nothing from the last one.
+  function cut() {
+    drawnValid = false;
+    resolved?.history?.cut();
+  }
+
   function dispose() {
     if (closed) return;
     closed = true;
     contextCanvas?.removeEventListener?.('webglcontextrestored', forgetMarch);
-    contextCanvas = null;
+    host = contextCanvas = null;
     root.removeFromParent();
     root.remove(volume, stars);
     volume.visible = stars.visible = false;
     if (resolved) {
       volume.material = surface;
-      resolved.target.dispose();
-      resolved.proxy.material.dispose();
+      resolved.target?.dispose();
+      resolved.proxy?.material.dispose();
+      resolved.history?.dispose();
       resolved.present.dispose();
       resolved = null;
     }
@@ -1258,13 +1614,20 @@ export function buildGalaxy({ scene, lean = false, seed = 173, warpOnset = DEFAU
   }
 
   return {
-    root, group: root, sun, stars, volume, sample, prepare, report, dispose,
+    root, group: root, sun, stars, volume, sample, prepare, cut, report, dispose,
     // True when the last prepare() kept the previous march because none of its inputs changed.
     get reused() { return reused; },
     // True when the last prepare() saw the same view as the frame before (camera and volume at rest).
     get resting() { return stillFrames > 0; },
     // True when the last prepare() ray-marched the volume (or left it to the main pass), false when it
     // reused the previous march or the volume is hidden.
-    get marched() { return marched; }
+    get marched() { return marched; },
+    // True while more frames of the same view would still improve the last image, also right after the
+    // first one at a new view. A host that stops drawing at rest waits for false.
+    get refining() { return refining(); },
+    // Interleaved marching with a moved history (true) or every texel in every frame (false).
+    // Off, each image depends on its view alone, as exported frames need it.
+    get temporal() { return interleaved; },
+    set temporal(value) { interleaved = Boolean(value); }
   };
 }

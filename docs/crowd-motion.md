@@ -58,4 +58,4 @@ function sample(rows, seconds) {
 
 ## Checks
 
-Run `node --test spec/crowd-motion.test.mjs spec/quay-people-motion.test.mjs`. Compare both shoes and pose phase immediately before and after the loop. Check the same times in reverse order. A contact sound should stay aligned even when the actor is behind the camera.
+Compare both shoes and pose phase immediately before and after the loop. Check the same times in reverse order. A contact sound should stay aligned even when the actor is behind the camera.

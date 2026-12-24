@@ -67,4 +67,4 @@ The live defaults are `interval:.047`, `lookahead:.51`, `timeout:.73`, `seekDela
 
 An offline update fills the remaining render window in one pass. Its release uses `offlineRelease`, defaulting to fadeOut. No live debounce is applied. Long offline renders can allocate many nodes at once. Each active or future event requires one [one-shot source](https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode), one gain and an optional stereo panner. The compiled schedule stores references to the original PCM, sorts once and uses cumulative end times to skip expired ranges on seeks. Budget the event density yourself.
 
-`report()` includes time, rate, active, still, voice count, peak live voices, ticks, scheduled events and seeks. Active indicates playhead eligibility. Scheduled voices can include future attacks and fading tails. Inspect the counters with `node --test spec/buffer-track.test.mjs spec/voyage-sound.test.mjs`.
+`report()` includes time, rate, active, still, voice count, peak live voices, ticks, scheduled events and seeks. Active indicates playhead eligibility. Scheduled voices can include future attacks and fading tails.

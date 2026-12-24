@@ -25,4 +25,4 @@ The builder counts first and writes into final arrays through GeometryTransfer. 
 
 `geometry()` consumes the batch and hands ownership to the caller. `mesh(stage,parent,material,position)` also adds the object and registers its geometry with the stage. Both release internal templates. `clear()` abandons a pending batch. Dispose borrowed sources and materials separately. Avoid merging distant objects into a large shared culling bound. For many identical shapes prefer instancing.
 
-Check `node --test spec/packed-surface.test.mjs spec/lab-metalwork.test.mjs`. Inspect highlights, pole seams and the sum of attribute and index byte lengths. Three describes [normalized BufferAttributes](https://threejs.org/docs/pages/BufferAttribute.html).
+Inspect highlights, pole seams and the sum of attribute and index byte lengths. Three describes [normalized BufferAttributes](https://threejs.org/docs/pages/BufferAttribute.html).

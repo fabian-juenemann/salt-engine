@@ -10,11 +10,11 @@ This release is distributed as a Git checkout. Use Node 24 for the development c
 
 ## First run
 
-Put `saltkit-webgl-2.2.0.tgz` in a fresh project directory. The following commands use the local Salt archive. npm may fetch the two specified third-party packages if they are missing.
+Put `saltkit-webgl-2.3.0.tgz` in a fresh project directory. The following commands use the local Salt archive. npm may fetch the two specified third-party packages if they are missing.
 
 ```sh
 npm init -y
-npm install ./saltkit-webgl-2.2.0.tgz three@0.187.0
+npm install ./saltkit-webgl-2.3.0.tgz three@0.187.0
 npm install --save-dev esbuild@0.28.2
 node node_modules/saltkit-webgl/examples/quickstart-run.mjs
 ```
@@ -47,17 +47,17 @@ Add `--build` to write the two pages to a new `salt-example-canvas/` folder. Bot
 For offline installation use `npm install --offline` with pre-cached dependencies or local files. The toolkit archive deliberately excludes Three.js, native binaries, media assets, development dependencies and test data. With an existing local Three installation you can install the browser package into a new app using local inputs only.
 
 ```sh
-npm install --offline --install-links --ignore-scripts ./saltkit-webgl-2.2.0.tgz ../existing-app/node_modules/three
+npm install --offline --install-links --ignore-scripts ./saltkit-webgl-2.3.0.tgz ../existing-app/node_modules/three
 ```
 
 Use a bundler already available in the app, or provide esbuild and its platform binary separately. The optional CLI and native baker are independent of browser startup.
 
 ## Updating a local installation
 
-The version alone cannot identify a development build. Different local archives can all report `2.2.0`. Compare the digest supplied by the builder with the file you received. This command prints the digest without unpacking the file.
+The version alone cannot identify a development build. Different local archives can all report `2.3.0`. Compare the digest supplied by the builder with the file you received. This command prints the digest without unpacking the file.
 
 ```sh
-node --input-type=module -e "import {readFileSync} from 'node:fs'; import {createHash} from 'node:crypto'; console.log(createHash('sha256').update(readFileSync('saltkit-webgl-2.2.0.tgz')).digest('hex'))"
+node --input-type=module -e "import {readFileSync} from 'node:fs'; import {createHash} from 'node:crypto'; console.log(createHash('sha256').update(readFileSync('saltkit-webgl-2.3.0.tgz')).digest('hex'))"
 ```
 
 Keep the archive alongside the consuming project's `package.json` and `package-lock.json`. To distinguish snapshots, append the first 12 digest characters to each archive filename before installing it. Run `npm install ./actual-filename.tgz` with that file to update the dependency and integrity hash, then verify the lock with `npm ci` in a fresh copy. Replacing the bytes behind a locked filename can produce `EINTEGRITY` on a clean machine. The same explicit install command refreshes a reused filename.
@@ -151,7 +151,7 @@ async function openWall(light: Lighting) {
 
 Release the returned handle once the material has left the scene. The optional [material catalog](./material-library.md) has its own files and credits. It ships separately from the npm archive.
 
-The installed [README](../README.md) maps public modules to their runtime exports and declaration files. Module documents also describe tests, models and laboratory assets available only in the full development workspace. Check the [notices](../NOTICE.txt) when distributing a project. Original Salt Engine code is licensed under Apache-2.0 (see [LICENSE](../LICENSE)).
+The installed [dist/ai-reference.json](../dist/ai-reference.json) maps public modules to their runtime exports and declaration files. Module documents also describe tests, models and laboratory assets available only in the full development workspace. Check the [notices](../NOTICE.txt) when distributing a project. Original Salt Engine code is licensed under Apache-2.0 (see [LICENSE](../LICENSE)).
 
 ## Verify a source checkout
 

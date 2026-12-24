@@ -109,8 +109,8 @@ test('A warm guide resolves module paths and owned symbols without a new scan', 
   assert.equal(stats.version, reference.packageVersion);
   const cases = [
     ['createGalaxyFieldBuilder', 'galaxy-field'], ['createResolvedGalaxy', 'resolved-galaxy'],
-    ['attachPointVisibility', 'point-visibility'], ['createRestFrame', 'rest-frame'],
-    ['createSkyPicker', 'sky-picker']
+    ['attachPointVisibility', 'point-visibility'], ['attachPointTriangles', 'point-triangles'], ['createRestFrame', 'rest-frame'],
+    ['createSkyPicker', 'sky-picker'], ['StillImage', 'still-image']
   ];
   for (const [symbol, key] of cases) {
     const entry = guide.module(key);

@@ -15,21 +15,26 @@ function ownTexture(pixels){
  pixelUsers.set(pixels,(pixelUsers.get(pixels)??0)+1);
  return map
 }
-function drop(map){
+function closePixels(map){
  const pixels=originals.get(map);
+ if(!pixels)return; // Block textures keep no picture.
  originals.delete(map);
- try{map.dispose()}finally{
-   const left=pixelUsers.get(pixels)-1;
-   if(left)pixelUsers.set(pixels,left);
-   else{
-     pixelUsers.delete(pixels);
-     if(pixels.close)pixels.close();
-     else if(pixels.tagName==='CANVAS')pixels.width=pixels.height=0
-   }
+ const left=pixelUsers.get(pixels)-1;
+ if(left)pixelUsers.set(pixels,left);
+ else{
+   pixelUsers.delete(pixels);
+   if(pixels.close)pixels.close();
+   else if(pixels.tagName==='CANVAS')pixels.width=pixels.height=0
  }
 }
-async function fetchBlob(path,signal){
+const encodings=new WeakMap();
+function drop(map){
+ encodings.get(map)?.abort();
+ try{map.dispose()}finally{closePixels(map)}
+}
+async function fetchBlob(path,signal,stallMs){
  signal.throwIfAborted();
+ if(stallMs)return fetchInTime(path,signal,stallMs);
  const response=await fetch(path,{signal});
  signal.throwIfAborted();
  if(!response.ok)throw Error('Image fetch '+response.status+' for '+path);
@@ -37,13 +42,70 @@ async function fetchBlob(path,signal){
  signal.throwIfAborted();
  return blob
 }
+// The clock starts again with every piece that arrives. A slow line can take
+// its time, only a silent one is given up.
+async function fetchInTime(path,signal,stallMs,init){
+ const request=new AbortController(),stop=()=>request.abort(signal.reason);
+ let timer,reader;
+ const wait=()=>{
+   clearTimeout(timer);
+   timer=setTimeout(()=>request.abort(new DOMException('No data for '+stallMs/1000+' s from '+path,'TimeoutError')),stallMs)
+ };
+ signal.addEventListener('abort',stop,{once:true});
+ // A custom body may have no cancel(), or one that throws.
+ const close=async part=>{try{await part?.cancel?.(request.signal.reason)}catch{}};
+ // A custom fetch may not listen to the signal. Closing its body ends the read
+ // that waits for the next piece, and no other step is awaited past the abort.
+ const ended=new Promise((_,fail)=>request.signal.addEventListener('abort',()=>{
+   void close(reader);
+   fail(request.signal.reason)
+ },{once:true}));
+ ended.catch(()=>{});
+ try{
+   wait();
+   const response=await Promise.race([ended,Promise.resolve(fetch(path,{...init,signal:request.signal})).then(late=>{
+     if(request.signal.aborted)void close(late.body);
+     return late
+   })]);
+   if(request.signal.aborted)void close(response.body);
+   request.signal.throwIfAborted();
+   if(!response.ok){
+     // Nobody reads the page that comes with an error. Do not leave its connection open.
+     void close(response.body);
+     throw Error('Image fetch '+response.status+' for '+path)
+   }
+   if(!response.body){
+     wait();
+     const blob=await Promise.race([ended,response.blob()]);
+     request.signal.throwIfAborted();
+     return blob
+   }
+   const pieces=[];
+   reader=response.body.getReader();
+   for(;;){
+     wait();
+     const {done,value}=await Promise.race([ended,reader.read()]);
+     request.signal.throwIfAborted();
+     if(done)return new Blob(pieces,{type:response.headers?.get('content-type')??''});
+     pieces.push(value)
+   }
+ }catch(error){
+   // Whatever the browser reports after an abort, the reason of the abort counts.
+   request.signal.throwIfAborted();
+   throw error
+ }finally{
+   clearTimeout(timer);
+   signal.removeEventListener('abort',stop)
+ }
+}
 
 // Keep compressed bytes only for explicitly pinned previews. Views of
 // different sizes can share a pending request, with independent cancellation.
 // The cap applies to retained bytes. An oversized download can still decode.
 class PreviewSources{
  owners=new Map();bytes=0;
- constructor(limit){
+ constructor(limit,stallMs){
+   this.stallMs=stallMs;
    this.pool=new AssetPool({bytes:limit,maxIdleBytes:0})
  }
  pin(path){
@@ -64,9 +126,9 @@ class PreviewSources{
  }
  async load(path,signal){
    const owner=this.owners.get(path);
-   if(!owner)return fetchBlob(path,signal);
+   if(!owner)return fetchBlob(path,signal,this.stallMs);
    signal.throwIfAborted();
-   const source=this.pool.acquire(path,s=>fetchBlob(path,s),blob=>blob.size);
+   const source=this.pool.acquire(path,s=>fetchBlob(path,s,this.stallMs),blob=>blob.size);
    let cancel,released=false;
    try{
      // Another view can still be waiting on this fetch. Give back the
@@ -207,18 +269,37 @@ function bitmapOptions(width,height){
 // A cube can repeat a face. Cloned textures can also request the same image
 // concurrently. Only retain the temporary bitmap until the last upload ends.
 const uploads=new WeakMap();
-function borrowBitmap(image,options){
+// Browsers decode an image element on the calling thread, but encoded bytes on a
+// thread of their own. The bytes come from the HTTP cache the element filled.
+// A failed read or another size falls back to the element, which is known to be
+// complete. Once nobody waits any more, neither the bytes nor the element decode.
+async function decodeSource(image,url,options,signal){
+ if(/^(?:https?|blob):/.test(url))try{
+   const blob=await fetchInTime(url,signal,5000,{cache:'force-cache',referrerPolicy:image.referrerPolicy||'',
+     credentials:image.crossOrigin==='use-credentials'?'include':'same-origin'});
+   signal.throwIfAborted();
+   const bitmap=await createImageBitmap(blob,options);
+   if(bitmap.width===image.naturalWidth&&bitmap.height===image.naturalHeight)return bitmap;
+   bitmap.close()
+ }catch{}
+ signal.throwIfAborted();
+ return createImageBitmap(image,options)
+}
+function borrowBitmap(image,options,refetch){
  let views=uploads.get(image);
  if(!views)uploads.set(image,views=new Map());
  const url=image.currentSrc||image.src;
+ // Both ways give the same pixels, so a second caller joins the decode that already runs.
  const key=JSON.stringify([options.imageOrientation,options.premultiplyAlpha,url]);
  let job=views.get(key);
  if(!job){
    // A synchronous error from createImageBitmap must also become a rejection.
-   const ready=(async()=>createImageBitmap(image,options))();
+   const cancel=new AbortController();
+   const ready=(async()=>refetch?decodeSource(image,url,options,cancel.signal):createImageBitmap(image,options))();
    job={ready,refs:0,url,release(){
      if(--job.refs)return;
      views.delete(key);
+     cancel.abort();
      // Another face may have rejected before this decode even finished.
      ready.then(bitmap=>bitmap.close(),()=>{})
    }};
@@ -230,7 +311,7 @@ function borrowBitmap(image,options){
 
 // Keep the HTML images as the durable source for context restoration. Only
 // replace them during the synchronous upload, preserving a shared Source.
-export async function uploadViaImageBitmap(stage,texture,{allowFlipY=false,cancelled,signal}={}){
+export async function uploadViaImageBitmap(stage,texture,{allowFlipY=false,cancelled,signal,before,refetch=false}={}){
  const stopped=()=>stage.disposed||stage.lost||signal?.aborted||cancelled?.();
  if(stopped()||!texture?.isTexture||typeof createImageBitmap!=='function'||
     typeof HTMLImageElement==='undefined'||(texture.flipY&&!allowFlipY))return false;
@@ -252,12 +333,16 @@ export async function uploadViaImageBitmap(stage,texture,{allowFlipY=false,cance
  texture.addEventListener?.('dispose',interrupt);
  canvas?.addEventListener?.('webglcontextlost',interrupt);
  signal?.addEventListener('abort',interrupt,{once:true});
+ // A stage that is disposed releases what it owns, and so ends the wait.
+ const watch={dispose:interrupt};
+ stage.own?.(watch);
  const jobs=[];
  try{
    let pixels;
    try{
-     for(const image of images)jobs.push(borrowBitmap(image,options));
-     pixels=await Promise.race([Promise.all(jobs.map(job=>job.ready)),interrupted])
+     for(const image of images)jobs.push(borrowBitmap(image,options,refetch));
+     pixels=await Promise.race([Promise.all(jobs.map(job=>job.ready)),interrupted]);
+     if(before&&!stale&&!stopped())await Promise.race([before(),interrupted])
    }catch{return false}
    if(stale||stopped()||renderer!==stage.renderer||renderer.properties!==properties||uploaded()||
       texture.version!==version||source?.version!==sourceVersion||
@@ -278,6 +363,7 @@ export async function uploadViaImageBitmap(stage,texture,{allowFlipY=false,cance
    texture.removeEventListener?.('dispose',interrupt);
    canvas?.removeEventListener?.('webglcontextlost',interrupt);
    signal?.removeEventListener('abort',interrupt);
+   stage.handles?.delete(watch);
    for(const job of jobs)job.release()
  }
 }
@@ -409,11 +495,15 @@ class DecodeQueue{
 // A lease pins its image even between context loss and restoration.
 // A second user of the same view shares both the bitmap and GPU texture.
 export class ImageBank{
- constructor({bytes=64*1024*1024,idleBytes=0,sourceBytes=2*1024*1024,base,decodeImage=decode,workers=0,parallel,timeoutMs=12000}={}){
+ constructor({bytes=64*1024*1024,idleBytes=0,sourceBytes=2*1024*1024,base,decodeImage=decode,workers=0,parallel,timeoutMs=12000,stallMs=0,blocks=null}={}){
    if(![0,1,2].includes(workers))throw RangeError('ImageBank workers must be 0, 1 or 2');
    if(parallel!==undefined&&typeof parallel!=='function')throw TypeError('Expected parallel callback');
    if(!Number.isFinite(timeoutMs)||timeoutMs<=0||timeoutMs>2147483647)throw RangeError('Invalid timeoutMs');
+   if(!Number.isFinite(stallMs)||stallMs<0||stallMs>2147483647)throw RangeError('Invalid stallMs');
    if(!Number.isSafeInteger(sourceBytes)||sourceBytes<0)throw RangeError('Invalid sourceBytes');
+   if(blocks&&!(typeof blocks.encode==='function'&&typeof blocks.supports==='function'))throw TypeError('Expected a block encoder');
+   this.blocks=blocks;
+   this.stallMs=stallMs;
    this.sourceLimit=sourceBytes;
    this.base=base;this.decode=decodeImage;
    this.pool=new AssetPool({bytes,maxIdleBytes:idleBytes,strict:true,dispose:drop});
@@ -424,15 +514,15 @@ export class ImageBank{
    }
  }
  get retainedSourceBytes(){return this.sources?.bytes??0}
- acquire(file,{width,height=width,srgb=true,wrapX=false,wrapY=false,redOnly=false,rgOnly=false,retainSource=false,signal:request}){
+ acquire(file,{width,height=width,srgb=true,wrapX=false,wrapY=false,redOnly=false,rgOnly=false,retainSource=false,blocks=true,signal:request}){
    request?.throwIfAborted();
    // Select linear channels at upload. Keep the original decode for context
    // restoration without a CPU conversion or a second image buffer.
    const channels=srgb?4:redOnly===true?1:rgOnly===true?2:4;
    const estimate=mipBytes(width,height)*channels/4,path=this.base?new URL(file,this.base).href:String(file);
-   const id=JSON.stringify([path,width,height,!!srgb,!!wrapX,!!wrapY,channels]);
+   const id=JSON.stringify([path,width,height,!!srgb,!!wrapX,!!wrapY,channels,!!this.blocks&&blocks===false]);
    const load=async signal=>{
-     const blob=await (this.sources?this.sources.load(path,signal):fetchBlob(path,signal));
+     const blob=await (this.sources?this.sources.load(path,signal):fetchBlob(path,signal,this.stallMs));
      signal.throwIfAborted();
      // Probe once where the DOM can provide a correctly flipped fallback.
      // A custom decoder or a worker without a DOM keeps its native path.
@@ -453,12 +543,14 @@ export class ImageBank{
      if(pixels.width!==width||pixels.height!==height){
        drop(texture);throw RangeError('Decoded image dimensions differ for '+path)
      }
+     if(blocks!==false&&this.blocks?.supports({width,height,channels}))
+       void this._pack(id,texture,pixels,{width,height,channels,srgb,name:path});
      return texture
    };
    const lease=this.pool.acquire(id,this.queue?signal=>this.queue.run(signal,()=>load(signal)):load,
      textureBytes,estimate);
    if(retainSource&&this.sourceLimit){
-     this.sources??=new PreviewSources(this.sourceLimit);
+     this.sources??=new PreviewSources(this.sourceLimit,this.stallMs);
      const unpin=this.sources.pin(path),release=lease.release;
      lease.ready.catch(unpin);
      lease.releaseSource=unpin;
@@ -478,6 +570,17 @@ export class ImageBank{
    ready.catch(()=>{});
    return {get value(){return lease.value},get loaded(){return lease.loaded},ready,
      releaseSource:lease.releaseSource,release(){clear();lease.release()}}
+ }
+ // Nobody waits for the blocks. The texture shows the decoded picture until it takes them over. A picture that fails the
+ // rule, or a device that cannot encode it, keeps the decoded one.
+ async _pack(id,map,pixels,view){
+   const stop=new AbortController();
+   encodings.set(map,stop);
+   try{
+     if(!(await this.blocks.encode(pixels,{...view,into:map,signal:stop.signal})).texture)return;
+     closePixels(map);
+     if(this.pool.peek(id)===map)this.pool.shrink(id,textureBytes(map))
+   }catch{}finally{encodings.delete(map)}
  }
  report(){return this.pool.report()}
  decodeReport(){return this.queue?.report()??null}

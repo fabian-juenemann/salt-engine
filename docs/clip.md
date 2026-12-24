@@ -97,16 +97,9 @@ The encoder is asked for chunks every 250 ms. If an incoming chunk would exceed 
 
 Await the promise from `start` before launching another recording. Calling `MediaRecorder.stop()` transitions the browser state synchronously to `inactive`, while the final data chunk and `stop` confirmation arrive asynchronously as specified in [MediaStream Recording, section 2.3](https://www.w3.org/TR/mediastream-recording/#dom-mediarecorder-stop). Accordingly, the canvas stays locked after cancellation until confirmation arrives (or for three seconds if confirmation never arrives), after which a new user gesture may start another recording. Rejected requests are never queued.
 
-## Verification in the Source Repository
+## Verification notes
 
-```sh
-node --test spec/clip.test.mjs
-node tools/check-cine.mjs --record --cpu
-node tools/check-cine.mjs --export
-node tools/check-cine.mjs --burst
-```
-
-Synthetic failure tests cover cancellation, byte overflow, concurrent recordings, hidden tabs, and cleanup. The browser test records small local color swatches once muted and once with a 700 Hz test tone, plays both videos back from memory, samples pixel colors, and decodes the audio track. A second test exercises the live stage and local preview. None of the tests trigger a file download. Full-run metrics are recorded in `checks/cine.json`. Supported formats and real-world performance depend on the browser and device.
+Synthetic failure tests covered cancellation, byte overflow, concurrent recordings, hidden tabs, and cleanup. The browser test recorded small local color swatches once muted and once with a 700 Hz test tone, played both videos back from memory, sampled pixel colors, and decoded the audio track. A second test exercised the live stage and local preview. None of the tests triggered a file download. Supported formats and real-world performance depend on the browser and device.
 
 ### Tested Exports
 
@@ -120,6 +113,6 @@ A review with Gemini 4 Neon prompted a stress test of 60 consecutive start-and-c
 
 After the fix, the same burst created a single recorder while 59 requests rejected before stream creation. Sixty sequential starts with separate user gestures then succeeded. During the first 29 individual starts, `writePhoto` kept an HDR capture open on the same renderer with two samples and 403,200 bytes of scheduled GPU buffers. On the 30th run, WebGL context loss and recovery were forced. An extra check changed canvas width from 160 to 162 pixels after the final data chunk and confirmed the expected error.
 
-`checks/cine-burst.json` records a completion event for all 62 created recorders, at most one pending confirmation at any time, and zero active tracks or buffered bytes at the end, while the mixer's test tone stayed intact at 0.11 peak. This check exercises the browser API at small resolution and cannot determine the exact release timing of internal hardware buffers.
+The burst check recorded a completion event for all 62 created recorders, at most one pending confirmation at any time, and zero active tracks or buffered bytes at the end, while the mixer's test tone stayed intact at 0.11 peak. This check exercises the browser API at small resolution and cannot determine the exact release timing of internal hardware buffers.
 
 Built standalone with esbuild targeting ES2022, minified ESM, and gzip level 9, the module measures 2,100 bytes.

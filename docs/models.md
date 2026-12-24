@@ -124,10 +124,7 @@ Use `reset()` to restore the neutral rotation.
   The byte estimate covers shared geometry, decoded images and clip arrays.
   Per-actor bones, generated GPU textures and driver overhead are additional.
 
-Run `node --test spec/models.test.mjs` for logic and `node tools/check-models.mjs`
-for local Chrome rendering, HTTP loading of GLB and split glTF, independent
-motion and disposal against a warmed PBR baseline. The optional `--software`
-flag uses SwiftShader. See [fixture provenance](../examples/actors/README.md).
+See [fixture provenance](../examples/actors/README.md).
 
 See the [full-body actor](./adult.md) for a six-clip rig with separate
 gaze, bilateral expressions and a low-memory option for a single face.

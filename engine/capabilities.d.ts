@@ -4,7 +4,7 @@ export interface DeviceFeatures {
   linearFloat:boolean;
   query:boolean;
   parallelCompile:boolean;
-  compressed:('astc'|'etc2'|'bc7'|'s3tc'|'pvrtc')[];
+  compressed:('astc'|'etc2'|'bc7'|'rgtc'|'s3tc'|'pvrtc')[];
   maxTexture:number;
   max3D:number;
   samples:number;

@@ -36,7 +36,7 @@ document.querySelector('#close')?.addEventListener('click', () => stage.dispose(
 
 When HUD changes leave the canvas in place, run `input.frame()` before writing HUD styles. Group the writes afterward. A position sample may need the canvas bounds, and a geometry read between pending style changes can [force extra layout work](https://web.dev/articles/avoid-large-complex-layouts-and-layout-thrashing).
 
-Run `node tools/check-browser-link.mjs --layout` for the CPU-only test in `checks/browser-link-layout.json`. It changes the width of a 180-cell grid twice per iteration and reads its final geometry in every case. Median time per iteration across nine blocks of 64 synthetic moves fell from 2.09 ms with input between the writes to 1.06 ms with input first. A test version without continuous coordinate updates took 1.08 ms. The production version kept all 64 samples and the same final layout. If a change moves the canvas, sample its current geometry. Translating only the canvas by 80 pixels moved the local pointer from 89 to 9 at the same client position.
+In a CPU-only layout test that changed the width of a 180-cell grid twice per iteration and read its final geometry in every case, median time per iteration across nine blocks of 64 synthetic moves fell from 2.09 ms with input between the writes to 1.06 ms with input first. A test version without continuous coordinate updates took 1.08 ms. The production version kept all 64 samples and the same final layout. If a change moves the canvas, sample its current geometry. Translating only the canvas by 80 pixels moved the local pointer from 89 to 9 at the same client position.
 
 ## What wakes the scene
 
@@ -60,10 +60,6 @@ Observation starts on a qualifying discrete event. Visibility loss, page navigat
 
 The [Event Timing specification](https://www.w3.org/TR/event-timing/) measures up to the next rendering update of the document and rounds durations to the nearest 8 ms. The lowest reporting threshold is 16 ms. Pointer motion, wheel input, synthetic DOM dispatch and fast interactions do not produce these samples. Unsupported browsers or restricted observers can return no samples. Missing values cannot be counted as zero or used to estimate the full latency distribution. A document update cannot establish which image reached the display. For display scanout and panel response, measure externally.
 
-Run `node spec/browser-edge-paint.test.mjs --paint-browser` for actual Chrome inputs on a Canvas 2D stage with WebGL disabled. The fixture injects 26 ms of handler work to cross the reporting threshold. Its readings exercise the observer and do not estimate normal game latency.
-
-Run `node --test spec/browser-link.test.mjs` and `node tools/check-browser-link.mjs`. The latter records browser measurements in `checks/browser-link.json`.
-
 ## Waiting for a warmup submission
 
 Use [browserSettled](./browser-settled.md) once after submitting a warmup draw. The standalone subpath works in development and in the 1.1 package. This browser module also re-exports the same function in 1.1. The lab adapter exposes it as `settled`.
@@ -79,9 +75,9 @@ The [Three.js on-demand example](https://threejs.org/manual/pages/rendering-on-d
 
 On the local AMD integrated GPU, headless Chrome 158 rendered a fixed 1920 × 1080 scene with uncapped Stage pacing. Over about 0.80 seconds, continuous mode requested 50 animation callbacks and drew 49 frames. After settling, on-demand mode issued zero requests and drew zero frames. Both paths produced the same full-frame checksum. This counts work avoided. No power sensor was sampled.
 
-The same run coalesced 201 range events into one redraw. Free movement with hover disabled caused no layout reads or draws. A drag continued all 400 pixels after capture loss and ended cleanly on outside release, missed release followed by movement, blur or page navigation. Run `node tools/check-browser-link.mjs --capture` to isolate these cases. Chrome's [input emulation](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Input.pdl) also exercised simultaneous mouse and pen events. Both devices reported pending capture. Only the pen received confirmation, and the mouse still updated outside the canvas before release.
+The same run coalesced 201 range events into one redraw. Free movement with hover disabled caused no layout reads or draws. A drag continued all 400 pixels after capture loss and ended cleanly on outside release, missed release followed by movement, blur or page navigation. Chrome's [input emulation](https://github.com/ChromeDevTools/devtools-protocol/blob/master/pdl/domains/Input.pdl) also exercised simultaneous mouse and pen events. Both devices reported pending capture. Only the pen received confirmation, and the mouse still updated outside the canvas before release.
 
-The contact test in `spec/browser-link.test.mjs` dispatches 500 two-finger gestures with confirmed capture and hover disabled. Updating all five dynamic listeners at all six contact transitions would issue 15,000 browser calls. Updating only listeners whose state changed issued 3,500 additions and 3,500 removals. Each gesture ended with no dynamic listeners attached.
+In a contact test dispatching 500 two-finger gestures with confirmed capture and hover disabled, updating all five dynamic listeners at all six contact transitions would issue 15,000 browser calls. Updating only listeners whose state changed issued 3,500 additions and 3,500 removals. Each gesture ended with no dynamic listeners attached.
 
 The `--buttons` check compares four listener and binding combinations over 20 blocks of 7,500 synthetic DOM moves each. With default bindings, median dispatch went from 4.43 to 2.65 microseconds. With two mouse bindings it went from 3.32 to 2.36 microseconds. Most of the saving came from removing both window movement callbacks while the canvas owned capture. Indexing the active buttons reduced the number of token lookups from five to zero or two. The smaller lookup cost alone had little effect on whole-event timing. These measurements exclude native input delivery.
 

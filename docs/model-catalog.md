@@ -32,4 +32,4 @@ try {
 
 Use `new ModelCatalog(data, absoluteURL, options)` for prefetched metadata. Entries use lowercase `pack/id` keys. A lease holds its asset until `release()`. Dispose actor instances first. `trim()` evicts idle assets. Defaults are 160 MiB total and 8 MiB idle. Estimates cover asset buffers. Browser allocations can exceed those estimates. Budget exhaustion can reject requests.
 
-Run `node --test spec/model-catalog.test.mjs`. Check that concurrent leases use one request, a geometry-only preview retains material factors, and the software colour map shares the original mip bytes.
+Check that concurrent leases use one request, a geometry-only preview retains material factors, and the software colour map shares the original mip bytes.

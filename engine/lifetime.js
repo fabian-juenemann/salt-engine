@@ -122,6 +122,14 @@ export class AssetPool{
   get reclaimable(){return Math.max(0,this.limit-this.used-this.reserved+this.idleBytes)}
   has(key){return !!this.items.get(key)?.loaded}
   peek(key){return this.items.get(key)?.value}
+  // A loaded value can become smaller, for example a picture that turns into blocks.
+  shrink(key,bytes){
+    const it=this.items.get(key),less=it?.loaded?it.bytes-sizeOf(bytes):0;
+    if(!(less>0))return false;
+    it.bytes-=less;this.used-=less;
+    if(this.idle.has(key))this.idleBytes-=less;
+    return true
+  }
   makeRoom(n){
     if(this.used+this.reserved+n-this.idleBytes>this.limit)return false;
     this.trim(this.limit-this.reserved-n);

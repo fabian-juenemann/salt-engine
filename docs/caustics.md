@@ -117,26 +117,17 @@ Call the fragment helper before diverging on a per-pixel condition. It different
 
 This approximation uses a horizontal mean surface, a directional source and a finite number of depth samples. It can miss small folds and clip very bright rays. Narrow beams may shimmer under fast motion. The default boundary is the mean water level. With `waterline: true`, wet coverage follows the surface displacement and softens over about one pixel on walls. The light path and the CPU projector still use the mean plane. Glass dispersion, curved containers, interreflection and a fully refracted volume shadow are outside this model.
 
-## Reproduce the checks
+## Verification notes
 
-Run these commands from the source workspace.
+The browser checks below used a procedural 8 × 6 m basin whose floor slopes from 1.2 to 2.4 m depth. The fixture shares a packed displacement field, a contact lightmap, a local emitter and two independent sun caches. An additional wall view combines a colored glass filter with the moving waterline. It isolates the receiver shading, so a separate visible water mesh does not cover the floor.
 
-```sh
-node --test spec/caustics.test.mjs
-node tools/caustics.mjs --study
-node tools/caustics.mjs --curve
-node tools/caustics.mjs
-```
+The recorded measurements cover frame timings, optical checks, bundle sizes, example execution and video verification. In the projected map study, for each tested spectrum the CPU independently traces 442,368 equal-area samples using vector Snell refraction, without a caster shadow. It accumulates flux at 0.48 m and 2.4 m depth into 64 × 48 bins. Each bin is compared with the mean of 6 × 6 GPU texels. Both implementations share the initial wave coefficients. The CPU reference uses a different accumulation method from the rasterizer.
 
-The browser check uses a procedural 8 × 6 m basin. Its floor slopes from 1.2 to 2.4 m depth. The fixture shares a packed displacement field, a contact lightmap, a local emitter and two independent sun caches. An additional wall view combines a colored glass filter with the moving waterline. It isolates the receiver shading, so a separate visible water mesh does not cover the floor.
-
-`checks/caustics.json` contains the frame measurements, optical checks, bundle sizes, example execution and video verification. `checks/caustics-study.json` isolates the projected map. For each tested spectrum the CPU independently traces 442,368 equal-area samples using vector Snell refraction, without a caster shadow. It accumulates flux at 0.48 m and 2.4 m depth into 64 × 48 bins. Each bin is compared with the mean of 6 × 6 GPU texels. Both implementations share the initial wave coefficients. The CPU reference uses a different accumulation method from the rasterizer.
-
-The proof clip `checks/caustics.webm` follows the same three camera poses and interpolation as the timed camera path. Its 90 rendered frames at 960 × 540 and 30 Hz are encoded separately from the native measurements. The tool uses browser [WebCodecs frames](https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/VideoFrame), a single [WebM video track](https://www.webmproject.org/docs/container/) and the [Matroska element definitions](https://www.matroska.org/technical/elements.html). It checks the byte limit, decoded duration, dimensions and three distinct playback samples.
+The proof clip follows the same three camera poses and interpolation as the timed camera path. Its 90 rendered frames at 960 × 540 and 30 Hz are encoded separately from the native measurements, using browser [WebCodecs frames](https://developer.mozilla.org/en-US/docs/Web/API/VideoFrame/VideoFrame), a single [WebM video track](https://www.webmproject.org/docs/container/) and the [Matroska element definitions](https://www.matroska.org/technical/elements.html).
 
 ### Rendering costs
 
-[Native measurements](../checks/caustics.json) use headless Chrome 158 at 1920 × 1080 on the development laptop's integrated AMD Radeon through ANGLE and D3D11. Each path gets 12 warmup frames and 54 timed frames, alternating submission order on the same route. CPU numbers measure submission. GPU queries cover the scene draw including any map update, excluding presentation. The isolated map median comes from a second sequence of forced updates. These are measurements on one machine under shared load.
+Native measurements used headless Chrome 158 at 1920 × 1080 on the development laptop's integrated AMD Radeon through ANGLE and D3D11. Each path gets 12 warmup frames and 54 timed frames, alternating submission order on the same route. CPU numbers measure submission. GPU queries cover the scene draw including any map update, excluding presentation. The isolated map median comes from a second sequence of forced updates. These are measurements on one machine under shared load.
 
 | Variant | Projection size, layers, samples | Payload bytes | CPU mean (ms) | GPU mean (ms) | GPU p50 / p95 (ms) | Map p50 (ms) |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -151,11 +142,11 @@ The dry frame draws 9,584 triangles in 22 calls. Each moving variant adds one gr
 
 The minified ESM import of `WaterWaves` alone from `saltkit-webgl/caustics` used 3,482 bytes and 1,842 bytes gzipped, excluding Three. Adding `Caustics` brought the total to 14,802 bytes and 6,370 bytes gzipped. Choosing `SmoothCaustics` gave 16,508 bytes and 6,977 bytes gzipped. The bundle check verifies that the extra curvature shader appears only when the smooth class is imported.
 
-Compare the [still floor](../checks/caustics-still.jpg), [lite](../checks/caustics-lite.jpg), [default](../checks/caustics-standard.jpg), [balanced](../checks/caustics.jpg) and [fine](../checks/caustics-fine.jpg) images. The [steps](../checks/caustics-steps.jpg) and [close view](../checks/caustics-detail.jpg) show the same balanced settings at other depths. Across the three views, luminance SSIM against the fine frame measured 0.837 to 0.865 for lite, 0.903 to 0.933 for default and 0.919 to 0.945 for balanced. The calculation uses non-overlapping 8 × 8 windows of the raw framebuffer. The fine frame is a visual comparator. Use the independent flux comparison below to assess projection accuracy.
+Across the three views (still floor, lite, default, balanced and fine, plus steps and close views at other depths), luminance SSIM against the fine frame measured 0.837 to 0.865 for lite, 0.903 to 0.933 for default and 0.919 to 0.945 for balanced. The calculation uses non-overlapping 8 × 8 windows of the raw framebuffer. The fine frame is a visual comparator. Use the independent flux comparison below to assess projection accuracy.
 
 ### Light concentration and motion
 
-The [projection study](../checks/caustics-study.json) compares identical 128 × 96 grids and two 384 × 288 channels at 2.4 m depth. A unit gain corresponds to flat-water illumination. Large changes measure the fraction of RGB channels changing by more than 64 of 255 across eight adjacent frame pairs at 60 Hz with the camera fixed. They include real motion and temporal aliasing. Map times use 48 warmed GPU samples each.
+The projection study compares identical 128 × 96 grids and two 384 × 288 channels at 2.4 m depth. A unit gain corresponds to flat-water illumination. Large changes measure the fraction of RGB channels changing by more than 64 of 255 across eight adjacent frame pairs at 60 Hz with the camera fixed. They include real motion and temporal aliasing. Map times use 48 warmed GPU samples each.
 
 | Range | Samples | Mean gain | Gain RMSE | Correlation | Large changes | Map p50 (ms) |
 | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -168,18 +159,18 @@ The [projection study](../checks/caustics-study.json) compares identical 128 × 
 
 The independent mean was 0.987. At 0.48 m depth, the default mean was 0.997 with an RMSE of 0.030. The deeper slice shows the main tradeoff. Stronger focusing clips bright folds in the additive buffer. Raising the range preserves more flux and makes dim gradients coarser. Four samples reduced the fraction of large changes at range 16 by 29% in this scene. The directional wind preset at the same range and sample count measured 0.254 RMSE against its own ray reference and 0.103% large changes.
 
-The [animation](../checks/caustics.webm) occupies 670,603 bytes. The fixed camera check advanced 24 steps at 60 Hz and then rewound. Every moving variant restored the initial central crop exactly. A separate local ripple changed the balanced image by up to 93 channel levels. Resetting the field restored it exactly.
+The animation occupies 670,603 bytes. The fixed camera check advanced 24 steps at 60 Hz and then rewound. Every moving variant restored the initial central crop exactly. A separate local ripple changed the balanced image by up to 93 channel levels. Resetting the field restored it exactly.
 
 ### Curvature comparison
 
-The [curvature study](../checks/caustics-curve.json) compares both projector classes. The coarse gain error uses the same 6 × 6 texel bins as above. The finer comparison traces 995,328 rays and tests 192 × 144 bins, each covering 2 × 2 texels. All rows use range 16, four samples and two 384 × 288 channels at the same simulated time. Map medians use 48 warmed GPU samples each.
+The curvature study compares both projector classes. The coarse gain error uses the same 6 × 6 texel bins as above. The finer comparison traces 995,328 rays and tests 192 × 144 bins, each covering 2 × 2 texels. All rows use range 16, four samples and two 384 × 288 channels at the same simulated time. Map medians use 48 warmed GPU samples each.
 
 | Projector and grid | Payload bytes | Coarse RMSE | Fine RMSE | Fine correlation | Large changes | Map p50 (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | Ordinary 128 × 96 | 1,327,094 | 0.267 | 0.575 | 0.935 | 0.136% | 0.866 |
-| [Smooth 128 × 96](../checks/caustics-curve-bounded.jpg) | 1,327,094 | 0.234 | 0.536 | 0.934 | 0.131% | 0.866 |
-| [Smooth 112 × 84](../checks/caustics-curve-smooth112.jpg) | 1,292,534 | 0.230 | 0.547 | 0.930 | 0.120% | 0.775 |
-| [Smooth 96 × 72](../checks/caustics-curve-smooth96.jpg) | 1,262,582 | 0.231 | 0.569 | 0.920 | 0.115% | 0.691 |
+| Smooth 128 × 96 | 1,327,094 | 0.234 | 0.536 | 0.934 | 0.131% | 0.866 |
+| Smooth 112 × 84 | 1,292,534 | 0.230 | 0.547 | 0.930 | 0.120% | 0.775 |
+| Smooth 96 × 72 | 1,262,582 | 0.231 | 0.569 | 0.920 | 0.115% | 0.691 |
 
 The 112-cell setting reduces index bytes by 23.4% and smooths the triangle interiors. Narrow bright folds can still step between texels, especially on the coarser grids. The 128-cell grid retains finer shape detail. A separate comparison at range 32 lowered fine RMSE from 0.451 to 0.414 with curvature on that grid.
 
@@ -191,7 +182,7 @@ An independent gradient check evaluates the shader expression at 3,072 points. I
 
 * A flat sheet stored 16 in every active channel at range 16. The attenuated RGB result matched the analytic expectation within one byte for one to four layers. The CPU and GPU wave samples also agreed within one encoded level with either ripple format.
 * The overhead bar's projected center moved from the unrefracted prediction of −2.063 m to −1.633 m. Snell refraction predicted −1.632 m. The largest error after moving the bar and returning it was 4.3 mm. A second submerged blocker gave edge errors of at most 10.2 mm in contact and 4.4 mm when lifted by 20 cm. Its four shadow captures reused one static focus map.
-* The [wall](../checks/caustics-deck.jpg) and [dark wall](../checks/caustics-dark.jpg) checks kept the upper dry strip identical when switching to moving wet coverage. The vertically integrated boundary stayed within 0.115 mm of the CPU height across the sampled columns and times. Pairs straddling a shared wall by 2 micrometres on either side gave 4,608 identical results under a vertical beam.
+* The wall and dark wall checks kept the upper dry strip identical when switching to moving wet coverage. The vertically integrated boundary stayed within 0.115 mm of the CPU height across the sampled columns and times. Pairs straddling a shared wall by 2 micrometres on either side gave 4,608 identical results under a vertical beam.
 * The waterline test also renders that wall twice with coverage forced to zero and one. Of 1,771 partially wet pixels in the ordinary shadow, none exceeded the brighter endpoint in any channel. All 1,062 pixels in both shadows received zero direct light in the byte readback. This guards against a thin bright seam observed during development when differentiating clamped entry coordinates.
 * With one to four layers, the dim ramp produced channel levels 10 to 38. Both the largest error and the largest step at a layer boundary were one byte. The check repeated with coordinates rounded to binary16. The hardware advertises 23 precision bits for medium floats. This simulates a limited input while the shader can still use higher precision internally.
 * This device reports a maximum of eight samples. The test simulated a device limit of two and, separately, a format supporting only two. Both paths selected zero samples and produced the exact non-multisampled texture for every layer count. These tests cover fallback logic on this GPU. Mobile hardware has yet to be measured.

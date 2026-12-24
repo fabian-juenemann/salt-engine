@@ -79,7 +79,7 @@ As with the mixer, only a changed channel triggers a write, so manual post-adjus
 
 This fast path applies to standard MOT1 track ordering with default linear tracks. Additive, discrete, or differently ordered clips continue to run through [AnimationMixer](https://threejs.org/docs/pages/AnimationMixer.html). Blending multiple clips uses the character's mixer. This optimization requires neither extra bone textures nor a coarser time grid.
 
-Run `node tools/kinetic-profile.mjs --long` to repeat the extended CPU benchmark, or omit `--long` for a shorter functional check. It binds all 44 installed variants to two separate skeletons. To benchmark against the generic mixer, it swaps the order of two independent joint tracks while keeping all keyframe values and timestamps identical, then measures both paths in alternating order.
+An extended CPU benchmark binds all 44 installed variants to two separate skeletons. To benchmark against the generic mixer, it swaps the order of two independent joint tracks while keeping all keyframe values and timestamps identical, then measures both paths in alternating order.
 
 | Three local runs with Node 24.19 and Three.js r187 | Generic mixer | Single-clip playback |
 | --- | ---: | ---: |
@@ -92,11 +92,11 @@ Each of the three runs executed 202,752 calls per path and timing pattern. Mean 
 
 Buffer counting runs separately in the tool process after timing completes. These numbers cover only the specified buffers and pose sampling; character meshes, other runtime objects, world-matrix updates, GPU work, and frame rate are separate measurements. The specialized path and search optimization add roughly 0.9 KiB to the isolated module compressed with gzip level 9.
 
-The cross-check in `spec/motion-library.test.mjs` uses both real GLB actors and an independent Three.js mixer in original track order. It compared 2,044 poses plus return to rest pose across all 74,124 joint transforms and 1,653,696 skeleton-matrix components generated for skinning. Every single number matched via `Object.is`. That verifies exact playback of the shipped MOT1 files; the earlier conversion of source animations into MOT1 carries a separate angular tolerance.
+The cross-check uses both real GLB actors and an independent Three.js mixer in original track order. It compared 2,044 poses plus return to rest pose across all 74,124 joint transforms and 1,653,696 skeleton-matrix components generated for skinning. Every single number matched via `Object.is`. That verifies exact playback of the shipped MOT1 files; the earlier conversion of source animations into MOT1 carries a separate angular tolerance.
 
 ## Usage in Node and MCP
 
-For a local tool, the host can verify files itself. The verified catalog lives at `dist/motions/catalog.json`; the folder contains all 44 MOT1 files, the catalog, `README.md`, and `CREDITS.md`, totaling 47 files and 367,449 bytes. New offline bakes are written separately under `build/test-kinetic/`. Pin the package path in the host; the agent only needs to supply the key and rig.
+For a local tool, the host can verify files itself. The verified catalog lives at `dist/motions/catalog.json`; the folder contains all 44 MOT1 files, the catalog, `README.md`, and `CREDITS.md`, totaling 47 files and 367,449 bytes. Pin the package path in the host; the agent only needs to supply the key and rig.
 
 ```js
 import {readFile} from 'node:fs/promises'
@@ -147,12 +147,6 @@ The MOT1 file format defines a fixed joint directory for 52 `adult` or 19 `perso
 
 The data originates from Quaternius's [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html). [KinemIQ](https://github.com/Kinemiq/free-game-animations) credits that source and publishes the revised GLBs as [Release v1.0](https://github.com/Kinemiq/free-game-animations/releases/tag/v1.0) under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). This package uses 20 everyday clips from that release, plus two motions combining jump phases with adjusted height curves. Each catalog entry records its source members, byte counts, and checksums.
 
-```sh
-node tools/kinetic.mjs KinemIQ_Free_Animations_CC0_GLB.zip
-node --test --test-concurrency=1 spec/motion-library.test.mjs
-node tools/kinetic-review.mjs
-```
+The offline bake accepts the locally supplied original archive matching the SHA-256 in `CREDITS.md`, processing selected GLBs and the reference skeleton's [inverse bind matrices](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#skins) in memory. Fast stance phases are evaluated at up to 240 Hz before compression. The runtime loads the baked tracks, and the visual check renders the actual deformed mesh with simplified colors on the CPU.
 
-The offline tool accepts the locally supplied original archive matching the SHA-256 in `CREDITS.md`, processing selected GLBs and the reference skeleton's [inverse bind matrices](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html#skins) in memory. Fast stance phases are evaluated at up to 240 Hz before compression. The runtime loads the baked tracks, and the visual check renders the actual deformed mesh with simplified colors on the CPU.
-
-`build/test-kinetic/checks.json` stores hashes, samples, angles, transition checks, and motion data. At 120 Hz across both rigs, 8,188 poses, 8,617,870 shoe-mesh vertex positions, and 10,626 active foot samples were verified. Peak measured horizontal slip on a chosen sole vertex was 0.674 mm, and minimum measured sole clearance above the reference plane was 0.661 mm. These figures apply to the marked time windows and reference planes at the tested sampling rate; full self-collision, arbitrary furniture fit, and runtime performance on target hardware require separate tests.
+At 120 Hz across both rigs, 8,188 poses, 8,617,870 shoe-mesh vertex positions, and 10,626 active foot samples were verified. Peak measured horizontal slip on a chosen sole vertex was 0.674 mm, and minimum measured sole clearance above the reference plane was 0.661 mm. These figures apply to the marked time windows and reference planes at the tested sampling rate; full self-collision, arbitrary furniture fit, and runtime performance on target hardware require separate tests.

@@ -40,4 +40,4 @@ export function release() {
 
 ## Cost and checks
 
-Positions are Float32. Normalized Int16 normals, RGB8 tint and four material bytes bring each vertex to 25 bytes before indices. Optional UV16 adds four bytes. Three.js chooses the index width. Construction uses temporary arrays, so release the builder after the mesh is made. The caller owns the generated geometry and supplied material. Geometry batching trades per-part culling for fewer draws. Run `node --test spec/packed-parts.test.mjs` to check pole welding, normal lengths, UV precision and pivots.
+Positions are Float32. Normalized Int16 normals, RGB8 tint and four material bytes bring each vertex to 25 bytes before indices. Optional UV16 adds four bytes. Three.js chooses the index width. Construction uses temporary arrays, so release the builder after the mesh is made. The caller owns the generated geometry and supplied material. Geometry batching trades per-part culling for fewer draws.

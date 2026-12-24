@@ -32,5 +32,3 @@ Pass `light` to share the scene's Lighting or `environment` to supply a texture 
 ## Cost and checks
 
 Construction creates the mesh data and textures. The renderer uploads them when used. `lean` reduces mesh subdivisions and map size. `stats` counts triangles, distinct geometry buffers, geometry bytes and materials. The default livery uses 47,358 triangles and 1,043,013 bytes of geometry in full mode, or 27,724 triangles and 646,453 bytes with `lean: true`. Registration length can change the number of characters. Texture memory, CPU staging data and render passes are separate. A viewer showing several aircraft can share the route map, symbols and lighting. `dispose()` detaches the root and releases model-owned resources. The caller retains borrowed lighting, textures and attachments.
-
-Run `node --test spec/aircraft-model.test.mjs spec/flight-instruments.test.mjs` to check wheel contact, cockpit visibility, hinges, geometry limits and disposal.

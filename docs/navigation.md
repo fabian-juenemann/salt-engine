@@ -70,11 +70,11 @@ Read `route.points` each step. It is empty outside `ready`. Earlier array refere
 
 ## Acceptance checks
 
-Run `node --test spec/navigation.test.mjs spec/traffic.test.mjs` and `node tools/nav-bench.mjs`. Tests compare grid costs with independent Dijkstra, check contact against closed rectangles and exercise 60 mid-search door closures. The CPU check requires clear smoothed segments, no more than 256 operations per update, a blocked route after closing a gate and a ready route after reopening. [Local measurements](../checks/navigation.json) include both per-update time and the sum of those updates per path. A path needing 45 updates has 45 frames of latency if you run one such update per frame. Increase the shared budget if that delay is too long.
+A path needing 45 updates has 45 frames of latency if you run one such update per frame. Increase the shared budget if that delay is too long.
 
 ## Source and license
 
-The grid planner is local. `LaneSearch.search` and `getPath` in [traffic.js](../engine/traffic.js) and the reference comparison in [traffic.test.mjs](../spec/traffic.test.mjs) adapt [Yuka's Dijkstra implementation](https://github.com/Mugen87/yuka/blob/10591304811222d6856020d5de129b39ef43b58d/src/graph/search/Dijkstra.js#L57-L166). The lane planner settles the source immediately, reuses typed arrays, decreases a queued cost in place and reverses the predecessor chain once. Its heap is local. No Yuka runtime is needed.
+The grid planner is local. `LaneSearch.search` and `getPath` in [traffic.js](../engine/traffic.js) adapt [Yuka's Dijkstra implementation](https://github.com/Mugen87/yuka/blob/10591304811222d6856020d5de129b39ef43b58d/src/graph/search/Dijkstra.js#L57-L166). The lane planner settles the source immediately, reuses typed arrays, decreases a queued cost in place and reverses the predecessor chain once. Its heap is local. No Yuka runtime is needed.
 
 The four-lane regression includes a cycle and a cheaper route discovered later. Both searches select `0, 2, 1, 3` at cost 3. The reference uses Yuka's frontier rules with a sorted queue to count operations. It records six queue insertions and three entries at peak. The lane planner records four insertions, one in-place decrease and two entries at peak. These counts apply to that graph. They do not measure upstream runtime.
 

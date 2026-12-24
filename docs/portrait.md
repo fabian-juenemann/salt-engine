@@ -28,7 +28,7 @@ vertex order and metre scale. The engine package exposes
 [BoundFibres](bound-fibres.md) for attachment to a joint.
 
 1. Shape the neutral skin and mouth with `deformSurface`, then attach
-   [SparseMorphs](morph.md) to each geometry. The mouth uses a stable vertex partition prepared by `tools/portrait-order.mjs` and opts into partial attribute updates. On the cloned skin table
+   [SparseMorphs](morph.md) to each geometry. The mouth uses a stable vertex partition and opts into partial attribute updates. On the cloned skin table
    only, `pinScalp` fades both position and normal deltas over the crown
    and sides. Some brow targets would otherwise pull the scalp inward
    through the fixed roots. Editing the copy once keeps this work out
@@ -115,22 +115,15 @@ The example implements its own equations.
 
 ## Verification
 
-Run `node --test spec/hair-motion.test.mjs` to check both materials,
-pause, rebound, exact rest and pulse timing at three frame rates.
-The [interactive comparison](../checks/scalp-motion.html) in the source
-checkout includes the same camera pose with and without motion.
-**Differenz** highlights pixel changes. The counts come from the drawing
-buffer before JPEG encoding.
-
-- [Attachment checks](../checks/scalp-motion-roots.json) cover 44,200 roots
+- Attachment checks cover 44,200 roots
   across both cuts and quality settings. Sampled line intersections with
   the animated skin found at least 0.067 mm of embedding. Varying all
   active expression weights independently gives a conservative lower
   bound of 0.056 mm behind each source triangle's plane.
-- [GPU checks](../checks/scalp-motion-gpu.json) measured at least 1.193 mm
+- GPU checks measured at least 1.193 mm
   of ear clearance across 32 sampled states, excluding the raster filter.
   Recheck after changing the mesh, masks, pose range or guide layout.
-- [Frame measurements](../checks/scalp-motion-evidence.json) include
+- Frame measurements include
   static and moving variants on one Windows machine. The mobile view
   emulates touch and a narrower screen on the same Radeon GPU. Device
   performance, compilation time and antialiasing can differ.
@@ -141,4 +134,4 @@ The resting expression uses the [local morph upload path](morph.md) for the mout
 
 For very fine eyebrows and lashes the `Fibres` constructor accepts `minPixels`. The default 1.05 is the minimum nominal ribbon width in drawing-buffer pixels. Increasing it spreads coverage over a wider footprint and lowers alpha proportionally for subpixel fibres. The portrait uses 1.596 for these two regions with alpha blending. Raising it on a dense opaque hairstyle increases overdraw and can weaken silhouettes. The shadow for individual moving locks is still an approximation.
 
-The button hover outline keeps the two-pixel inset accent without a box shadow. In paired cold browser tests the previous hover caused one long frame of 99.9 ms. Under the same input sequence the replacement peaked at 17.1 ms in the desktop view and 17.0 ms in the emulated phone view. These timings predate the mouth and eyelid changes. The [hair report](../checks/scalp-motion-evidence.json) identifies the measured versions.
+The button hover outline keeps the two-pixel inset accent without a box shadow. In paired cold browser tests the previous hover caused one long frame of 99.9 ms. Under the same input sequence the replacement peaked at 17.1 ms in the desktop view and 17.0 ms in the emulated phone view. These timings predate the mouth and eyelid changes.

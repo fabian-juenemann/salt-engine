@@ -4,7 +4,7 @@ Firefox 162 and Chrome 158 both selected WebGL 2 on this Windows laptop. With We
 
 For each backend the SHA-256 digests of the dry and cloudy images matched between browsers. WebGL and CPU lighting differ. Enabling the sun shadow darkened 4,095 pixels by more than three levels on average across RGB. Adding rain changed 2,557 pixels by more than three levels in at least one RGB channel. The CPU test exercises the change in sunlight. It omits shadow maps and rain particles.
 
-The [comparison](../checks/portable.json) links the [Firefox record](../checks/portable-firefox.json) and [Chrome record](../checks/portable-chrome.json). Their bundle hashes match. Each record includes the user agent, reported renderer, viewport, buffer sizes, texture samples, image comparisons, lifecycle counters, raw frame intervals and derived timings.
+The Firefox and Chrome records share matching bundle hashes. Each record includes the user agent, reported renderer, viewport, buffer sizes, texture samples, image comparisons, lifecycle counters, raw frame intervals and derived timings.
 
 Both browsers delivered trusted context loss and restoration events while rendering continuously and while paused. Every restored 480 × 270 rain frame matched its pre-loss image in all 129,600 pixels. The test invalidated the shadow map explicitly and observed one new shadow capture per restoration. The stage rendered zero frames while the context was lost or while the restored stage was still paused.
 
@@ -37,17 +37,9 @@ The Firefox profile used the temporary preference `webgl.disabled`. Chrome used 
 
 The check found no Edge binary in the supported installation locations. It covers neither WebKit nor a physical phone, a separate low-memory machine, a projector or the complete lab application. Longer runs on complex scenes may have different frame times. See [CPU renderer limits and larger-scene timings](fallback.md).
 
-## Reproduce the check
+## Check setup
 
-From a Windows checkout with the project's build dependencies installed, run the following command.
-
-```powershell
-node tools/check-portable.mjs
-```
-
-The runner checks exact Firefox, Edge and Chrome executable paths under standard Program Files and local application installation roots. It skips missing installations and fails if it cannot find any. To check a single installed browser, use `--only=firefox`, `--only=chrome` or `--only=edge`. A single-browser run updates its own detail file. Run the full command again to compare a common bundle across browsers.
-
-The runner bundles [the instrumented scene](../spec/browser/portable.js) in memory. A temporary loopback server serves only the test resources and accepts a bounded result for this launch. The runner requests a fresh GPU slot for every launch, preserves the disk reserve and uses a separate temporary profile for each process. The browser's headless screenshot mode waits for a one-pixel image until the page has submitted the result. This lets the page run real animation callbacks before the load event. The final screenshot and profile are removed with the scratch directory. The test uses no WebDriver, debugging port, installed extension or existing user profile.
+The check probes exact Firefox, Edge and Chrome executable paths under standard Program Files and local application installation roots, skipping missing installations. It bundles an instrumented scene in memory on a temporary loopback server, requests a fresh GPU slot for every launch, preserves the disk reserve and uses a separate temporary profile for each process. The browser's headless screenshot mode waits for a one-pixel image until the page has submitted the result. This lets the page run real animation callbacks before the load event. The final screenshot and profile are removed with the scratch directory. The test uses no WebDriver, debugging port, installed extension or existing user profile.
 
 ## How the scene is checked
 

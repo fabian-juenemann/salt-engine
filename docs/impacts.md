@@ -91,8 +91,6 @@ The ring stores admitted events involving one of the recorded wall's moving bodi
 
 ## Verification
 
-Run `node --test spec/impacts.test.mjs` and `node tools/check-impacts.mjs` from the source checkout. The latter creates the temporary browser bundle, renders real stereo PCM in Chrome with a 23,040 Hz `OfflineAudioContext`, checks a separate trusted activation click and removes the temporary bundle. The local measurements are recorded in `checks/impacts.json`.
-
 - At a closing speed of 4, the strongest short-window frequency bins were 310 Hz for wood, 500 Hz for metal, 645 Hz for stone and 1050 Hz for glass. The cloth response is noise-rich. The 60 ms Hann-windowed scan uses 5 Hz increments. The peaks describe spectral differences within that short window.
 - Glass tail RMS from 140 to 420 ms went from zero to 0.00507 as resonance went from zero to one. Left and right placements each gave about 4.2 times greater RMS on the corresponding channel. A more distant stone contact reduced RMS to about 36% of the nearby value.
 - A rolling sphere produced 24 rolling grains over two seconds with no scrape or impact. A sliding box slowed down and went silent. Increasing roughness from zero to one raised its first-difference RMS divided by signal RMS from 0.23 to 0.65. A resting body, a weak contact below the threshold and a muted mixer all had zero output.

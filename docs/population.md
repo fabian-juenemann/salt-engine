@@ -105,10 +105,8 @@ applying them.
 ## Measurement
 
 `town.stats` reports cells queried, people examined, eligible candidates,
-near and mid counts, dropped candidates and social pairs. Run
-`node --test spec/population.test.mjs` for schedule, serialization and
-index checks. `node tools/people.mjs` measures 2,000, 5,000 and 10,000
-residents on matched continuous and jump paths, with unlimited output
-and a 96-person cap. [Local results](../checks/people.json) record synchronous
+near and mid counts, dropped candidates and social pairs. Measurements
+covered 2,000, 5,000 and 10,000 residents on matched continuous and jump
+paths, with unlimited output and a 96-person cap, recording synchronous
 elapsed milliseconds, process CPU totals, sample counts and crowd density.
 These measurements exclude rendering and pathfinding.

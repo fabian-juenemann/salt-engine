@@ -65,8 +65,6 @@ The implementation follows [WebGPU color conversion and matching encodings](http
 
 ## Verification
 
-From the engine development checkout run `node --test spec/hdr.test.mjs`, then `node tools/check-hdr.mjs --require-webgpu`. Drop the last flag on machines without WebGPU. The standard check records the browser, display hint, pixel comparisons, transfer precision, context restoration and frame statistics in `checks/hdr.json`. Use `--quick` for just the functional checks without replacing the timing report.
-
 The local headless Chrome 158 run reported an AMD ANGLE D3D11 renderer and a hardware AMD RDNA-3 WebGPU adapter. Its unmodified display query was false. The native output therefore stayed in SDR, matching the ordinary lens byte for byte in three 65,536-byte comparisons with no tone curve, linear tone mapping and ACES. The diagnostic supplied a positive display hint to exercise the real adapters on this system. Only the pixel test adds a copy-source usage flag to read the actual WebGPU surface.
 
 The adapter-pending path also matched all 65,536 SDR bytes. With extended output enabled the diagnostic compared all 32,768 bytes of an encoded WebGL buffer and its WebGPU copy. Every byte matched, including 3,570 pixels with at least one channel above alpha. The [WebGPU premultiplied copy rules](https://www.w3.org/TR/webgpu/#dom-gpucopyexternalimagedestinfo-premultipliedalpha) preserve these values when source and destination agree. Live presentation needs no CPU readback.
@@ -83,7 +81,7 @@ The adapter-pending path also matched all 65,536 SDR bytes. With extended output
 
 Across three 4,096-pixel ramps, ten-bit transport produced 943, 647 and 957 distinct output values. The eight-bit control produced 247, 175 and 240. Both stayed monotonic. Root mean square error in encoded values was 0.00075 versus 0.00256. Relative linear error can be larger near black. For intended values at least 0.001, the ten-bit path reached 0.69% at p95 and 1.80% worst case. Quantization can still appear in a smooth gradient.
 
-The five GPU comparisons in `checks/hdr-curves.json` guided the choice of transfer curve. Assigning white to code 192 without a separate shadow range yielded 732 distinct values on the linear 0 to 1 ramp. The selected curve trades 85 of those for lower worst-case relative error, down from 4.83% to 1.80%. On the eight-bit path the same change reduced this error from 19.96% to 7.08%.
+Five GPU curve comparisons guided the choice of transfer curve. Assigning white to code 192 without a separate shadow range yielded 732 distinct values on the linear 0 to 1 ramp. The selected curve trades 85 of those for lower worst-case relative error, down from 4.83% to 1.80%. On the eight-bit path the same change reduced this error from 19.96% to 7.08%.
 
 An ideal CPU model of a square-root RGB multiplier proposed by Neon had 111 descending steps, encoded RMS error 0.00147 and worst relative error 3.80% on the same inputs. The measured straight-alpha transfer also changed individual encoded colors when residuals were present. Salt uses matched premultiplication and reserves the full-precision path for that configuration. These shaders are independent implementations.
 
@@ -110,9 +108,9 @@ These are separate clocks. The WebGL timer is read asynchronously and some trail
 
 In 16 extra frames per resolution, the p95 delay from the start of the JavaScript draw to a WebGPU queue completion callback was 9.1 ms at 1,080p and 10.0 ms at 1,200p. That delay includes scheduling and synchronization. Frame spacing measures JavaScript callback arrivals. Neither metric certifies a display frame rate for a full scene.
 
-Run `node tools/check-hdr.mjs --sdr` for a separate 1,080p comparison with 90 samples per block in alternating order. In `checks/hdr-sdr.json` each trace issued a single `drawElements` and `drawArrays` pair without a transfer. All four frames tested for parity matched across 8,294,400 bytes each. Median WebGL times were 1.19 to 1.21 ms. Both paths showed asynchronous timer spikes.
+In a separate 1,080p SDR comparison with 90 samples per block in alternating order, each trace issued a single `drawElements` and `drawArrays` pair without a transfer. All four frames tested for parity matched across 8,294,400 bytes each. Median WebGL times were 1.19 to 1.21 ms. Both paths showed asynchronous timer spikes.
 
-The standalone module measured 13,552 bytes as source, 9,675 bytes minified and 3,925 bytes gzipped. In `checks/hdr-module.json`, the bundler excluded it from a control importing just `Stage` and `LensPass`. Adding `HDROutput` to that bundle cost 9,674 minified bytes or 3,343 more bytes after gzip.
+The standalone module measured 13,552 bytes as source, 9,675 bytes minified and 3,925 bytes gzipped. The bundler excluded it from a control importing just `Stage` and `LensPass`. Adding `HDROutput` to that bundle cost 9,674 minified bytes or 3,343 more bytes after gzip.
 
 One test changed the display hint while a small offscreen target was active. Its fractional viewport, scissor box and scissor switch survived the change. The restored SDR image matched all 65,536 bytes of the reference. This fallback runs when presentation stops.
 

@@ -134,24 +134,15 @@ Try `{ samples: 18, guided: true }` for a faster preview of diffuse light. The g
 
 The browser proof shares one `SunWindow` between `Lighting.filter` and `Atmosphere`. Set the filter on the rig before creating its materials. The same window drives colored direct light and shafts in the shadowed fog. Supply a linear RGBA map with transmission in RGB and glass coverage in alpha. The pane origin is its UV zero corner and both side vectors have full world length. Projection follows the current sun. Only the baked indirect part remains fixed.
 
-The fixture uses five adjacent panes and a 5 × 1 nearest-filtered texture. Its `SunWindow` has `origin: [-4, .36, -4]`, `u: [0, 0, 8]` and `v: [0, 3.28, 0]`. The static proxy assigns the same RGB coefficients to the five corresponding sheets. Exclude the transparent sheets from opaque sun-depth rendering and keep their frames in the caster set. Dispose the transmission texture separately. The source fixture in `spec/browser/lightmap-integration.js` also shows how to share the shadow cache with the shaft pass.
+The fixture uses five adjacent panes and a 5 × 1 nearest-filtered texture. Its `SunWindow` has `origin: [-4, .36, -4]`, `u: [0, 0, 8]` and `v: [0, 3.28, 0]`. The static proxy assigns the same RGB coefficients to the five corresponding sheets. Exclude the transparent sheets from opaque sun-depth rendering and keep their frames in the caster set. Dispose the transmission texture separately.
 
-## Reproduce the checks
+## Measured results
 
-Run these commands from the full source workspace. Tests and measurements are excluded from the installable library.
-
-```sh
-node --test spec/lightmap.test.mjs
-node tools/lightmap-study.mjs
-node tools/lightmap-denoise.mjs
-node tools/lightmap.mjs
-```
-
-The browser fixture compares the same cameras, materials, cached sun and reflection capture. It builds an SLT1 field for the room from six single-texel charts at each grid point. A separate R8 variant uses that live field on the planar receivers. The renderer holds all comparison variants concurrently. The comparison records individual payload sizes and the shared renderer counts separately. The hardware query measures a submitted render, excluding offline preprocessing and warmup. The `--quick` flag runs a smaller smoke test without replacing the full report. The browser check also runs both code blocks above, with and without a field for the drawing step.
+The browser fixture compared the same cameras, materials, cached sun and reflection capture, building an SLT1 field for the room from six single-texel charts at each grid point. A separate R8 variant used that live field on the planar receivers. The renderer held all comparison variants concurrently, recording individual payload sizes and shared renderer counts separately. Hardware queries measured submitted renders, excluding offline preprocessing and warmup.
 
 ### Browser measurements
 
-`checks/lightmap.json` records a 1920 × 1080 run in headless Chrome 158 on the laptop's integrated AMD Radeon through ANGLE and D3D11. The direct comparison used native resolution, three cameras and 72 warmed samples per variant. All eight variants drew 32,210 triangles in 71 calls. The sun shadow and local reflection each updated once. The figures below cover a whole scene render. Submission time is CPU wall time. GPU timers exclude presentation. Variation under shared machine load precludes a frame-rate guarantee.
+A 1920 × 1080 run in headless Chrome 158 on the laptop's integrated AMD Radeon through ANGLE and D3D11 used native resolution, three cameras and 72 warmed samples per variant. All eight variants drew 32,210 triangles in 71 calls. The sun shadow and local reflection each updated once. The figures below cover a whole scene render. Submission time is CPU wall time. GPU timers exclude presentation. Variation under shared machine load precludes a frame-rate guarantee.
 
 | Receiver lighting | Texture bytes | SLM1 gzip bytes | CPU submit mean (ms) | GPU mean (ms) | GPU p50 / p95 (ms) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -174,13 +165,13 @@ R8 saved 75% of the contact payload with byte-identical rendered RGB. A zero lig
 | RGBA4, 72 paths | 0.97835 to 0.98477 | 2.18 to 2.37 | 25 |
 | Split, 18 paths | 0.99209 to 0.99385 | 1.91 to 2.16 | 19 |
 
-The shared two-bounce solve for three formats took 56.62 s and traced 20,051,554 queries. It recorded 1,474,186 glass crossings with zero capped paths or clipped texels. The single 18-path split solve took 13.51 s and traced 5,014,032 queries. Initial paths fell exactly 75% from 5,238,864 to 1,309,716. The cheaper bake leaves visible mottling on broad walls. Compare `checks/lightmap.jpg`, `checks/lightmap-split.jpg`, `checks/lightmap-compact.jpg` and `checks/lightmap-economy.jpg`.
+The shared two-bounce solve for three formats took 56.62 s and traced 20,051,554 queries. It recorded 1,474,186 glass crossings with zero capped paths or clipped texels. The single 18-path split solve took 13.51 s and traced 5,014,032 queries. Initial paths fell exactly 75% from 5,238,864 to 1,309,716. The cheaper bake leaves visible mottling on broad walls.
 
-The combined check used 36 warmed samples per mode. The lens ran at 1920 × 1080, the fog and shafts at 640 × 360 with 18 light steps. The tinted split scene averaged 7.02 ms GPU. Adding fog and shafts gave 8.58 ms mean, 7.56 ms median and 16.82 ms p95. Substituting R8 and probes on the receivers gave 8.59 ms mean. The sun moved twice and returned to the starting direction. The three shadow refreshes restored the original frame exactly. See `checks/lightmap-glass.jpg` and `checks/lightmap-rays.jpg`.
+The combined check used 36 warmed samples per mode. The lens ran at 1920 × 1080, the fog and shafts at 640 × 360 with 18 light steps. The tinted split scene averaged 7.02 ms GPU. Adding fog and shafts gave 8.58 ms mean, 7.56 ms median and 16.82 ms p95. Substituting R8 and probes on the receivers gave 8.59 ms mean. The sun moved twice and returned to the starting direction. The three shadow refreshes restored the original frame exactly.
 
 ### Offline measurements
 
-`checks/lightmap-study.json` records Node timings, hashes and error samples on the development laptop. Five warmed runs alternate execution order for the traversal and contact comparisons. The shared-format comparison uses three runs. All matching hashes cover the complete encoded bytes. CPU load varies during development. Treat timings as local measurements.
+The table below records Node timings, hashes and error samples on the development laptop. Five warmed runs alternated execution order for the traversal and contact comparisons. The shared-format comparison used three runs. All matching hashes cover the complete encoded bytes. CPU load varies during development. Treat timings as local measurements.
 
 | CPU comparison | Earlier median | Alternative median | Image result |
 | --- | ---: | ---: | --- |
@@ -194,7 +185,7 @@ On the sparse floor the mask reduced 524,288 rays to 35,840 and used 4,096 bytes
 
 Three 12 × 10 patches sample the floor, back wall and tabletop. A 4,096-path reference per texel tests the suggested quarter ray budget. For a white receiver and a fixed 0.4 grey sky, linear RGB RMSE was 0.01257 at 64 raw samples, 0.00835 at 64 samples with two smoothing passes and 0.01021 at 16 samples with the same passes. For R8, 64 unsmoothed samples gave accessibility RMSE 0.00791. Two smoothing passes raised it to 0.02168. Keeping fine contacts is the reason for the different smoothing defaults.
 
-`checks/lightmap-denoise.json` evaluates the optional guide on eight other 24 × 16 patches with an independently seeded 1,024-path reference. It uses the same white receiver and 0.4 sky. At 18 paths the RGB RMSE fell from 0.00934 to 0.00563 with the guide, a 40% improvement at the same 213,668 queries. Four ordinary smoothing passes achieved 0.00787. At 72 paths the ordinary two passes achieved 0.00514 and the guide achieved 0.00417. The aggregate gain varies by surface. Both sphere contacts were more accurate with 72 ordinary samples than with 18 guided samples. These are CPU comparisons on encoded RGBA8. The browser comparison above retains the ordinary filter in all variants.
+A separate denoising study evaluated the optional guide on eight other 24 × 16 patches with an independently seeded 1,024-path reference. It uses the same white receiver and 0.4 sky. At 18 paths the RGB RMSE fell from 0.00934 to 0.00563 with the guide, a 40% improvement at the same 213,668 queries. Four ordinary smoothing passes achieved 0.00787. At 72 paths the ordinary two passes achieved 0.00514 and the guide achieved 0.00417. The aggregate gain varies by surface. Both sphere contacts were more accurate with 72 ordinary samples than with 18 guided samples. These are CPU comparisons on encoded RGBA8. The browser comparison above retains the ordinary filter in all variants.
 
 The Neon performance review proposed sparse 3D bricks and a quarter ray budget. This planar implementation skips empty contact blocks and retains a regular coarse SLT1 grid for movable objects. It uses fixed counts on occupied blocks. The tests cover this implementation only. No sparse 3D field or glass-portal importance sampler was measured.
 

@@ -90,7 +90,3 @@ hand.lock({
   joint angle limits, finger articulation and collision handling belong to
   the application. For timeline jumps reset and recapture contacts at the
   destination to avoid carrying bend history across the cut.
-
-Run `node --test spec/ik.test.mjs` for moving roots and props, changing scale,
-a pole crossing, interrupted fades and a GLB animation compared against a
-separate unmodified actor.

@@ -4,7 +4,7 @@ import type { AerialUniforms } from './aerial.js';
 /** Texel sizes of the four images. */
 export const SKY_LUT_SIZES: Readonly<{
   transmittance: readonly [256, 64];
-  multiScattering: readonly [32, 32];
+  multiScattering: readonly [32, 33];
   skyView: readonly [192, 108];
   aerialPerspective: readonly [32, 64];
 }>;
@@ -44,7 +44,7 @@ export interface SkyLUTOptions {
   distanceScale?: number;
   /** Sun turn in radians that redraws the images. Default 0.0005. */
   sunTolerance?: number;
-  /** Sun turn in radians that recomputes SH9 and the horizon ring on the CPU (3 to 8 ms). Default 0.0087. */
+  /** Sun turn in radians that recomputes SH9 and the horizon ring on the CPU (about 3 to 8 ms for a sun move; about 23 ms after an atmosphere change, see docs/sky-lut.md). Default 0.0087. */
   shTolerance?: number;
 }
 
@@ -91,6 +91,7 @@ export class SkyLUT {
   readonly stats: SkyLUTStats;
   readonly disposed: boolean;
   readonly transmittanceLUT: Texture | null;
+  /** Mean of the scattered light that arrives at a point. Columns run over the root of the sun height, rows over the root of the altitude. */
   readonly multiScatteringLUT: Texture | null;
   readonly skyViewLUT: Texture | null;
   /** GLSL ES 3.00 chunk with vec3 skyRadiance(vec3 dir), per unit sun illuminance (times skyViewer.y). Needs uniforms and defines. */

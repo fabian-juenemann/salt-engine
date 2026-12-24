@@ -84,5 +84,3 @@ Direct bindings keep the verified encoded originals, including [WebP](https://de
 | `detail` | Defaults to 1. Accepts 0.125 to 4, model only. |
 
 Use lower values to restrict a request. A request can define up to 64 local surfaces and use 32 distinct bindings. All generated maps together allow 16,777,216 layer samples and 33,554,432 resampling work units. Referenced shelf files together allow 32 MiB compressed, with up to 8 MiB per file. Scans for editing allow 4,194,304 source pixels in total. Budget separately for source buffers, encoder state, output bytes and runtime overhead. CPU work still scales with dimensions and layer count. Use small previews while iterating and increase the resolution once the finish works.
-
-Run `node --test spec/author-asset.test.mjs` in the development workspace. The tests exercise model loading, pixel round trips, material sharing, missing and corrupt files, redirected paths, cancellation and strict budgets.

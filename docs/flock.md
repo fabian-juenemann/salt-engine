@@ -122,13 +122,13 @@ A small render pass computes all poses once whenever motion changes and at least
 
 The trajectory is an analytical flow field with assigned slots and local reaction. Packing too many fish into a small volume can cause interpenetration; there are no pairwise spacing or collision guarantees. The visible vortices behind fins are delayed curves, and the class does not compute fluid pressure. Three.js's standard raycaster is unaware of shader-displaced instances; use a helper plane or individual positions from `pose` for input picking.
 
-The motion test in `spec/flock.test.mjs` places one impulse at each of 273 points distributed across the viewport for the near-camera fish. At 60 Hz over 120 steps per hit, the largest per-frame rotation dropped from 112.90 degrees with the original radial pushback to 10.60 degrees with lateral evasion. This measurement applies to the tested camera, motion, and impulse size. Very large, overlapping impulses or short formation switches can still produce sharper turns.
+In a motion test placing one impulse at each of 273 points distributed across the viewport for the near-camera fish, at 60 Hz over 120 steps per hit, the largest per-frame rotation dropped from 112.90 degrees with the original radial pushback to 10.60 degrees with lateral evasion. This measurement applies to the tested camera, motion, and impulse size. Very large, overlapping impulses or short formation switches can still produce sharper turns.
 
 The models, colors, and motion formulas were developed for this module and require no external animal models or image files. Gregg Tavares's [WebGPU Aquarium](https://github.com/greggman/webgpu-aquarium/blob/055da77885a571e85970b2bb3807b0b504ce1a1c/src/sim/fish.ts#L1075-L1156) examined in the project served as a reference for co-moving slots; no aquarium source code was copied. The compaction approach suggested by Gemini 4 Neon was tested with an integer texture, sector lists, and a WebGL 2 render pass. Salt uses its existing Three.js dependency and its own visibility testing. Notices for Three.js are in `NOTICE.txt`.
 
 ## Benchmark with 15,000 fish
 
-The profiles in `checks/shoal-stress-far.json` and `checks/shoal-stress-mixed.json` were measured on December 13, 2026 in Chrome with ANGLE and Direct3D 11 on the Radeon reference device. Each used 40 sectors, three active impulses, a moving camera, and 1920 × 1080 pixels without antialiasing. This experiment isolates the fish against a solid background. In the far view, all 15,000 fish sit on the lowest tier. The second camera averages 748.75 near, 3,016.25 middle, and 11,235 far fish. The mix varies along the path; the three check frames show 0, 1,875, and 750 near-tier fish.
+The far and mixed stress profiles were measured on December 13, 2026 in Chrome with ANGLE and Direct3D 11 on the Radeon reference device. Each used 40 sectors, three active impulses, a moving camera, and 1920 × 1080 pixels without antialiasing. This experiment isolates the fish against a solid background. In the far view, all 15,000 fish sit on the lowest tier. The second camera averages 748.75 near, 3,016.25 middle, and 11,235 far fish. The mix varies along the path; the three check frames show 0, 1,875, and 750 near-tier fish.
 
 The comparison uses 60 warmup frames and 300 measured frames per path in rotating order, with shared timestamps and identical camera matrices. GPU time comes from `EXT_disjoint_timer_query_webgl2`, including the pose pass. Every variant yielded 300 valid timer readings. The CPU column reports mean time to submit the work. The reference runs the earlier crossfade test even outside transitions and multiplies matrices before the vector product. The direct path combines transforms in a cheaper order and compiles the mask test separately.
 
@@ -147,16 +147,7 @@ Luminance SSIM was checked across three comparison frames per view over the full
 
 In a separate test with 400 fish, `WEBGL_lose_context` forced context loss during a pause. The cache was rebuilt on the first `Stage.onContext(false)` call. RGB values in that first frame matched the frame before loss identically, and the next call reused the cache immediately.
 
-A trial with a heavily simplified silhouette and 495,000 body triangles lowered SSIM to 0.9701. The shipped far tier retains 750,000 triangles at 15,000 fish. Individual preliminary trials for silhouette, backface culling, matrices, and cache are stored in `checks/shoal-stress-trials.json`, `-geometry.json`, `-matrix.json`, and `-cache.json`; they use shorter sample runs than the table above.
-
-In the development directory, repeat these tests with the following commands.
-
-```sh
-node --test spec/flock.test.mjs
-node tools/check-shoal.mjs --stress --profile=both --warmup=60 --rounds=300
-node tools/check-shoal.mjs
-node tools/check-shoal.mjs --release
-```
+A trial with a heavily simplified silhouette and 495,000 body triangles lowered SSIM to 0.9701. The shipped far tier retains 750,000 triangles at 15,000 fish.
 
 ## Aquarium in the tech lab
 
@@ -170,7 +161,7 @@ In the tech lab, `/shoal/` opens four groups totaling 1,536 fish. One fish gets 
 
 ### Full scene on the reference device
 
-Measurements in `checks/shoal.json` ran locally in Headless Chrome 158 with ANGLE on AMD graphics under Direct3D 11. First GPU sync was confirmed after 1.52 s; the page processed the first click on the metrics readout after 1.65 s. A second independent counter tracked `requestAnimationFrame` and drawn frame counts. Resolution stayed constant throughout each row. The first four rows come from the `?native` run; the last two come from the default adaptive-resolution launch in `checks/shoal-adaptive.json`. All runs used `fpsCap = 0`.
+The measurements below ran locally in Headless Chrome 158 with ANGLE on AMD graphics under Direct3D 11. First GPU sync was confirmed after 1.52 s; the page processed the first click on the metrics readout after 1.65 s. A second independent counter tracked `requestAnimationFrame` and drawn frame counts. Resolution stayed constant throughout each row. The first four rows come from the `?native` run; the last two come from the default adaptive-resolution launch. All runs used `fpsCap = 0`.
 
 | View | Window | Render buffer | Frames | FPS | Frame p95 (ms) | GPU mean (ms) | GPU p95 (ms) |
 |---|---|---|---:|---:|---:|---:|---:|
@@ -185,8 +176,8 @@ The native close view at 1080p averaged 1.09 ms of CPU time per frame. The longe
 
 The impulse test displaced 79 fish by more than 0.001 local units, with a peak offset of 0.191 units. Five resets preserved identical counts for programs, geometries, and textures. A forced context loss followed by restoration returned to 57 draw calls.
 
-`checks/shoal-mobile.json` tests touch emulation in the same desktop browser at a device pixel ratio of 1.75. Across six landscape and portrait viewports between 320 × 675 and 844 × 390, all controls stayed inside the viewport. Dragging and two-finger pinch moved the paused camera. The system reduced-motion setting kept the simulation paused. `checks/shoal-fallback.json` verifies the simplified Canvas 2D view and a visible impulse when WebGL is disabled. These figures come from short windows on a laptop; performance on an actual mobile device remains untested.
+Touch emulation was tested in the same desktop browser at a device pixel ratio of 1.75. Across six landscape and portrait viewports between 320 × 675 and 844 × 390, all controls stayed inside the viewport. Dragging and two-finger pinch moved the paused camera. The system reduced-motion setting kept the simulation paused. A separate run verified the simplified Canvas 2D view and a visible impulse when WebGL is disabled. These figures come from short windows on a laptop; performance on an actual mobile device remains untested.
 
-A further run using the tech lab build options without the internal test hook is stored in `checks/shoal-release.json`. The combined runtime, camera, and scene averaged 59.34 FPS at native 1920 × 1080 over 180 independent browser intervals, with a 95th percentile of 16.80 ms and a longest interval of 50 ms. The on-screen readout reported 59 FPS, 0.99 ms CPU time, and 9.39 ms GPU time. While paused, switching to the ride view changed the center crop; after resetting again, its red-channel checksum over 256 × 256 pixels matched the original, and playback resumed cleanly.
+In a further run using the tech lab build options without the internal test hook, the combined runtime, camera, and scene averaged 59.34 FPS at native 1920 × 1080 over 180 independent browser intervals, with a 95th percentile of 16.80 ms and a longest interval of 50 ms. The on-screen readout reported 59 FPS, 0.99 ms CPU time, and 9.39 ms GPU time. While paused, switching to the ride view changed the center crop; after resetting again, its red-channel checksum over 256 × 256 pixels matched the original, and playback resumed cleanly.
 
 The checksum for that run covers the JavaScript bundle at measurement time. Immediately afterward, optional object-motion capture in `LensPass` received an additional projection argument. The aquarium does not use that path. An in-memory control build using the previous call signature reproduced the recorded SHA-256 checksum exactly.

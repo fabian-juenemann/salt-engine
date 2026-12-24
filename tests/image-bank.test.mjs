@@ -381,6 +381,160 @@ test('a late response after the last abort is never read into a blob', async t =
   bank.dispose();
 });
 
+test('a silent download ends after stallMs, a slow one does not, and the next request asks again', async t => {
+  for (const wrong of [-1, NaN, Infinity, 2 ** 31]) assert.throws(() => new ImageBank({stallMs: wrong}), /stallMs/);
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const asked = [], sizes = [];
+  mockGlobals(t, {fetch: (path, {signal}) => new Promise((resolve, reject) => {
+    const request = {path, signal, fail: status => resolve(new Response(null, {status})), answer() {
+      const body = new ReadableStream({start: control => { request.body = control; }});
+      signal.addEventListener('abort', () => request.body.error(signal.reason));
+      resolve(new Response(body, {headers: {'content-type': 'image/webp'}}));
+    }};
+    signal.addEventListener('abort', () => reject(signal.reason));
+    asked.push(request);
+  })});
+  const settle = async () => { for (let k = 0; k < 6; k++) await nextTurn(); };
+  for (const retainSource of [false, true]) {
+    asked.length = sizes.length = 0;
+    const bank = new ImageBank({stallMs: 1000, parallel: () => 1, decodeImage: async blob => { sizes.push([blob.size, blob.type]); return bitmap(); }});
+    const view = {width: 8, retainSource}, slow = bank.acquire('slow', view), after = bank.acquire('after', view);
+    await settle();
+    asked[0].answer();
+    // Three seconds in pieces of four bytes.
+    for (let k = 0; k < 4; k++) { t.mock.timers.tick(800); asked[0].body.enqueue(new Uint8Array(4)); await settle(); }
+    // The next one waits for its permit all the while. Its clock has not started.
+    assert.equal(asked.length, 1);
+    asked[0].body.close();
+    await slow.ready;
+    assert.deepEqual(sizes, [[16, 'image/webp']]);
+    await settle();
+    assert.equal(asked.length, 2);
+    // No answer at all.
+    t.mock.timers.tick(999);
+    await settle();
+    assert.equal(asked[1].signal.aborted, false);
+    t.mock.timers.tick(1);
+    await assert.rejects(after.ready, {name: 'TimeoutError', message: 'No data for 1 s from after'});
+    await settle();
+    assert.equal(bank.decodeReport().active, 0, 'the permit is free again');
+    // An answer that dries up half way.
+    const again = bank.acquire('after', view);
+    await settle();
+    assert.equal(asked.length, 3);
+    asked[2].answer();
+    asked[2].body.enqueue(new Uint8Array(4));
+    await settle();
+    t.mock.timers.tick(1000);
+    await assert.rejects(again.ready, {name: 'TimeoutError'});
+    // The visitor leaves first. The reason stays his own.
+    const reason = new DOMException('Left the view', 'AbortError'), leaving = new AbortController(), left = bank.acquire('left', {...view, signal: leaving.signal});
+    await settle();
+    leaving.abort(reason);
+    await assert.rejects(left.ready, error => error === reason);
+    assert.equal(asked[3].signal.aborted, true);
+    // An error of the server is no silence.
+    const missing = assert.rejects(bank.acquire('missing', view).ready, /404/);
+    await settle();
+    asked[4].fail(404);
+    await missing;
+    bank.dispose();
+  }
+});
+
+test('a stalled download keeps its reason even if the browser or a custom fetch reports something else', async t => {
+  t.mock.timers.enable({apis: ['setTimeout']});
+  const settle = async () => { for (let k = 0; k < 6; k++) await nextTurn(); };
+  const text = {'content-type': 'image/webp'};
+  let answer;
+  mockGlobals(t, {fetch: (path, {signal}) => answer(signal)});
+  const load = async (reply, options) => {
+    answer = reply;
+    const bank = new ImageBank({stallMs: 1000, parallel: () => 1, decodeImage: async () => bitmap()});
+    const lease = bank.acquire('map', {width: 8, ...options}), out = {bank, lease};
+    lease.ready.then(() => { out.done = true; }, error => { out.error = error; });
+    await settle();
+    return out;
+  };
+  const stalled = async out => {
+    t.mock.timers.tick(1000);
+    await settle();
+    assert.equal(out.error?.name, 'TimeoutError', String(out.error ?? 'still waiting'));
+    assert.equal(out.bank.decodeReport().active, 0, 'the permit is free again');
+    out.bank.dispose();
+  };
+  // The request or its body fails with an error of its own.
+  await stalled(await load(signal => new Promise((resolve, reject) => {
+    signal.addEventListener('abort', () => reject(new TypeError('Failed to fetch')));
+  })));
+  await stalled(await load(signal => new Response(new ReadableStream({start(control) {
+    signal.addEventListener('abort', () => control.error(new TypeError('network error')));
+  }}), {headers: text})));
+  // Without an abort the error stays as it was.
+  const broken = await load(async () => { throw new TypeError('Failed to fetch'); });
+  assert.equal(broken.error?.name, 'TypeError');
+  broken.bank.dispose();
+  // A body that never listens is closed, by the clock and by a visitor who leaves.
+  let closed = 0;
+  const deaf = () => new Response(new ReadableStream({cancel() { closed++; }}), {headers: text});
+  await stalled(await load(deaf));
+  assert.equal(closed, 1);
+  const leaving = new AbortController(), left = await load(deaf, {signal: leaving.signal});
+  leaving.abort();
+  await settle();
+  assert.equal(closed, 2);
+  assert.equal(left.bank.decodeReport().active, 0);
+  left.bank.dispose();
+  // A body of a custom fetch whose reader does not end with cancel() holds the lane no longer than any other.
+  await stalled(await load(async () => ({ok: true, body: {getReader: () => ({read: () => new Promise(() => {}), cancel: async () => { closed++; }})}})));
+  assert.equal(closed, 3);
+  // Nor one whose parts cannot be cancelled at all, or that throw at the attempt.
+  for (const cancel of [undefined, () => { throw Error('no'); }])
+    await stalled(await load(async () => ({ok: true, body: {cancel, getReader: () => ({read: () => new Promise(() => {}), cancel})}})));
+  // The visitor leaves in the moment of the answer, before anybody reads it.
+  const between = new AbortController(), unread = await load(async () => { const reply = deaf(); Promise.resolve().then(() => between.abort()); return reply; }, {signal: between.signal});
+  await settle();
+  assert.equal(closed, 4);
+  assert.equal(unread.bank.decodeReport().active, 0);
+  unread.bank.dispose();
+  // A response without a stream gets the full time for its body, and one that
+  // answers too late does not count.
+  let finish, wait;
+  const whole = () => ({ok: true, body: null, blob: () => new Promise(resolve => { finish = () => resolve(new Blob(['image'])); })});
+  const slow = await load(() => new Promise(resolve => { wait = () => resolve(whole()); }));
+  t.mock.timers.tick(900);
+  wait();
+  await settle();
+  t.mock.timers.tick(900);
+  finish();
+  await settle();
+  assert.equal(slow.done, true, String(slow.error));
+  slow.bank.dispose();
+  const late = await load(async () => whole());
+  t.mock.timers.tick(1000);
+  finish();
+  await stalled(late);
+  // Neither a request nor a whole body that stays silent holds the lane.
+  await stalled(await load(async () => ({ok: true, body: null, blob: () => new Promise(() => {})})));
+  let arrive;
+  await stalled(await load(() => new Promise(resolve => { arrive = resolve; })));
+  arrive(deaf());
+  await settle();
+  assert.equal(closed, 5);
+  const bare = await load(async () => ({ok: true, body: new Response('image').body}));
+  await settle();
+  assert.equal(bare.done, true, String(bare.error));
+  bare.bank.dispose();
+  // The body of an error page is closed without being read, and the error names the status.
+  for (const body of [new ReadableStream({cancel() { closed++; }}), null]) {
+    const missing = await load(async () => new Response(body, {status: 404}));
+    assert.match(String(missing.error), /Image fetch 404 for map/);
+    assert.equal(missing.bank.decodeReport().active, 0);
+    missing.bank.dispose();
+  }
+  assert.equal(closed, 6);
+});
+
 test('a late decode after disposal frees the pixels and its reservation', async t => {
   mockGlobals(t, {fetch: fetchImage});
   const decoded = pending();
@@ -673,6 +827,92 @@ test('a late reply from a retired worker cannot complete a new request for the s
   assert.equal(terminated, 2);
 });
 
+test('a large texture decodes from its bytes on request and falls back to its elements', async t => {
+  let answer;
+  const asked = [], used = [], options = new Set();
+  mockGlobals(t, {
+    HTMLImageElement: ImageElement,
+    fetch: async (url, init) => { asked.push([url, init.cache]); return answer(); },
+    createImageBitmap: async (from, how) => {
+      const kind = from instanceof Blob ? 'bytes' : 'element';
+      const result = Object.assign(bitmap(), kind === 'bytes' ? size : {});
+      used.push([kind, result]);
+      options.add(JSON.stringify(how));
+      return result;
+    }
+  });
+  const first = faces()[0], same = {width: first.naturalWidth, height: first.naturalHeight};
+  let size = same;
+  const run = async refetch => {
+    asked.length = used.length = 0;
+    const src = faces().map((face, i) => Object.assign(face, {src: 'https://example.org/face-' + i, currentSrc: ''}));
+    const cube = new CubeTexture(src);
+    assert.equal(await uploadViaImageBitmap(stage(texture => assert.ok(texture.image.every(face => face.closed === 0))), cube, {refetch}), true);
+    assert.equal(cube.image, src);
+    assert.ok(used.every(([, face]) => face.closed === 1));
+    return used.filter(([kind]) => kind === 'element').length;
+  };
+  const good = () => new Response(new Blob(['x'], {type: 'image/webp'}));
+  answer = good;
+  assert.equal(await run(true), 0);
+  assert.deepEqual(asked.map(([, cache]) => cache), Array(6).fill('force-cache'));
+  assert.equal(await run(false), 6);
+  assert.equal(asked.length, 0);
+  // A broken line, an error page and a file that has changed since.
+  answer = () => { throw Error('offline'); };
+  assert.equal(await run(true), 6);
+  answer = () => new Response('', {status: 404});
+  assert.equal(await run(true), 6);
+  answer = good;
+  size = {width: same.width / 2, height: same.height};
+  assert.equal(await run(true), 6);
+  assert.equal(options.size, 1);
+});
+
+test('a cancelled upload ends its requests and decodes nothing more', async t => {
+  const asked = [], decoded = [];
+  mockGlobals(t, {
+    HTMLImageElement: ImageElement,
+    // The line stays open until its signal ends it.
+    fetch: (url, init) => new Promise((_, fail) => {
+      asked.push(init);
+      init.signal.addEventListener('abort', () => fail(init.signal.reason), {once: true});
+    }),
+    createImageBitmap: async from => { decoded.push(from); return bitmap(); }
+  });
+  const source = (extra = {}) => faces().map((face, i) => Object.assign(face, {src: 'https://example.org/face-' + i, currentSrc: ''}, extra));
+  const ends = {
+    signal: ({stop}) => stop.abort(),
+    texture: ({cube}) => cube.dispose(),
+    context: ({live}) => live.canvas.dispatchEvent(new Event('webglcontextlost')),
+  };
+  for (const [name, end] of Object.entries(ends)) {
+    asked.length = 0;
+    const cube = new CubeTexture(source()), stop = new AbortController(), live = Object.assign(stage(assert.fail), {canvas: new EventTarget()});
+    const work = uploadViaImageBitmap(live, cube, {refetch: true, signal: stop.signal});
+    assert.equal(asked.length, 6, name);
+    end({cube, stop, live});
+    assert.equal(await work, false, name);
+    await new Promise(setImmediate);
+    assert.ok(asked.every(init => init.signal.aborted), name);
+    assert.equal(decoded.length, 0, name);
+  }
+  // A second caller keeps the shared requests alive until it leaves as well.
+  asked.length = 0;
+  const shared = source({crossOrigin: 'use-credentials', referrerPolicy: 'no-referrer'}), first = new AbortController(), second = new AbortController();
+  const [a, b] = [first, second].map(({signal}) => uploadViaImageBitmap(stage(assert.fail), new CubeTexture(shared), {refetch: true, signal}));
+  assert.equal(asked.length, 6);
+  assert.ok(asked.every(init => init.credentials === 'include' && init.referrerPolicy === 'no-referrer'));
+  first.abort();
+  assert.equal(await a, false);
+  assert.ok(asked.every(init => !init.signal.aborted));
+  second.abort();
+  assert.equal(await b, false);
+  assert.ok(asked.every(init => init.signal.aborted));
+  await new Promise(setImmediate);
+  assert.equal(decoded.length, 0);
+});
+
 test('a cube and its clone borrow one bitmap per unique image then restore the same source array', async t => {
   const src = faces();
   src[3] = src[1];
@@ -728,6 +968,35 @@ test('losing one stage during shared decoding leaves another stage free to uploa
   assert.equal(submissions, 1);
   assert.ok(made.every(x => x.closed === 1));
   assert.equal(cube.image, src);
+});
+
+test('an upload waits for its quiet moment after decoding and gives up when that fails or the context is lost', async t => {
+  const order = [], made = [];
+  mockGlobals(t, {HTMLImageElement: ImageElement, createImageBitmap: async () => {
+    order.push('decoded'); made.push(bitmap()); return made.at(-1);
+  }});
+  const quiet = pending(), cube = new CubeTexture(faces());
+  const live = stage(() => { order.push('upload'); });
+  const work = uploadViaImageBitmap(live, cube, {before() { order.push('wait'); return quiet.ready; }});
+  await nextTurn();
+  assert.deepEqual(order, [...Array(6).fill('decoded'), 'wait']);
+  quiet.resolve();
+  assert.equal(await work, true);
+  assert.equal(order.at(-1), 'upload');
+  assert.equal(await uploadViaImageBitmap(stage(assert.fail), new CubeTexture(faces()), {before: async () => { throw Error('closed'); }}), false);
+  const gone = stage(assert.fail), lost = uploadViaImageBitmap(gone, new CubeTexture(faces()), {before: () => new Promise(() => {})});
+  await nextTurn();
+  gone.canvas.dispatchEvent(new Event('webglcontextlost'));
+  assert.equal(await lost, false);
+  // So does the end of the stage, which releases everything it owns.
+  const closing = stage(assert.fail), handles = closing.handles = new Set();
+  closing.own = item => { handles.add(item); return item; };
+  const left = uploadViaImageBitmap(closing, new CubeTexture(faces()), {before: () => new Promise(() => {})});
+  await nextTurn();
+  closing.disposed = true;
+  for (const item of handles) item.dispose();
+  assert.equal(await left, false);
+  assert.ok(handles.size === 0 && made.length === 24 && made.every(face => face.closed === 1));
 });
 
 test('incomplete cubes and unverified vertical flips keep the direct image path', async t => {

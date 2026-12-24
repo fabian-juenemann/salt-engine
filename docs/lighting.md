@@ -54,7 +54,7 @@ export function placeFloor(stage, prepareLight) {
 
 The native baker operates offline on a static proxy. `bakeSource(root, options)` serializes triangles, diffuse reflectance and the grid. `decodeField` or `fetchField` loads six directional irradiance lobes per probe. Pass the field as `probes` to Lighting. `sampleField` provides a CPU reference. `new ProbeTrack(fields).sample(index)` interpolates adjacent fields on an identical grid for smooth time-of-day transitions. The track borrows each field. Major geometry changes need new bakes. A dynamic object can sample the field without contributing a moving bounce.
 
-Use [lightmaps](./lightmaps.md) for high frequency static detail. Those surfaces need consistent atlas coordinates and a matching illumination convention. Check for double-counted direct light on any mesh with both an atlas and a live sun. Inspect the reference [studio build](../tools/studio.mjs), [pool build](../tools/bath-bake.mjs) and [probe definitions](../engine/probes.d.ts). The runtime does not need C++.
+Use [lightmaps](./lightmaps.md) for high frequency static detail. Those surfaces need consistent atlas coordinates and a matching illumination convention. Check for double-counted direct light on any mesh with both an atlas and a live sun. Inspect [probe definitions](../engine/probes.d.ts). The runtime does not need C++.
 
 ## Filtered sun and moving clouds
 

@@ -92,12 +92,7 @@ At 16:9, the field is 256 x 144 RGBA8 texels by default, or 185 x 104 with `low:
 
 ## Benchmarks and Measurements
 
-```powershell
-node --test spec/droplets.test.mjs
-node tools/check-droplets.mjs
-```
-
-The local benchmark on December 13, 2026 used Headless Chrome 158, ANGLE over Direct3D 11, and AMD Radeon Graphics (device ID `0x15BF`). `checks/droplets-dry.jpg`, `checks/droplets-wet.jpg`, `checks/droplets-roll.jpg`, and `checks/droplets-standalone.jpg` show a fixed test pattern of tiles and window frames, and `checks/droplets.json` stores the timing series and pixel diffs. Passing `--preview` skips timing measurements.
+The local benchmark on December 13, 2026 used Headless Chrome 158, ANGLE over Direct3D 11, and AMD Radeon Graphics (device ID `0x15BF`), rendering a fixed test pattern of tiles and window frames across dry, wet, rolling and standalone cases.
 
 GPU time was measured via WebGL2 timer queries into an RGBA8 target in blocks of three consecutive frames, with 10 warm-up blocks and 48 measured blocks per case (reported per frame). The source image was rendered once upfront. The integrated path copies the source image and runs lens correction; the direct path reads the finished texture immediately. The CPU column measures `update`, while the GPU columns include uploading the droplet field whenever it changed.
 

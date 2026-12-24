@@ -47,4 +47,4 @@ Animation defaults to a 0.135 s interval and a 0.015 combined threshold. Set `an
 
 `scheduleGlass(stage, volume, {hz, active, changing, revision})` installs a stage task after prerequisite shadow and reflection tasks. The optional callbacks read booleans and a stable revision key. Bindings borrow the volume. Register the returned disposable with `stage.own` before registering the volume itself. At 24 Hz, changing backgrounds use absolute time bins and stop when `changing()` returns false. The underlying glass still responds to camera and mesh changes. A revision or context restore forces a refresh.
 
-Check `node --test spec/capture-cache.test.mjs`, then compare probe counts, frame time, old reflections and the bytes after settling. Three documents [six-face capture](https://threejs.org/docs/pages/CubeCamera.html) and [renderer targets](https://threejs.org/docs/pages/WebGLRenderer.html).
+Compare probe counts, frame time, old reflections and the bytes after settling. Three documents [six-face capture](https://threejs.org/docs/pages/CubeCamera.html) and [renderer targets](https://threejs.org/docs/pages/WebGLRenderer.html).

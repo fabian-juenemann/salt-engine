@@ -2,10 +2,6 @@
 
 `GlassVolume` places a solid dielectric on one rigid mesh. It traces the front and back interfaces, then looks up scene color in a cropped depth view. The optional enclosed-object path solves for the image of an opaque object inside a sphere. It is useful for the orange knot in the lighting studio. For a container with an opening, wall thickness and a liquid surface, see [the glass vessel](./vessel.md).
 
-![A glass sphere and a faceted solid over matching plinths](../checks/refract.jpg)
-
-[Thin material](../checks/refract-alpha.jpg) · [Environment alone](../checks/refract-fallback.jpg) · [Sphere detail](../checks/refract-knot.jpg) · [Faceted detail](../checks/refract-gem.jpg) · [Moving camera and foreground object](../checks/refract.webm)
-
 ## A complete example
 
 Use a Three.js WebGL 2 renderer with a nonzero drawing buffer. Call `makeGlass(renderer)` once. Call `draw(seconds)` on each frame and `dispose()` on teardown.
@@ -57,7 +53,7 @@ export function makeGlass(renderer) {
 }
 ```
 
-The same class is available at `saltkit-webgl/refract`. Its public types include `GlassVolumeOptions` and `GlassPath`. The [example check](../tools/refract-docs.mjs) bundles the code block above, renders it in Chrome and checks its resource counters after disposal.
+The same class is available at `saltkit-webgl/refract`. Its public types include `GlassVolumeOptions` and `GlassPath`.
 
 ## Choose the solid
 
@@ -119,7 +115,7 @@ Start with one prominent object. Use `interior: false` for an empty crystal. A u
 
 ## Measurements
 
-The [Chrome tests](../checks/refract.json) ran on AMD Radeon integrated graphics through ANGLE D3D11 on Windows. The table gives milliseconds per draw after warmup. The GPU timer covers both background capture and final rendering for the moving glass cases. CPU submission is measured separately. Local room probes and static shadow maps were prepared before timing. These measurements do not guarantee a frame rate.
+The Chrome tests ran on AMD Radeon integrated graphics through ANGLE D3D11 on Windows. The table gives milliseconds per draw after warmup. The GPU timer covers both background capture and final rendering for the moving glass cases. CPU submission is measured separately. Local room probes and static shadow maps were prepared before timing. These measurements do not guarantee a frame rate.
 
 | Scene | Samples | GPU mean | GPU median | GPU p95 | GPU max | CPU median | CPU p95 |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -133,31 +129,18 @@ The [Chrome tests](../checks/refract.json) ran on AMD Radeon integrated graphics
 | Example, 390 × 844, moving | 42 | 3.33 | 1.47 | 17.24 | 17.38 | 0.60 | 0.80 |
 | Example, 844 × 390, moving | 42 | 4.86 | 1.05 | 17.27 | 17.62 | 0.40 | 0.60 |
 
-The [studio A/B test](../checks/refract-studio.json) uses the actual 1920 × 938 drawing area within the 1920 × 1080 page. It attaches a switchable instance of the [studio helper](../examples/studio-glass.js) after startup, with both timing paths using the same knot at 0.77 scale. The full path uses 3,584,000 target bytes. The overview changed from 13 to 23 draw calls during capture and returned to 13 when cached. A separate [direct startup test](../checks/refract-start.json) exercises 24 steps including lamp-off weather changes, wet planar reflections, underwater mode and switching scenes. It ended with zero reported textures and geometries.
+The studio A/B test uses the actual 1920 × 938 drawing area within the 1920 × 1080 page. It attaches a switchable instance of the [studio helper](../examples/studio-glass.js) after startup, with both timing paths using the same knot at 0.77 scale. The full path uses 3,584,000 target bytes. The overview changed from 13 to 23 draw calls during capture and returned to 13 when cached. A separate direct startup test exercises 24 steps including lamp-off weather changes, wet planar reflections, underwater mode and switching scenes. It ended with zero reported textures and geometries.
 
-[Studio overview](../checks/refract-studio-smaller.jpg) · [Thin control](../checks/refract-studio-smaller-alpha.jpg) · [Studio close view](../checks/refract-studio-smaller-knot.jpg) · [Thin close view](../checks/refract-studio-smaller-thin.jpg) · [Original knot size](../checks/refract-studio-knot.jpg)
+The portrait and landscape checks emulate touch and viewport size on the **same desktop GPU**. They exercise the public example, rotation and return to the initial view. They include timing outliers up to 17.62 ms. No physical handset was measured. The portrait and landscape views each use 1,998,848 target bytes.
 
-The [portrait and landscape checks](../checks/refract-mobile.json) emulate touch and viewport size on the **same desktop GPU**. They exercise the public example, rotation and return to the initial view. They include timing outliers up to 17.62 ms. No physical handset was measured. The [portrait](../checks/refract-mobile.jpg) and [landscape](../checks/refract-mobile-wide.jpg) views each use 1,998,848 target bytes.
-
-The [single-prop study](../checks/refract-study.json) compares a 448-pixel HDR capture with a 512-pixel insert against a 256-pixel byte capture with a 384-pixel insert. The smaller variant also disables ordinary interior search and extra internal bounces. Target payload drops from 4,505,600 to 1,703,936 bytes. Median GPU time including a forced recapture changes from 6.88 to 6.18 ms. In one fixed full-frame view the reduced variant has 0.99722 luminance SSIM. Peak RGB byte error reaches 190 at individual pixels. The standalone GlassVolume entry measures 11,641 bytes compressed by gzip at level 9 after esbuild minification, with Three.js external.
+The single-prop study compares a 448-pixel HDR capture with a 512-pixel insert against a 256-pixel byte capture with a 384-pixel insert. The smaller variant also disables ordinary interior search and extra internal bounces. Target payload drops from 4,505,600 to 1,703,936 bytes. Median GPU time including a forced recapture changes from 6.88 to 6.18 ms. In one fixed full-frame view the reduced variant has 0.99722 luminance SSIM. Peak RGB byte error reaches 190 at individual pixels. The standalone GlassVolume entry measures 11,641 bytes compressed by gzip at level 9 after esbuild minification, with Three.js external.
 
 ### Optical checks
 
-- The sphere and prism match CPU throughput predictions to within one 8-bit channel value at 2,900 accepted points across straight and oblique views. The [readbacks](../spec/browser/refract-optics.js) use linear targets before tone mapping.
+- The sphere and prism match CPU throughput predictions to within one 8-bit channel value at 2,900 accepted points across straight and oblique views. The readbacks use linear targets before tone mapping.
 - Independent triangle intersections give silhouette IoU values of 99.57% and 99.22% for the enclosed knot from two angles on different rendering layers. Ordinary depth search gives 82.34% and 83.84%. The original unbent silhouette gives 40.64% and 40.30%.
 - The foreground bar tests include 36 moving views across two shapes. The rendered masks and untouched background matched their controls exactly. Returning to the starting pose was pixel-identical. The suite also checks 408 off-screen rays, 30 camera positions around the entry surface and total reflection from inside the sphere.
-- The [three-second proof](../checks/refract.webm) contains 90 VP9 frames at 960 × 540 and occupies 600,880 bytes. It was decoded at three timestamps. It illustrates the camera and occluder motion. The performance table uses independent timer queries.
-
-Run the following checks from the engine workspace with the local dependencies, built studio assets and Chrome available.
-
-```sh
-node --test spec/refract.test.mjs
-node tools/refract.mjs
-node tools/refract.mjs --study
-node tools/refract-studio.mjs --start
-node tools/refract-studio.mjs
-node tools/refract-mobile.mjs
-```
+- The three-second proof contains 90 VP9 frames at 960 × 540 and occupies 600,880 bytes. It was decoded at three timestamps. It illustrates the camera and occluder motion. The performance table uses independent timer queries.
 
 ## References
 

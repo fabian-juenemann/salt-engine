@@ -42,4 +42,4 @@ Call `tick` after posing the parent and before rendering. Keep stepping while it
 - Five vector modes are shared across the layers. Resting poses skip spring integration. The enabled shader still checks activity per vertex. It reuses packed geometry and static density, with no simulation texture or per-strand CPU update. This is a bounded first-order bend for short locks. It cannot resolve collisions between moving strands.
 - `enabled = false` or `dispose()` restores the original shaders and removes motion uniforms. Changing the shader can trigger compilation. Keep the controller enabled through short pauses. Release the locks separately.
 
-Run `node --test spec/hair-motion.test.mjs spec/locks.test.mjs`. Compare a pulse at 30, 60 and 120 Hz, stop the parent and check that motion settles with no new geometry uploads.
+Compare a pulse at 30, 60 and 120 Hz, stop the parent and check that motion settles with no new geometry uploads.

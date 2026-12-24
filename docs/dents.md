@@ -91,7 +91,7 @@ Keep the source geometry alive. Its index, UVs, colours and other unchanged attr
 
 ## Verification
 
-Run `node --test spec/dents.test.mjs` for the basic CPU checks. Run `node spec/dents.test.mjs --stress` for 120 isolated contacts and 240 contacts in sequences. The extended test also uses the installed Three.js resource managers with counted WebGL calls. It checks for zero new buffer updates over 400 unchanged draws and verifies that a reset retains the original buffers. These counters measure requested transfers. Measure GPU time on the target device separately.
+Measure GPU time on the target device separately.
 
 On the 16,137-vertex crossover, the private arrays occupied 416,430 bytes after a hit. In the counted WebGL test the new position, packed normal and marker buffers required 274,329 bytes. The follow-up side hit requested 74,286 bytes in four partial uploads. Changing the geometry layout or the Three.js version can change these values.
 

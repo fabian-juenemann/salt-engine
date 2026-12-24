@@ -79,10 +79,12 @@ function transmission(){
 
 // Periodic, mip-filtered weather detail. The broad placement of each cloud
 // still comes from the user's map. Green/blue hold the elevation gradient.
-let weatherData;
+// Every level is averaged here and rounded once. Drivers may round each level
+// down, which made the coarse levels darker than the fine ones.
+let weatherLevels;
 function weatherDetail(){
   const n=128;
-  if(!weatherData){
+  if(!weatherLevels){
     const sum=new Float32Array(n*n);
     const lattice=new Float32Array(n*n);
     let seed=21716839;
@@ -114,12 +116,23 @@ function weatherDetail(){
       data[p+2]=128+720*(sum[((y+1)&m)*n+x]-sum[((y-1)&m)*n+x]);
       data[p+3]=128+255*lattice[i]
     }
-    weatherData=new Uint8Array(data.buffer)
+    weatherLevels=[{data:new Uint8Array(data.buffer),width:n,height:n}];
+    let fine=Float32Array.from(data);
+    for(let w=n/2;w>=1;w/=2){
+      const level=new Float32Array(w*w*4),row=w*8;
+      for(let i=0;i<level.length;i++){
+        const x=(i>>2)%w,p=((i>>2)-x)*16+x*8+(i&3);
+        level[i]=(fine[p]+fine[p+4]+fine[p+row]+fine[p+row+4])/4
+      }
+      fine=level;
+      weatherLevels.push({data:Uint8Array.from(level,Math.round),width:w,height:w})
+    }
   }
-  const t=new DataTexture(weatherData,n,n,RGBAFormat,UnsignedByteType);
+  const t=new DataTexture(weatherLevels[0].data,n,n,RGBAFormat,UnsignedByteType);
+  t.mipmaps=weatherLevels.slice();
   t.wrapS=t.wrapT=RepeatWrapping;
   t.minFilter=LinearMipmapLinearFilter;t.magFilter=LinearFilter;
-  t.generateMipmaps=true;t.name='Globe.WeatherDetail';t.needsUpdate=true;
+  t.generateMipmaps=false;t.name='Globe.WeatherDetail';t.needsUpdate=true;
   return t
 }
 
@@ -144,9 +157,12 @@ varying vec3 sight;
 uniform vec3 eye,light,pinEye,depthProjection;
 uniform vec4 control,lighting;
 uniform vec3 loaded;
+uniform float cloudLevel,cloudAlbedo;
 uniform vec2 latitude;
 uniform mat3 toPin;
 uniform float heightProduct;
+uniform vec4 cloudGap;
+uniform vec2 gapEdge;
 uniform sampler2D colourMap,surfaceMap,cloudMap,airMap;
 uniform sampler2D weatherMap;
 uniform sampler2D tile0,tile1,tile2;
@@ -163,10 +179,6 @@ float fifth(float v){return v*v*v*v*v;}
 vec2 atlas(vec3 n){
   return .5+vec2(atan(-n.z,n.x)*invTau,asin(clamp(n.y,-1.,1.))*invPi);
 }
-vec2 adjust(vec2 d){
-  d.x-=floor(d.x+.5);
-  return d;
-}
 vec3 path(float altitude,float mu){
   float t=sign(mu)*sqrt(abs(mu))*.5+.5;
   vec2 texel=vec2(1./160.,1./40.);
@@ -177,13 +189,28 @@ vec3 path(float altitude,float mu){
 // Positive ray distance to the outer surface of a shell of squared radius
 // 1+k. The rationalized root retains precision as incidence approaches 1.
 float lift(float k,float mu){return k/(sqrt(mu*mu+k)+mu);}
+// The derivative of atlas() at p for a small step d on the sphere. The step
+// itself has no date line and no pole, where differences of longitude jump and
+// pick a wrong mip level. Within 3.6 degrees of a pole the footprint in
+// longitude stops growing. The meridians crowd there, so neighbouring texels
+// repeat each other, and 16 samples along a longer footprint would come from a
+// coarser level that blurs the latitudes. tests/globe-clouds.test.mjs compares.
+vec2 slope(vec3 p,vec3 d){
+  float q=dot(p.xz,p.xz);
+  if(q<1.e-10)return vec2(0.,length(d.xz)*invPi); // at a pole every step leads away from it
+  return vec2((d.x*p.z-d.z*p.x)*invTau/max(q,.0039),
+    (q*d.y-p.y*dot(p.xz,d.xz))*inversesqrt(q)*invPi);
+}
 
-void emit(vec3 rgb,float alpha,float travel,float invRay){
+float depthAt(float travel,float invRay){return depthProjection.y+depthProjection.z/(travel*invRay*depthProjection.x);}
+// The ground or the air, at the distance travel, decides alone whether the
+// pixel lies between the clipping planes. A cloud before it, at the distance
+// front, only brings the written depth nearer, at most to the near plane.
+void emit(vec3 rgb,float alpha,float travel,float front,float invRay){
   if(alpha<.0005||travel<=0.)discard;
-  float z=travel*invRay*depthProjection.x;
-  float depth=depthProjection.y+depthProjection.z/z;
+  float depth=depthAt(travel,invRay);
   if(depth<0.||depth>1.)discard;
-  gl_FragDepth=depth;
+  gl_FragDepth=max(0.,depthAt(front,invRay));
   gl_FragColor=vec4(max(vec3(0.),rgb)/alpha,alpha);
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -226,60 +253,168 @@ vec3 phase(float f){
   float forward=.0031/(base*sqrt(base));
   return lighting.y*((.116+.116*f*f)*vec3(.62,.87,1.21)+forward*vec3(1.,.92,.8));
 }
-vec3 skyPath(vec3 n,vec3 V,float mu,float f,vec3 trans,vec3 sunCloud){
+// Past the terminator only air above the Earth's shadow is lit. Its lower edge
+// is R q^2/2 up, so a column that starts at the given floor thins with the 8 km
+// scale height, while the light has grazed the lower air and arrives reddened.
+vec3 grazing(float ground,float q){
+  float dusk=max(0.,.5*R*sq(min(q,0.))-ground);
+  return path(ground+15000.+dusk,q)*exp(-dusk*.000125);
+}
+vec3 skyPath(vec3 n,vec3 V,float mu,float f,vec3 trans,vec3 sunCloud,float clear){
   float mid=lift(.00251014,mu),high=lift(.00470809,mu);
   vec3 over=path(8000.,(mu+mid)*.998747);
-  vec3 sunHigh=path(15000.,dot(n+V*high,light)*.997654);
-  vec3 low=max(vec3(0.),over-trans);
+  vec3 sunHigh=grazing(0.,dot(n+V*high,light)*.997654);
+  vec3 low=clear*max(vec3(0.),over-trans);
   return phase(f)*((1.-over)*sunHigh+low*sunCloud);
 }
-vec4 limb(vec3 closest,vec3 V,float disc,float f){
-  float h=max(-disc,0.)/(1.+sqrt(max(1.-disc,0.)));
-  vec3 t=path(h*R,0.);
-  vec3 n=closest/(1.+h);
-  float q=dot(n,light),offset=.045*f;
-  vec3 front=path(h*R+6500.,q-offset),back=path(h*R+6500.,q+offset);
-  vec3 scatter=(1.-t)*(front+t*back);
-  float alpha=1.-dot(t*t,vec3(.2126,.7152,.0722));
-  return vec4(phase(f)*scatter*vec3(.64,1.,1.61),alpha);
+// Uniforms alone decide this, so derivatives stay defined behind it.
+bool cloudy(){return loaded.z*control.y*cloudLevel>0.;}
+// The share of the cloud layer that is drawn at the point p of the layer.
+float cloudShare(vec3 p){
+  vec3 away=p-cloudGap.xyz;
+  float ramp=sat((dot(away,away)-gapEdge.x)*gapEdge.y);
+  return control.y*cloudLevel*(1.-cloudGap.w*(1.-ramp*ramp*(3.-2.*ramp)));
+}
+// What a pixel covers of the cloud map around the point p of the layer: x and y
+// for a pixel to the right, z and w for one above.
+vec4 footprint(vec3 p,vec3 right,vec3 above){
+  #ifdef CLOUD_ALBEDO
+    return vec4(slope(p,right),slope(p,above));
+  #else
+    return vec4(right.xz,above.xz)*vec4(.26,.39,.26,.39); // the patch at the poles
+  #endif
+}
+#ifdef CLOUD_ALBEDO
+// The drawn share of the reflectance at p. Nothing is read inside a gap.
+// Linear when it arrives. An sRGB map is decoded before it is filtered.
+float reflectance(float share,vec2 p,vec4 grad){
+  if(share<=0.)return 0.;
+  return share*cloudAlbedo*textureGrad(cloudMap,p,grad.xy,grad.zw).r;
+}
+// The reflectance at the point p of the layer and the relief of its tops there.
+// Thicker cloud is taken to rise higher, 12 km for full reflectance. The step
+// is 17 km along the light and lands on the sphere, because an offset in the
+// map cannot cross a pole. A high Sun shortens it by the same cosine that
+// weights a slope in its light, so .7 per unit holds at any height. The disk
+// and the rim both ask here, so a bank keeps its lit flank across the
+// silhouette.
+// Past the terminator cloudLight() gives the relief no light, so nothing is read.
+// Nothing is added to the map, however near the camera comes.
+vec2 bank(float share,vec3 p,vec2 wind,vec4 grad){
+  float cloud=reflectance(share,atlas(p)+wind,grad),edge=0.;
+  #ifndef GLOBE_LEAN
+    if(cloud>0.&&dot(p,light)>-.03)edge=.7*(cloud-reflectance(share,atlas(normalize(p+.0027*light))+wind,grad));
+  #endif
+  return vec2(cloud,edge);
+}
+// Light from a unit of cloud. The tops keep the last grazing light. Droplets
+// scatter forwards, seen as a mild gain in thin cloud when the view turns
+// towards the Sun (g=.85). The air above 6 km dims the way to the camera.
+// No flank gets more direct light than a surface that faces the Sun.
+vec3 cloudLight(vec3 roof,vec3 V,float cLight,vec3 sunCloud,float day,float f,float clear,float edge){
+  float top=.5*(cLight+sqrt(cLight*cLight+.0036))+edge*smoothstep(-.03,.12,cLight);
+  float glow=1.7225-1.7*f;
+  glow=min(6.,.2775/(glow*sqrt(glow)));
+  vec3 white=vec3(.003,.005,.010)+day*vec3(.056,.085,.14);
+  white+=lighting.x*sunCloud*sat(top)*(1.+.25*clear*glow);
+  return white*path(6000.,dot(roof,V));
+}
+#endif
+// Both halves of a ray that misses the ground, with the two layers of skyPath
+// for a horizontal view. The limb therefore continues the disk at the tangent.
+// The far half fades in over the lowest 5 km. The ground hides it from every
+// ray below, and near the ground haze and terrain make a level ray opaque.
+// Only the near crossing of the cloud layer is drawn. It dims what lies behind
+// it once.
+// Above the haze the colour turns to the blue of the rim. Air has the depth of
+// the tangent, cloud the depth where the ray enters the layer, up to 277 km
+// nearer.
+vec4 limb(vec3 closest,vec3 V,float disc,float f,float aa,vec3 roof,vec4 grad,inout float travel){
+  float h=max(-disc,0.)/(1.+sqrt(max(1.-disc,0.))),low=h*R;
+  float q=dot(closest,light)/(1.+h);
+  vec3 t=path(low,0.),over=path(low+8000.,.050039);
+  vec3 under=max(vec3(0.),over-t);
+  vec2 high=(q+f*vec2(-.068616,.068616))*.997654,mid=(q+f*vec2(-.043386,.043386))*.999060;
+  float clear=1.;
+  vec3 veil=vec3(0.);
+  #ifdef CLOUD_ALBEDO
+    // Seen across the edge of the ground, the near side of the cloud layer
+    // stands up to 6 km above it. Real tops differ in height, so the strip thins
+    // out upwards. An even shell would end in a bright line.
+    float stand=smoothstep(-aa,max(aa,.7*cloudShell),disc+cloudShell);
+    if(cloudy()&&stand>0.){
+      vec2 top=bank(stand*cloudShare(roof),roof,vec2(control.z*2.7e-7,0.),grad);
+      float cloud=top.x;
+      if(cloud>0.){
+        travel-=sqrt(max(disc+cloudShell,0.));
+        clear=1.-cloud;
+        float cLight=dot(roof,light);
+        veil=cloud*cloudLight(roof,V,cLight,path(6000.,cLight),smoothstep(-.18,.12,q),f,clear,top.y);
+      }
+    }
+  #endif
+  vec3 front=(1.-over)*grazing(low,high.x)+clear*under*path(low+6000.,mid.x);
+  vec3 back=(1.-over)*grazing(low,high.y)+under*path(low+6000.,mid.y);
+  vec3 rim=mix(vec3(1.),vec3(.64,1.,1.61),sat(low*.0001));
+  float far=clear*smoothstep(0.,5000.,low);
+  float alpha=1.-clear*dot(t*t,vec3(.2126,.7152,.0722));
+  return vec4(phase(f)*(front+far*t*back)*rim+veil,alpha);
 }
 
 // Small-angle cloud displacement avoids two full equirectangular transforms.
 // Longitude is singular at the poles. Crossfade the cloud proxy to an
-// orthogonal patch of the same imagery over the last degrees of latitude.
-float cloudDensity(vec2 p,vec2 dx,vec2 dy,vec3 location,vec2 wind,float cap){
+// orthogonal patch of the same imagery over the last degrees of latitude. The
+// patch has gradients of its own.
+float cloudDensity(vec2 p,vec2 dx,vec2 dy,vec3 location,vec4 patchGrad,vec2 wind,float cap){
   float c=textureGrad(cloudMap,p+wind,dx,dy).r;
   if(cap>0.){
     vec2 polar=location.xz*vec2(.26,.39)+vec2(.37,location.y>0.?.72:.27);
-    float d=textureGrad(cloudMap,polar+wind,dFdx(polar),dFdy(polar)).r;
+    float d=textureGrad(cloudMap,polar+wind,patchGrad.xy,patchGrad.zw).r;
     c=mix(c,d,cap);
   }
   return c;
 }
 
-// Isotropic Cox-Munk slope distribution, Schlick water Fresnel and a
-// footprint-limited surface modulation. No per-pixel stochastic samples.
+// The mean of the red, green and blue weather detail. Counted from there, the
+// detail leaves the mean wind at its setting.
+const vec3 EVEN=vec3(.3976,.5,.5);
+
+// Isotropic Gaussian wave slopes with the summed Cox-Munk variance for the wind
+// speed, and Schlick water Fresnel. The first map read varies the wind in broad
+// patches, mostly by a third: calmer water is brighter near the mirror point and
+// darker around it, but no patch may break the glint apart.
+// The second is ripple texture. Both fade out with the pixel footprint and
+// towards the poles, where the map projection would draw them as rays.
 float glitter(vec3 n,vec3 V,float mu,float f,vec2 uv,vec2 dx,vec2 dy){
   vec3 h=(V+light)*inversesqrt(max(2.-2.*f,1.e-6));
   float c=max(dot(n,h),.07);
   float slope=max(0.,1./(c*c)-1.);
-  float variance=.003+.00512*lighting.z;
-  if(slope>10.*variance)return 0.;
-  float modulation=1.;
+  float speed=lighting.z,modulation=1.;
+  if(slope>.03+.09*speed)return 0.;
   #ifndef GLOBE_LEAN
+    vec2 broad=vec2(7.,5.),scale=vec2(79.,62.);
     vec2 drift=vec2(.006,-.011)*control.z;
-    vec2 scale=vec2(79.,62.);
-    vec4 waves=textureGrad(weatherMap,uv*scale+drift,dx*scale,dy*scale)-.5;
-    variance*=1.+.62*waves.r+.19*waves.g;
-    modulation+=.14*waves.b+.15*waves.a;
+    float gust=textureGrad(weatherMap,uv*broad+vec2(.31,.12),dx*broad,dy*broad).r-EVEN.r;
+    vec4 waves=textureGrad(weatherMap,uv*scale+drift,dx*scale,dy*scale)-vec4(EVEN,.5);
+    float fade=smoothstep(.1,.45,length(n.xz));
+    speed*=clamp(1.+fade*(.8*gust+.8*waves.r),.25,2.2);
+    modulation+=.10*fade*(waves.b+waves.a);
   #endif
+  float variance=.003+.00508*speed;
   float fresnel=.02037+.97963*fifth(sat(1.-dot(V,h)));
-  float distribution=exp(-slope/variance)/max(variance*sq(c*c),.00001);
-  float d=fresnel*distribution;
-  return modulation*d/(4.*max(.14,mu)+1.55*d);
+  float d=fresnel*exp(-slope/variance)/(variance*sq(c*c));
+  return modulation*d/(4.*max(.14,mu)+.35*d);
 }
 
-vec3 landscape(vec3 n,vec3 V,vec3 base,vec2 uv,vec2 dx,vec2 dy,float mu,float f){
+// roof is the point where the view ray enters the cloud layer, eave the one
+// where the ray from the ground to the Sun leaves it. Each brings its own
+// footprint() and is asked for its own share of a gap.
+vec3 landscape(vec3 n,vec3 V,vec3 base,vec2 uv,vec2 dx,vec2 dy,float mu,float f,
+  vec3 roof,vec4 roofGrad,vec3 eave,vec4 eaveGrad){
+  #ifdef CLOUD_ALBEDO
+    // One reflectance for the ground, also between ground and cloud.
+    base=min(base,vec3(1.));
+  #endif
   vec3 field=textureGrad(surfaceMap,uv,dx,dy).rgb*loaded.y;
   float water=field.g,nl=dot(n,light);
   float sunCos=max(0.,nl);
@@ -293,62 +428,98 @@ vec3 landscape(vec3 n,vec3 V,vec3 base,vec2 uv,vec2 dx,vec2 dy,float mu,float f)
   #endif
   vec3 sky=path(0.,mu);
   vec3 solar=path(0.,nl);
-  float viewLift=lift(cloudShell,mu);
-  vec3 viewCloud=(n+V*viewLift)*.999060;
-  float cLight=dot(viewCloud,light);
+  float cLight=dot(roof,light);
   vec3 sunCloud=path(6000.,cLight);
-  float cloud=0.,shadow=0.,edge=0.;
-  float cloudScale=loaded.z*control.y;
-  if(cloudScale>0.){
+  float cloud=0.,shadow=0.,above=0.,edge=0.;
+  if(cloudy()){
+    // Below the horizon no direct light is left to block.
+    float cloudScale=cloudShare(roof),shadowScale=nl>0.?cloudShare(eave):0.;
     vec2 wind=vec2(control.z*2.7e-7,0.);
-    float cLat=max(.12,length(n.xz));
-    vec3 east=vec3(n.z,0.,-n.x)/cLat;
-    vec3 north=cross(n,east);
-    vec2 deltaV=vec2(dot(east,V)/cLat,2.*dot(north,V));
-    vec2 deltaL=vec2(dot(east,light)/cLat,2.*dot(north,light));
-    vec2 layer=uv+deltaV*(viewLift*invTau);
-    float sunLift=lift(cloudShell,sunCos);
-    vec2 shade=uv+deltaL*(sunLift*invTau);
-    float cap=smoothstep(.958,.990,abs(n.y));
-    float c=cloudDensity(layer,dx,dy,viewCloud,wind,cap);
-    float s=cloudDensity(shade,dx,dy,n+light*sunLift,wind,cap);
-    #ifndef GLOBE_LEAN
-      float close=1.-smoothstep(.20,1.05,heightProduct);
-      if(close>0.){
+    #ifdef CLOUD_ALBEDO
+      // The reflectance of the cloud alone, three times: where the view crosses
+      // the layer, where the ray to the Sun does, and straight above the
+      // ground. All points are exact, also when a low ray crosses a pole.
+      vec2 top=bank(cloudScale,roof,wind,roofGrad);
+      cloud=top.x;edge=top.y;
+      shadow=reflectance(shadowScale,atlas(eave)+wind,eaveGrad);
+      above=reflectance(cloudShare(n),uv+wind,vec4(dx,dy));
+    #else
+      // The view and the shadow each read the map only for their own share.
+      float cLat=max(.12,length(n.xz));
+      vec3 east=vec3(n.z,0.,-n.x)/cLat;
+      vec3 north=cross(n,east);
+      vec2 deltaL=vec2(dot(east,light)/cLat,2.*dot(north,light));
+      vec2 deltaV=vec2(dot(east,V)/cLat,2.*dot(north,V));
+      float cap=smoothstep(.958,.990,abs(n.y));
+      #ifndef GLOBE_LEAN
+        float close=1.-smoothstep(.20,1.05,heightProduct);
         vec2 stretch=vec2(128.,73.);
-        vec3 noise=textureGrad(weatherMap,(layer+wind)*stretch,dx*stretch,dy*stretch).rgb-.5;
-        float fine=textureGrad(weatherMap,(layer+wind)*stretch*3.17,dx*stretch*3.17,dy*stretch*3.17).r-.5;
-        float projectedNoise=textureGrad(weatherMap,(shade+wind)*stretch,dx*stretch,dy*stretch).r-.5;
-        c+=close*c*(1.-c)*(2.65*noise.r+1.35*fine);
-        s+=close*s*(1.-s)*(2.65*projectedNoise);
-        edge=close*clamp(-dot(noise.gb,deltaL)*.35,-.3,.3);
-      }else{
-        float upper=textureGrad(cloudMap,layer+wind+.00043*deltaL,dx,dy).r;
-        edge=clamp(c-upper,-.30,.30)*(1.-cap);
+      #endif
+      if(cloudScale>0.){
+        vec2 layer=uv+deltaV*(lift(cloudShell,mu)*invTau);
+        float c=cloudDensity(layer,dx,dy,roof,roofGrad,wind,cap);
+        #ifndef GLOBE_LEAN
+          if(close>0.){
+            vec3 noise=textureGrad(weatherMap,(layer+wind)*stretch,dx*stretch,dy*stretch).rgb-.5;
+            float fine=textureGrad(weatherMap,(layer+wind)*stretch*3.17,dx*stretch*3.17,dy*stretch*3.17).r-.5;
+            c+=close*c*(1.-c)*(2.65*noise.r+1.35*fine);
+            edge=close*clamp(-dot(noise.gb,deltaL)*.35,-.3,.3);
+          }else{
+            float upper=textureGrad(cloudMap,layer+wind+.00043*deltaL,dx,dy).r;
+            edge=clamp(c-upper,-.30,.30)*(1.-cap);
+          }
+        #endif
+        cloud=cloudScale*smoothstep(.025,.96,c);
+      }
+      if(shadowScale>0.){
+        vec2 shade=uv+deltaL*(lift(cloudShell,nl)*invTau);
+        float s=cloudDensity(shade,dx,dy,eave,eaveGrad,wind,cap);
+        #ifndef GLOBE_LEAN
+          if(close>0.){
+            float projectedNoise=textureGrad(weatherMap,(shade+wind)*stretch,dx*stretch,dy*stretch).r-.5;
+            s+=close*s*(1.-s)*(2.65*projectedNoise);
+          }
+        #endif
+        shadow=shadowScale*smoothstep(.06,.91,s);
       }
     #endif
-    cloud=cloudScale*smoothstep(.025,.96,c);
-    shadow=cloudScale*smoothstep(.06,.91,s);
   }
   float day=smoothstep(-.18,.12,nl);
-  vec3 haze=skyPath(n,V,mu,f,sky,sunCloud);
-  vec3 direct=lighting.x*solar*(1.-.78*shadow);
+  vec3 exposed=base*control.w,direct=lighting.x*solar;
   vec3 ambient=vec3(.013,.023,.052)+vec3(.069,.122,.21)*day;
   vec3 ocean=vec3(.0014,.005,.015)*water*(1.+2.*fifth(1.-mu));
   float shine=0.;
   if(water>.001&&nl>0.)shine=glitter(n,V,mu,f,uv,dx,dy)*water*smoothstep(0.,.09,nl);
-  vec3 lit=base*(direct*diffuse+ambient)+day*ocean+direct*shine;
-  lit+=(1.-day)*vec3(.001,.002,.006);
   float night=field.r*(.4+1.1*field.r)*(1.-smoothstep(-.19,.035,nl));
   vec3 lamps=lighting.w*night*mix(vec3(1.,.38,.10),vec3(1.,.74,.44),field.r);
-  lit+=lamps;
-  float cloudSun=smoothstep(-.075,.05,cLight);
-  vec3 white=vec3(.004,.008,.02)+day*vec3(.062,.092,.146);
-  white+=lighting.x*sunCloud*cloudSun*(.17+.77*max(cLight,0.))*(.77+.68*edge);
-  white+=.14*lamps;
-  vec3 ground=lit*sky;
-  vec3 cover=white*sqrt(sky);
-  return mix(ground,cover,cloud)+haze;
+  #ifdef CLOUD_ALBEDO
+    // Sunlight reaches the ground through the cloud on the Sun side, the light
+    // of the sky through the cloud overhead. Both leave through the cloud in the
+    // view, with the reflections between it and the ground. Over an even layer
+    // this is the two-stream albedo above a bright surface.
+    float open=1.-shadow,clear=1.-cloud;
+    ambient-=(1.-day)*vec3(.010,.018,.042);
+    vec3 beam=direct*diffuse,down=beam*open+ambient*(1.-above);
+    vec3 lit=(exposed+day*ocean/(beam+ambient))*down;
+    // A mirror image needs the unscattered beam, so thin cloud already dims it.
+    lit+=direct*shine*exp(-3.*(cloud/(clear*max(.2,mu))+shadow/(open*max(.2,sunCos))));
+    vec3 haze=skyPath(n,V,mu,f,sky,sunCloud,clear);
+    // The layer is even around a sunlit place, but not around a lamp. What it
+    // throws back from a lamp lands elsewhere, so lamps only pass it once.
+    vec3 seen=(lit/(1.-cloud*base)+lamps)*sky*clear;
+    if(cloud>0.)seen+=cloud*cloudLight(roof,V,cLight,sunCloud,day,f,clear,edge);
+    return seen+haze;
+  #else
+    vec3 haze=skyPath(n,V,mu,f,sky,sunCloud,1.);
+    direct*=1.-.78*shadow;
+    vec3 lit=exposed*(direct*diffuse+ambient)+day*ocean+direct*shine;
+    lit+=(1.-day)*vec3(.001,.002,.006)+lamps;
+    float cloudSun=smoothstep(-.075,.05,cLight);
+    vec3 white=vec3(.004,.008,.02)+day*vec3(.062,.092,.146);
+    white+=lighting.x*sunCloud*cloudSun*(.17+.77*max(cLight,0.))*(.77+.68*edge);
+    white+=.14*lamps;
+    return mix(lit*sky,white*sqrt(sky),cloud)+haze;
+  #endif
 }
 
 void main(){
@@ -357,18 +528,37 @@ void main(){
   float t=dot(eye,V),f=dot(ray,light);
   vec3 side=cross(eye,ray);
   float disc=1.-dot(side,side),aa=max(1.e-7,.58*fwidth(disc));
-  if(t<=0.||disc<=-hazeLimit||heightProduct<=0.)discard;
   vec3 closest=cross(ray,side);
   float mu=sqrt(max(disc,0.));
-  float travel=heightProduct/max(.000001,t+mu);
+  // Derivatives come before the first branch on a pixel. Past the edge of the
+  // ground n is the point where the ray comes closest.
+  vec3 n=closest+V*mu,right=dFdx(n),above=dFdy(n);
+  // The cloud layer is met by its own ray, so it continues past the edge of
+  // the ground.
+  vec3 roof=normalize(closest+V*sqrt(max(disc+cloudShell,0.))),eave=roof;
+  vec3 roofRight=vec3(0.),roofAbove=roofRight,eaveRight=roofRight,eaveAbove=roofRight;
+  if(cloudy()){
+    eave=normalize(n+light*lift(cloudShell,dot(n,light)));
+    roofRight=dFdx(roof);roofAbove=dFdy(roof);
+    eaveRight=dFdx(eave);eaveAbove=dFdy(eave);
+  }
+  if(t<=0.||disc<=-hazeLimit||heightProduct<=0.)discard;
+  // The sky beside the globe has left. The rim needs no shadow, the night side neither.
+  vec4 roofGrad=vec4(0.),eaveGrad=vec4(0.);
+  if(cloudy()){
+    roofGrad=footprint(roof,roofRight,roofAbove);
+    if(disc>-aa&&dot(n,light)>0.)eaveGrad=footprint(eave,eaveRight,eaveAbove);
+  }
+  float travel=heightProduct/max(.000001,t+mu),rim=t;
+  vec4 air=vec4(0.);
+  if(disc<aa)air=limb(closest,V,disc,f,aa,roof,roofGrad,rim);
   if(disc<=-aa){
-    vec4 air=limb(closest,V,disc,f);
-    emit(air.rgb,air.a,t,invRay);
+    emit(air.rgb,air.a,t,rim,invRay);
     return;
   }
-  vec3 n=closest+V*mu;
-  vec2 uv=atlas(n);
-  vec2 dx=adjust(dFdx(uv)),dy=adjust(dFdy(uv));
+  // The maps of the ground take steps on the sphere too. Differences of uv span
+  // half a map where neighbouring rays pass a pole on either side.
+  vec2 uv=atlas(n),dx=slope(n,right),dy=slope(n,above);
   vec3 base;
   vec3 localRay=toPin*ray;
   vec3 local=pinEye+localRay*travel;
@@ -380,18 +570,18 @@ void main(){
     vec2 planeMeters=(pinEye.xz+localRay.xz*plane)*vec2(R,-R);
     base=localColour(uv,dx,dy,mix(p,planeMeters,flatten));
   }else base=textureGrad(colourMap,uv,dx,dy).rgb*loaded.x;
-  base*=control.w;
-  vec3 radiance=base;
-  if(flatten<1.)radiance=mix(landscape(n,V,base,uv,dx,dy,mu,f),base,flatten);
-  float alpha=1.;
+  vec3 radiance=base*control.w;
+  if(flatten<1.)radiance=mix(landscape(n,V,base,uv,dx,dy,mu,f,roof,roofGrad,eave,eaveGrad),radiance,flatten);
   travel=mix(travel,plane,flatten);
+  float alpha=1.,front=travel;
   if(disc<aa){
-    vec4 air=limb(closest,V,disc,f);
     float cover=smoothstep(-aa,aa,disc);
     radiance=mix(air.rgb,radiance,cover);
     alpha=mix(air.a,1.,cover);
+    front=mix(rim,travel,cover);
+    travel=mix(t,travel,cover);
   }
-  emit(radiance,alpha,travel,invRay);
+  emit(radiance,alpha,travel,front,invRay);
 }`;
 
 function tileSet(tiles,frame){
@@ -540,7 +730,8 @@ function bounds(v,Q,eye,P){
 export class Globe extends Mesh{
   constructor({day=null,surface=null,clouds=null,sun=defaultSun(),projection={},tiles=[],
     cameraGain=1,groundMix=0,cloudOpacity=1,time=0,sunPower=2.1,airPower=1,
-    wind=4.5,nightPower=1,lean=false}={}){
+    wind=4.5,nightPower=1,cloudAlbedo=0,cloudGap=null,lean=false}={}){
+    if(cloudAlbedo!==0)number(cloudAlbedo,'cloud albedo',.001,.98);
     const frame=globeFrame(projection),{east:E,up:N,south:S}=frame;
     const init=tileSet(tiles,frame);
     direction(sun);
@@ -555,18 +746,21 @@ export class Globe extends Mesh{
         number(time,'time'),number(cameraGain,'camera gain',0))),
       lighting:U(new Vector4(number(sunPower,'sun power',0),number(airPower,'air power',0),
         number(wind,'wind',0,60),number(nightPower,'night power',0))),
+      cloudLevel:U(1),cloudAlbedo:U(cloudAlbedo),
+      cloudGap:U(new Vector4()),gapEdge:U(new Vector2(0,1)),
       ...tileUniforms(),
       airMap:U(transmission()),weatherMap:U(lean?null:weatherDetail())
     };
     super(boundsTriangle(),new ShaderMaterial({
       name:'Globe',uniforms,vertexShader:vertex,fragmentShader:fragment,
-      defines:lean?{GLOBE_LEAN:1}:{},
+      defines:{...(lean&&{GLOBE_LEAN:1}),...(cloudAlbedo&&{CLOUD_ALBEDO:1})},
       transparent:true,premultipliedAlpha:true,depthWrite:true
     }));
     this.name='Globe';this.frustumCulled=false;this.renderOrder=-200;
     this.frame=frame;this.sun=sun;
     this._inverse=new Matrix4();this._pose=new Matrix4();
     this._tiles=[];this._assign(init);
+    this._gap=false;this.setCloudGap(cloudGap);
     this.disposed=false
   }
   get groundMix(){return this.material.uniforms.control.value.x}
@@ -594,6 +788,29 @@ export class Globe extends Mesh{
     u.loaded.value.set(+!!d,+!!s,+!!c);
     return this
   }
+  // Thin the clouds around one place, so that a map drawn there stays readable.
+  // Radii are degrees of arc. Amount 0 or null restores the whole layer.
+  // Squared chords keep small radii apart whose cosines round to one. At .01
+  // degrees between the radii 32 bits still draw a ramp.
+  setCloudGap(gap){
+    const u=this.material.uniforms;
+    if(!gap){this._gap=false;u.cloudGap.value.w=0;return this}
+    const {latitude,longitude,inner=16,outer=32,amount=1}=gap;
+    number(outer,'outer radius',.01,90);number(inner,'inner radius',0,90);
+    if(outer-inner<.01-1e-9)throw RangeError('The outer radius must exceed the inner radius by .01 degrees');
+    number(latitude,'latitude',-90,90);number(longitude,'longitude',-180,180);
+    const up=globeFrame({latitude,longitude}).up,chord=a=>4*Math.sin(a*degree/2)**2;
+    number(amount,'cloud gap amount',0,1);
+    u.cloudGap.value.set(up.x,up.y,up.z,amount);
+    u.gapEdge.value.set(chord(inner),1/(chord(outer)-chord(inner)));
+    this._gap=true;
+    return this
+  }
+  get cloudGapAmount(){return this.material.uniforms.cloudGap.value.w}
+  set cloudGapAmount(x){
+    x=number(x,'cloud gap amount',0,1);
+    this.material.uniforms.cloudGap.value.w=this._gap?x:0
+  }
   setTiles(tiles){return this._assign(tileSet(tiles,this.frame))}
   _assign(tiles){
     this._tiles=tiles;
@@ -612,6 +829,10 @@ export class Globe extends Mesh{
     u.pinEye.value.copy(eye).applyMatrix3(u.toPin.value);
     u.pinEye.value.y-=1;
     u.heightProduct.value=eye.lengthSq()-1;
+    // The cloud layer is a shell 6 km up, drawn as seen from above. It fades out
+    // while the camera sinks from 30 to 10 km, before that would become wrong.
+    const near=Math.min(1,Math.max(0,((eye.length()-1)*radius-10000)/20000));
+    u.cloudLevel.value=near*near*(3-2*near);
     u.light.value.copy(direction(this.sun)).transformDirection(inv);
     const scale=this.matrixWorld.getMaxScaleOnAxis();
     const p=camera.projectionMatrix.elements;

@@ -125,9 +125,7 @@ Update cost grows with grid area and the clipped footprints of cells
 and shelters. Dense, overlapping wakes can still be expensive. A lower
 weather resolution can drive a finer runoff field.
 
-Run `node --test spec/fronts.test.mjs` for correctness and
-`node spec/fronts.test.mjs --bench` for an optional CPU comparison.
-One local run on a Ryzen 5 PRO 7540U with Node 24.19.0 used four moving
+One local CPU comparison on a Ryzen 5 PRO 7540U with Node 24.19.0 used four moving
 showers, 24 warm-up pairs and 120 measured pairs per row. Timings are
 median / p95 milliseconds. Each pair alternated the order of the two
 ways to produce the same two Float64 rate arrays for 128 by 128 cells.
@@ -145,8 +143,7 @@ These timings exclude water integration, rendering and GPU work. The
 standalone ES2022 bundle measured 8,431 bytes minified and 3,766 bytes
 with gzip level 9.
 
-Run `node --expose-gc --test-name-pattern="warm storage trace" spec/fronts.test.mjs --memory`
-to isolate the optional storage trace. Each of 1,024 measured iterations
+In a separate warm storage trace, each of 1,024 measured iterations
 updates the grid, writes 4,096 pairs of rates and makes 256 paired point
 and material queries. The local run recorded no garbage collection events
 during that interval and no growth in ArrayBuffer storage. JavaScript

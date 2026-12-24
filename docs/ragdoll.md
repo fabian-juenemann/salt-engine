@@ -133,7 +133,7 @@ Restrict motion tracking to characters that could actually fall; after long inac
 
 Hard impacts can produce transient limit violations and visible interpenetration, amplified by a coarse physics rate, too few solver iterations, or a poor collision hull fit. Very thin obstacles can be tunneled through at high speed. Also inspect the actual mesh when needed, such as via `actor.bounds().min.y`; note that this evaluates vertices and costs far more than checking sleep state.
 
-`node --test spec/ragdoll.test.mjs` runs against the real skeletons, skin weights, and clips of both GLB files without image decoding. Among other checks, it compares body positions and quaternions after 1.5 s at 30, 60, and 120 frames per second, the first and last blend frames, 48 restarts, rollback on a failed activation, and removing a support. This is a CPU test; measure skinning, material, shadow, and actual frame-rate costs on target hardware.
+Measure skinning, material, shadow, and actual frame-rate costs on target hardware.
 
 ## Technical references
 

@@ -58,4 +58,4 @@ export function retireView(stage, canvas) {
 }
 ```
 
-Drop application references in either case. In one paired Windows test on Chrome 158 and AMD graphics, both runs removed the fifth Kai 17 canvas at 1920 × 1080. After ten seconds the GPU process reported 317 MiB of shared GPU memory with removal alone and 281 MiB with explicit context loss. After forced garbage collection in the test, those readings were 271 and 281 MiB. This suggests earlier release with no clear lasting savings. The counter covers the GPU process, including other browser work. Run `node tools/check-final-canvas.mjs` to reproduce `checks/final-canvas.json` in the source checkout.
+Drop application references in either case. In one paired Windows test on Chrome 158 and AMD graphics, both runs removed the fifth Kai 17 canvas at 1920 × 1080. After ten seconds the GPU process reported 317 MiB of shared GPU memory with removal alone and 281 MiB with explicit context loss. After forced garbage collection in the test, those readings were 271 and 281 MiB. This suggests earlier release with no clear lasting savings. The counter covers the GPU process, including other browser work.

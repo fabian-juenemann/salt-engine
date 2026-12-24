@@ -28,4 +28,4 @@ Each track has one target ID, optional `loop` and `ease`, and two or more keys. 
 
 A track reuses its last time segment and binary-searches the keys after a jump. Limits are 256 tracks, 4096 keys per track, 32 properties per track and 65,536 property values overall. Use `Director` for camera cuts and branching sequences.
 
-Run `node --test spec/key-channels.test.mjs`. Compare the result after a backward seek with a fresh sample, test a loop boundary and verify that an interrupted transition retains its starting position.
+Compare the result after a backward seek with a fresh sample, test a loop boundary and verify that an interrupted transition retains its starting position.

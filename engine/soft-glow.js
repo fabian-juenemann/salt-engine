@@ -77,12 +77,14 @@ void main(){
 }`;
 
 const merged='vec3 halo=textureLod(highlights,uv,0.).rgb;';
-function patch(material,match,replacement){
+function patch(lens,material,match,replacement){
   const found=material?.fragmentShader?.match(match);
   if(!found||found.length!==1||found[0]===replacement)throw TypeError('Expected an unmodified Salt highlight kernel');
   return reverse=>{
     const [from,to]=reverse?[replacement,found[0]]:[found[0],replacement];
-    material.fragmentShader=material.fragmentShader.replace(from,to);material.needsUpdate=true
+    const before=material.fragmentShader;
+    material.fragmentShader=before.replace(from,to);material.needsUpdate=true;
+    lens._edited?.(before,material.fragmentShader)
   }
 }
 function target(lens,i){
@@ -116,11 +118,11 @@ export class SoftGlow{
     const unpack=!lens.hdr&&!lens.air;
     const source=unpack?extract.replace('HDR_ENCODE','1.'):extract;
     const read=lens.hdr?merged:merged+(unpack?'halo*=halo*HDR_ENCODE;':'halo*=halo;');
-    const changes=[patch(lens.glint,/void main\(\)\{\s*vec2 s=pixel\*2\.;[^}]*\}/g,source)];
+    const changes=[patch(lens,lens.glint,/void main\(\)\{\s*vec2 s=pixel\*2\.;[^}]*\}/g,source)];
     // photoFinal (the linear photo pass of a photographic output) reads the same glow.
     for(const m of [lens.final,lens.standardFinal,lens.photoFinal])if(m){
       if(m.uniforms?.highlights?.value!==lens.halo.texture)throw TypeError('Missing Salt highlights');
-      changes.push(patch(m,/vec3 halo=\.38\*textureLod\(highlights,[^;]+;/g,read))
+      changes.push(patch(lens,m,/vec3 halo=\.38\*textureLod\(highlights,[^;]+;/g,read))
     }
     const chain=[lens.halo,...Array.from({length:4},(_,i)=>target(lens,i))];
     const mip=lens.halo.texture.mipmapsAutoUpdate;

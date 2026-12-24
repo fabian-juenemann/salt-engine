@@ -25,5 +25,3 @@ function updateCab(mixer, pane, dashboard, side, seconds) {
 The default keys are `cabin-relay` and `cabin-sweep`. Adjust `relay` and `sweep` to share existing clip keys. A custom sweep should last 0.5 s at normal pitch. The [playback rate](https://developer.mozilla.org/en-US/docs/Web/API/AudioBufferSourceNode/playbackRate) tracks the physical stroke. The click uses two pitches for contact and release.
 
 A missing clip is drawn once into a mono [Web Audio buffer](https://developer.mozilla.org/en-US/docs/Web/API/BaseAudioContext/createBuffer) at 12 kHz. Both together take 27,168 bytes of sample storage. A mixer with insufficient free sample space skips the missing cue. The mixer enforces its normal voice budget. Updates sample the current direction and flash. Very large time steps can skip intermediate edges.
-
-Run `node --test spec/cabin-cues.test.mjs` to check cache reuse, muted startup, phase, pitch, low memory and ownership.

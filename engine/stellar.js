@@ -21,7 +21,7 @@
 //   expanding atmospheric/CME shock shell, and tilted multi-gap ringed companion.
 
 import * as T from 'three';
-import { inverseStarBody, refreshStarFrame, inverseStarRoot } from './stellar-pose.js';
+import { inverseStarBody, refreshStarFrame, faceEye, coverStar, starEye, starOutline, starPixels } from './stellar-pose.js';
 import { ImprovedNoise } from 'three/addons/math/ImprovedNoise.js';
 import { turbulenceVolume } from './turbulence.js';
 import { random, TAU } from './math.js';
@@ -2148,13 +2148,31 @@ void main() {
 }
 `;
 const OCCULTER_FS = /* glsl */ `
-uniform float uOblateXZ;
-uniform float uOblateY;
 varying vec2 vUv;
+uniform float uReach;
+uniform float uDistance;
+uniform mat3 uFrame;
+uniform vec3 uToward;
+// How far the star departs from an ellipsoid: a teardrop towards a companion, and two waves of a pulsation.
+uniform vec3 uDepart;
+// The outline of deformStar() in one direction of the disc, as the eye sees it.
+float outline(vec2 way) {
+  vec3 edge = uFrame * vec3(way, 0.0);
+  float far = 0.5;
+  for (int i = 0; i < 15; i++) {
+    float a = (float(i) - 7.0) * 0.14, c = cos(a), s = sin(a);
+    vec3 n = edge * c + uFrame[2] * s;
+    float cd = dot(n, uToward), toward = max(cd, 0.0), away = max(-cd, 0.0);
+    float r = 1.0 + uDepart.y * 0.5 * (3.0 * n.y * n.y - 1.0) + uDepart.z * (n.x * n.x - n.z * n.z)
+      + uDepart.x * (pow(toward, 3.6) * 0.82 + pow(toward, 1.8) * 0.18 + pow(away, 2.2) * 0.28 - (1.0 - cd * cd) * 0.14);
+    far = max(far, r * c * (uDistance > 0.0 ? sqrt(max(0.25, uDistance * uDistance - 1.0)) / max(0.05, uDistance - r * s) : 1.0));
+  }
+  return far;
+}
 void main() {
-  vec2 q = vUv * 1.14;
-  vec2 qe = q / vec2(max(0.7, uOblateXZ), max(0.7, uOblateY));
+  vec2 qe = vUv * uReach; // The unit circle is the outline of a round star, see coverStar().
   float r = length(qe);
+  if (r > 0.5 && any(greaterThan(abs(uDepart), vec3(0.0005)))) r /= outline(qe / r);
   float aa = max(fwidth(r), 0.004);
   const float OCC_R = 1.055;
   if (r > OCC_R + aa) discard;
@@ -2749,13 +2767,14 @@ export function makeStarAsset({
     depthWrite: false,
     depthTest: true,
     blending: T.NormalBlending,
-    uniforms: { uOblateXZ: sharedOblXZ, uOblateY: sharedOblY },
+    uniforms: { uReach: { value: 1.14 }, uDistance: { value: 0 }, uFrame: { value: new T.Matrix3() },
+      uToward: sharedTidalDir, uDepart: { value: new T.Vector3() } },
     vertexShader: OCCULTER_VS,
     fragmentShader: OCCULTER_FS
   }));
+  const shape = { rise: 0, frame: occulterMat.uniforms.uFrame.value, distance: 0, reach: 1.14 };
   const occulter = new T.Mesh(shared.glintQuad, occulterMat);
   occulter.name = `${name} Occulter`;
-  occulter.scale.setScalar(radius * 1.14);
   occulter.renderOrder = coronaOrder + 2;
   occulter.raycast = () => {};
   occulter.visible = false;
@@ -2773,9 +2792,8 @@ export function makeStarAsset({
   let lastProfileOpts = {};
   let sunNear = null;
   let manualCme = false;
-  const _rootWp = new T.Vector3();
-  const _camWp = new T.Vector3();
   const _toCam = new T.Vector3();
+  const _facing = new T.Quaternion();
 
   function applyFilterColors(profile, opts) {
     const mode = globalStarFilter;
@@ -2961,7 +2979,6 @@ export function makeStarAsset({
     baseRadius = r;
     body.scale.setScalar(r);
     glint.scale.setScalar(r * 4.2);
-    occulter.scale.setScalar(r * 1.14);
   }
 
   function setRenderOrder(bodyOrd, coronaOrd = bodyOrd + 1) {
@@ -3018,32 +3035,36 @@ export function makeStarAsset({
     const isTrue = globalStarFilter === 'true';
     let camDistLocal = 10.0;
     let projY = 2.8;
+    let covers = false;
     if (camera) {
-      const current = refreshStarFrame(root, body, camera);
-      TMP_MAT.copy(body.matrixWorld).invert();
-      _camWp.setFromMatrixPosition(camera.matrixWorld);
-      sharedEye.value.copy(_camWp).applyMatrix4(TMP_MAT);
-      camDistLocal = sharedEye.value.length();
+      refreshStarFrame(root, body, camera);
+      camDistLocal = starEye(sharedEye.value, body, camera);
       projY = camera.projectionMatrix?.elements?.[5] || 2.8;
-      loopsMat.uniforms.uAnglePerPixel.value = 2.15 / (max(1, height) * projY);
-      inverseStarRoot(root, _rootWp, current, TMP_Q, TMP_V);
-      if (glint.visible) {
-        glint.quaternion.copy(TMP_Q).multiply(camera.quaternion);
-      }
-      if (isCor && camDistLocal > 1.35) {
-        // Use the position from the same world pose as the rotation.
-        _toCam.subVectors(_camWp, _rootWp).normalize().applyQuaternion(TMP_Q);
-        const maxRad = max(sharedOblXZ.value, sharedOblY.value);
-        const shift = min(maxRad + 0.06, camDistLocal * 0.35);
-        const silScale = (camDistLocal - shift) / sqrt(max(0.25, camDistLocal * camDistLocal - 1.0));
-        occulter.position.copy(_toCam).multiplyScalar(baseRadius * shift);
-        occulter.scale.setScalar(baseRadius * 1.14 * silScale);
-        occulter.quaternion.copy(TMP_Q).multiply(camera.quaternion);
+      loopsMat.uniforms.uAnglePerPixel.value = 2.15 / (camera.isOrthographicCamera
+        ? starPixels(body, camera, camDistLocal, height) * camDistLocal : max(1, height) * projY);
+      faceEye(root, camera, _facing, _toCam);
+      glint.quaternion.copy(_facing);
+      if (isCor) {
+        // The disc covers the star as deformStar() draws it, up to the slow lobes of a giant.
+        const pulse = sharedPulseAmp.value > 0.0005, phase = sharedPulsePhase.value;
+        const swell = 1 + (pulse ? sharedPulseAmp.value * sin(phase) : 0);
+        const waves = pulse && sharedPulseNonRad.value > 0.001 ? sharedPulseNonRad.value / swell : 0;
+        const depart = occulterMat.uniforms.uDepart.value;
+        depart.set(sharedTidalAmp.value > 0.0005 ? sharedTidalAmp.value / swell : 0, waves * sin(phase * 1.5), waves * cos(phase * 2));
+        shape.rise = depart.x + 1.5 * waves;
+        // The star at the height of its pulsation, so that the disc does not come and go with it.
+        const peak = 1 + (pulse ? sharedPulseAmp.value + 1.5 * sharedPulseNonRad.value : 0) + (sharedTidalAmp.value > 0.0005 ? sharedTidalAmp.value : 0);
+        // Closer in, the eye would stand too close to the edge for a disc.
+        if (camDistLocal > 1.35 * peak * max(sharedOblXZ.value, sharedOblY.value)) {
+          covers = coverStar(occulter, root, body, camera, sharedOblXZ.value * swell, sharedOblY.value * swell, 1.14, shape)
+            && starOutline(body, camera, sharedOblXZ.value * peak, sharedOblY.value * peak, height) >= 16;
+          occulterMat.uniforms.uReach.value = shape.reach;
+          occulterMat.uniforms.uDistance.value = shape.distance;
+        }
       }
     }
-    const apparentPx = (max(1, height) * projY) / max(0.5, camDistLocal);
     const vis = uCoronaInt.value > 0.002 && bodyMat.uniforms.uIntensity.value > 0.002;
-    const showOcc = isCor && vis && apparentPx >= 16 && camDistLocal > 1.35;
+    const showOcc = isCor && vis && covers;
     occulter.visible = showOcc;
     if (bodyMat.uniforms.uFilterMode) {
       bodyMat.uniforms.uFilterMode.value = showOcc ? 2.0 : (globalStarFilter === 'halpha' ? 1.0 : 0.0);
@@ -3059,8 +3080,9 @@ export function makeStarAsset({
         coronaMat.uniforms.uCmePhase.value = 0.0;
       }
     }
-    corona.visible = vis && coronaMat.uniforms.uBaseIntensity.value > 0.002;
-    loops.visible = !isTrue && vis && (loopsMat.uniforms.uLoopIntensity.value > 0.002 || loopsMat.uniforms.uSpiculeIntensity.value > 0.002);
+    // Next to an uncovered disc no camera sees the corona or the prominences.
+    corona.visible = vis && (!isCor || showOcc) && coronaMat.uniforms.uBaseIntensity.value > 0.002;
+    loops.visible = !isTrue && (!isCor || showOcc) && vis && (loopsMat.uniforms.uLoopIntensity.value > 0.002 || loopsMat.uniforms.uSpiculeIntensity.value > 0.002);
     loopsMat.uniforms.uIntensity.value = isTrue ? 0.0 : uCoronaInt.value;
     glint.visible = !showOcc && vis && (glintMat.uniforms.uOuterGlow.value > 0.002 || uDiffraction.value > 0.002);
   }

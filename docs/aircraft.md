@@ -132,7 +132,7 @@ Simulation runs in fixed steps of 1/120 s. At 30 FPS this is typically four step
 
 A parked aircraft pauses its simulation clock. Throttle or changed control inputs wake it. While parked, a small deadband prevents near-zero steering noise from keeping physics awake; once active, full input resolution is preserved. Call `wake()` after external changes to ground or wind. The wind function receives simulated time, which also stops when the clock is paused.
 
-`node --test spec/aircraft.test.mjs` compares the same input sequence at 30, 60, and 144 Hz, including restarting from a parked state. Additional tests cover airflow, stall, attitudes, takeoff, approach, suspension, wet surfaces, braking distance, thin obstacles, and frame-time spikes. Tests run on the CPU; the rendering cost of any specific scene must be measured separately.
+The rendering cost of any specific scene must be measured separately on the target device.
 
 ## Model and References
 

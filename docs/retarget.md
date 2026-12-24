@@ -182,7 +182,7 @@ The application supplies contact timings, orientations, and markers, and remains
 
 ## Measurements
 
-The records in `checks/retarget.json` include hashes of both GLBs, raw benchmark batch times, contact errors, and environment details. Tests use only the project models and synthetic skeletons. Results apply strictly to Salt and make no claims about the runtime performance or implementation of GTA VI.
+The measurement records include hashes of both GLBs, raw benchmark batch times, contact errors, and environment details. Tests use only the project models and synthetic skeletons. Results apply strictly to Salt and make no claims about the runtime performance or implementation of GTA VI.
 
 ### Walking, sitting, and bracing on the real mesh
 
@@ -231,10 +231,3 @@ The second benchmark used 21-joint skeletons with 16 warmup batches and 88 measu
 | Unchanged seated pose, cached solution | 1.75 | 1.56 | 2.34 |
 
 Including warmup, joint rotations remained exact across 13,312 forced recalculations and 13,312 cached skips. The minified module bundle including its internal helpers measured 18,910 bytes, or 6,535 bytes gzipped, with Three.js and its add-ons externalized.
-
-You can reproduce these checks in the development directory.
-
-```sh
-node --test spec/retarget.test.mjs
-node tools/check-retarget.mjs
-```

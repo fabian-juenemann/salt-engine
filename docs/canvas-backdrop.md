@@ -25,4 +25,4 @@ The sky cache is rebuilt on resize or when the projected moon changes. An auxili
 
 ## Checks
 
-Run `node --test spec/canvas-backdrop.test.mjs`. Look for an opaque foreground object matching the clear colour, one presentation per draw and no readback from the visible canvas. Call `dispose()` to release the cache and CPU buffers.
+Look for an opaque foreground object matching the clear colour, one presentation per draw and no readback from the visible canvas. Call `dispose()` to release the cache and CPU buffers.

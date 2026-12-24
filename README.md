@@ -31,7 +31,7 @@ You compose plain ES modules or editable scenes, bundle them into a static folde
 | **Integrated-GPU first** | Shared GPU-memory leasing (`ImageBank`), automatic `DeviceBudget`, adaptive quality tiers (`full` / `lean`), subrect resolution scaling, `Stage` frame pacing, resumable idle shader prewarming targeting the active HDR pass (`./prewarm`), HDR filmic post-processing (`LensPass` with ACES Filmic tone mapping, restrained bloom, `LensGlare`), universal resolution and aspect-ratio framing (`./viewport`), and an optional CPU Canvas 2D fallback (`./fallback`) when WebGL2 is unavailable. |
 | **Code Mode (MCP & CLI)** | Instead of dumping dozens of tool schemas into an agent's context window, `salt mcp` defaults to **Code Mode** with just **2 tools**: `salt_sdk` and `salt_code`. An agent reads one compact `6.1 KB` typed TypeScript SDK once, then batches multi-step searches, scene edits, builds, headless captures, shader checks, and audits across **50 `salt.*` methods** and **10 built-in workflows** in a single JS call - returning only the compact summary. (`--legacy-tools` exposes individual tools when needed.) |
 | **Headless & easy for agents** | Built so AI coding agents can build, render, inspect, and verify without flying blind. Ships with `llms.txt`, `LLMS.md`, `manifest.json`, and `salt.browser()` (`start`, `eval`, `wait`, `shot`, `scrub`, `click`, `key`, `viewport`, `reload`, `status`, `stop`, powered by optional `playwright-core`), a live inspection rig (`rig.inspect`, `rig.tune`, `rig.shaderHealth`, `rig.lightMeter`, `rig.sightlines`, `rig.scaleAudit`, `rig.memoryGuard`, `rig.spatialMap`, `rig.audit`, `rig.photo`), plus `capture`, `verify`, `ablate`, `sweep`, `playtestBot`, `cinemaBoard`, and `crossDeviceMatrix`. |
-| **Modular imports** | Salt 2.2.0 has 454 public paths, including 441 typed paths, and four explicitly blocked paths. Modules are marked side effect free. The required peer is `three@0.187.0`. |
+| **Modular imports** | Salt 2.3.0 has 470 public paths, including 456 typed paths, and four explicitly blocked paths. Modules are marked side effect free. The required peer is `three@0.187.0`. |
 
 Also included: procedural astronomy and world modules (`./stellar` with 12 HDR-calibrated star archetypes and Pecaut-Mamajek `(BP-RP)` physics, `./galaxy-warped`, `./black-hole` geodesic Schwarzschild lensing, `./globe`, `./deep-field`, `./qc-audit`), 2-finger pinch tracking (`./pinch`), synchronous PNG screenshot capture (`./screenshot`), lazy-upgrading cubemap skyboxes (`./cubemap-sky`), parametric hard-surface CAD (`salt sculta`), offline asset packing (`salt pack`), flora, weather, water, acoustics, and 44 compact `.motion` skeletal clips.
 
@@ -46,13 +46,29 @@ Salt Engine is the engine used to build [**When Stars Grow Dark**](https://githu
 
 ## Measured footprint
 
-The 2.2.0 WebGL core sample bundles `Stage`, `features` and `LensPass` from the root with `DeviceBudget` from `saltkit-webgl/device-budget`. With Three.js external, esbuild 0.28.2, ES2022, ESM and minification, the sample measures 189,543 bytes or 65,362 bytes with gzip level 6. The complete package exposes 441 typed paths. The size of an application depends on which modules and assets it uses.
+The 2.2.0 WebGL core sample bundles `Stage`, `features` and `LensPass` from the root with `DeviceBudget` from `saltkit-webgl/device-budget`. With Three.js external, esbuild 0.28.2, ES2022, ESM and minification, the sample measures 189,543 bytes or 65,362 bytes with gzip level 6. The complete package exposes 456 typed paths. The size of an application depends on which modules and assets it uses.
 
 The [Milky Way measurements](MILKY-WAY.md#construction-and-memory) compare the 2.1.0 and 2.2.0 build times and array buffers. The larger model is more expensive to generate. Test [GPU timing, frame reuse and the visible portion of the volume](docs/astronomical-scenes.md) at the intended resolution on your device.
 
-## New in 2.2.0
+## New in 2.3.0
 
-[Astronomical scenes](docs/astronomical-scenes.md) can resolve a distant point into a galaxy, keep the same sight line across large changes of scale and reverse a passage through a stellar field. [Filament fields](docs/filament-field.md) and projected point selection use compact buffers. Camera and scene revisions let unchanged volume passes rest. Shared stellar resources, upload cancellation and shader variants have explicit lifetime and cache checks.
+- `saltkit-webgl/star-field` streams and renders star catalogues with millions of entries while keeping undrawn light as glow ([Millions of stars from a catalogue](docs/star-field.md)).
+- `saltkit-webgl/star-cells` performs the same octree star selection without a renderer ([Millions of stars from a catalogue](docs/star-field.md)).
+- `saltkit-webgl/surface-approach` moves a camera smoothly from a framed view of a body down to its surface and fades nearby layers ([Fly down to a surface](docs/astronomical-scenes.md#fly-down-to-a-surface)).
+- `saltkit-webgl/recede` dims all scene groups except the active focus in place without redrawing geometry ([Letting parts of a scene step back](docs/astronomical-scenes.md#letting-parts-of-a-scene-step-back)).
+- `saltkit-webgl/point-triangles` draws large static point clouds as culled triangles per point while keeping the original `Points` object ([Volume and point rendering](docs/astronomical-scenes.md#volume-and-point-rendering)).
+- `saltkit-webgl/foil` renders creased foil via LEAN mapping and anti-aliased thin lines ([Foil and thin lines](docs/foil.md)).
+- `saltkit-webgl/smooth-edges` renders selected opaque objects with multisampling into a tight view region without multisampling the full scene ([Smooth edges](docs/smooth-edges.md)).
+- `saltkit-webgl/steady-marks` keeps small point sprites and thin lines steady under subpixel motion without temporal history ([Points and lines](docs/steady-marks.md)).
+- `saltkit-webgl/still-image` settles a resting view into the mean of 13 shifted frames before stopping the stage ([A still image at rest](docs/lens.md#a-still-image-at-rest)).
+- `saltkit-webgl/tone` adds hue-preserving, luminance and neutral tone curves for `LensPass` ([Tone curves](docs/tone.md)).
+- `saltkit-webgl/point-spread` supplies the human-eye point spread function used by `LensGlare` eye response ([The response of an eye](docs/glare.md#the-response-of-an-eye)).
+- `saltkit-webgl/block-textures` encodes loaded textures into BC7, BC5 or BC4 blocks on the GPU a slice per frame with error checks ([Block compression while loading](docs/block-textures.md)).
+- `saltkit-webgl/reference-image` renders a 256-sample reference image for visual comparisons ([Same picture, less time](docs/picture-proof.md)).
+- `saltkit-webgl/picture-distance` measures FLIP image distance, star losses, shifts and motion artefacts against a reference ([Same picture, less time](docs/picture-proof.md)).
+- `saltkit-webgl/ab-timing` runs interleaved A/B GPU timing rounds and reports statistically grounded verdicts ([Same picture, less time](docs/picture-proof.md)).
+
+See [CHANGELOG.md](CHANGELOG.md) for the full 2.3.0 list, including updates to the Milky Way, sky light, globe, star rendering and loading.
 
 For a source checkout, install the development dependencies with `npm install --ignore-scripts`. Run `npm test` to check the engine and TypeScript examples. Run `npm run check:package` to verify the package inventory, public imports and generated API reference. These checks do not start a browser.
 
@@ -72,7 +88,7 @@ For a local sibling checkout, pass `--install-links` so npm copies the package n
 npm install --install-links file:../salt-engine three@0.187.0
 ```
 
-Or install from a local tarball (`npm install ./saltkit-webgl-2.2.0.tgz three@0.187.0`). Optional peers (`cannon-es`, `three-mesh-bvh`, `sharp`, `playwright-core`, `@types/three`) are only needed for the modules or offline headless tools that use them.
+Or install from a local tarball (`npm install ./saltkit-webgl-2.3.0.tgz three@0.187.0`). Optional peers (`cannon-es`, `three-mesh-bvh`, `sharp`, `playwright-core`, `@types/three`) are only needed for the modules or offline headless tools that use them.
 
 ### Minimal example
 
@@ -131,7 +147,7 @@ Built-in 1-call workflows (`salt.workflows()` / `salt.run(name)`): `orient-and-p
 | `dist/` | Indexed AI reference (`ai-reference.json`) and `44` compact `.motion` skeletal animation clips with credits. |
 | `tools/` | Client (`salt-client.mjs`), package generator and validation tools. |
 | `llms.txt` / `LLMS.md` / `API.md` | Agent-first entrypoints and API reference. |
-| `manifest.json` | Machine-readable subpath index (454 public paths) and SHA-256 inventory of files shipped in the package. |
+| `manifest.json` | Machine-readable subpath index (470 public paths) and SHA-256 inventory of files shipped in the package. |
 | `LICENSE` / `NOTICE.txt` | Apache-2.0 licence and complete upstream third-party notices. |
 
 ## Honest limits
@@ -147,8 +163,18 @@ Built-in 1-call workflows (`salt.workflows()` / `salt.run(name)`): `orient-and-p
 
 - [Install and run](docs/install.md)
 - [Drawing large astronomical scenes](docs/astronomical-scenes.md)
+- [Millions of stars from a catalogue](docs/star-field.md)
+- [Milky Way model](MILKY-WAY.md)
+- [Foil and thin lines](docs/foil.md)
+- [Smooth edges](docs/smooth-edges.md)
+- [Points and lines in motion](docs/steady-marks.md)
+- [Tone curves](docs/tone.md) · [Lens glare and eye response](docs/glare.md)
+- [Block compression while loading](docs/block-textures.md)
+- [Sky light](docs/sky-lut.md)
+- [Visual and GPU timing checks](docs/picture-proof.md)
 - [API reference](API.md)
 - [AI / MCP guide](LLMS.md) · [Compact index](llms.txt)
+- [Changelog](CHANGELOG.md)
 - [Provenance and distribution](docs/provenance.md)
 - [Third-party notices](NOTICE.txt)
 

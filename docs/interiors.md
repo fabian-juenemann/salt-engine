@@ -56,6 +56,6 @@ On teardown, remove the created meshes from the scene and call `dispose()` on ea
 
 ## Verification in the source repository
 
-`node --test spec/interiors.test.mjs spec/batches.test.mjs` tests instancing, growth bounds, invalid parameters, axes, and corners. `node tools/check-interiors.mjs` also evaluates intersections on the GPU and compares them against an independently constructed camera reference across perspective, orthographic, and combined non-uniform scales. The color test grids contain 64 and 256 windows, and the 1080p comparison draws 4,096 panes in a single draw call. That measurement covers only the test-scene windows including surface lighting; the walkthrough in "Kai 17" also includes traffic, pedestrians, clouds, and reflections.
+In a 1080p comparison drawing 4,096 panes in a single draw call, the measurement covered only the test-scene windows including surface lighting; the walkthrough in "Kai 17" also includes traffic, pedestrians, clouds, and reflections.
 
 Upstream sources and modifications for the two MIT-licensed window techniques are listed in [Provenance](provenance.md).

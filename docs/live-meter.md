@@ -37,4 +37,4 @@ Frame rings and observers exist only during active measurement. The last five se
 
 ## Checks
 
-Run `node --test spec/live-meter.test.mjs spec/live-meter-gpu.test.mjs`. Close or hide a running view and confirm observer cleanup, then switch to an unrelated canvas and verify that no older interaction or device label appears.
+Close or hide a running view and confirm observer cleanup, then switch to an unrelated canvas and verify that no older interaction or device label appears.

@@ -53,4 +53,4 @@ const slope = join(2.4, bearing, 1.25)
 
 Use the join within the specified interval and your original samples outside it. One-sided finite differences estimate endpoint velocities and curvatures. The corrections can overshoot. Keep denominators away from zero and inspect the projected motion at both boundaries. This method interpolates a measured signal and does not infer collisions.
 
-Run `node --test spec/scale-track.test.mjs spec/voyage-transitions.test.mjs` to check the numeric path, continuity at chapter boundaries, reverse seeking and projected motion on desktop and phone aspect ratios.
+Run `node --test tests/scale-flight.test.mjs` to check the numeric path, continuity at joins and reverse seeking.

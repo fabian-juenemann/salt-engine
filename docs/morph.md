@@ -40,7 +40,7 @@ export function packFace(table, index, xyz, normals, uv, smileId, blinkId) {
 
 Pass every vertex stream, including joint weights, tangents and colors when present, as a dense typed array. Remap any external vertex references with `newId = part.remap[oldId]`. The index order of triangles is preserved. Reserve build memory for the inputs and their replacement copies. A schema change or another level of detail needs its own remap.
 
-In the portrait mouth mesh, grouping 558 of 10,313 vertices reduced the measured position and normal uploads from 247,512 to 13,392 bytes per frame in a resting expression with small lip movement. The buffer allocations themselves remain the same size. A full jaw movement can still touch most of the mesh. The source fixture `node tools/check-morph-stream.mjs` intercepts WebGL buffer writes for these two attributes, checks ten rendered poses by pixel hash and compares 180 moving frames. See the [packing comparison](../checks/morph-stream-order.json) and the [current transfer report](../checks/morph-stream.json).
+In the portrait mouth mesh, grouping 558 of 10,313 vertices reduced the measured position and normal uploads from 247,512 to 13,392 bytes per frame in a resting expression with small lip movement. The buffer allocations themselves remain the same size. A full jaw movement can still touch most of the mesh.
 
 ## Rest shape
 

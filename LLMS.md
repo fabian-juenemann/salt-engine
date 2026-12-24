@@ -235,7 +235,7 @@ To audit an unfamiliar installation, use `{"id":"performance-discovery"}`. Its N
 
 A WebGL [Stage](docs/runtime.md) defaults to `{fps:0, adaptive:true, minFps:30}`. It follows browser refresh and uses 30 FPS as a resolution target. Compare actual render pixels, CPU and GPU timings, longest frame and worst second. Report missing counters as unknown. A capture or plan alone cannot establish a frame rate.
 
-## Photorealism & Zero-Loss Optimization Playbook (Salt 2.0)
+## Photorealism & Zero-Loss Optimization Playbook (Salt 2.3.0)
 
 Measured on integrated RDNA3 GPUs (`1920x914` HiDPI @ `dpr = 1.5`, 30 FPS target). Apply these defaults in every `photoreal30` scene and reinvest freed GPU headroom into higher resolution (`scale = 1.0`), richer assets, or `ssr: { quality: 'high' }`:
 

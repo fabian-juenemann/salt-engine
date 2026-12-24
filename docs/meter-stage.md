@@ -46,4 +46,4 @@ The adapter chooses fixed output before allocating a first automatic buffer. In 
 
 ## Checks
 
-Run `node --test spec/meter-stage.test.mjs spec/browser-edge.test.mjs`. Inspect the first buffer allocation, input coordinates at different scales, restoration after a hidden resize and the absence of a persistent update loop.
+Inspect the first buffer allocation, input coordinates at different scales, restoration after a hidden resize and the absence of a persistent update loop.

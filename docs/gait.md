@@ -75,7 +75,7 @@ At bind time, the module inspects sole vertices on the `SkinnedMesh` instances. 
 
 For crowds, pre-baked cycles shared per rig are often enough. Evaluate poses without a path. For walking, store phases 0, 0.11, 0.5, and 0.61 in addition to regular intervals, and account for the actual spacing when interpolating. A character copy on a tight curve needs its own stance-foot corrections.
 
-The CPU test `node --test spec/gait.test.mjs` verifies both real skins and joint matrices. The benchmark ran two cycles along an arc of radius 2.06 m followed by a straight line, using 144 intervals per cycle and an initial phase offset of 0.228. Baseline values come from the earlier version of `examples/actors/stride.js`, SHA-256 `8717fd450d1a1602447740ef6c49fe2fa980d07f2037239dfe66bf4c469785f9` with LF line endings. Each version uses its own contact windows.
+The benchmark ran two cycles along an arc of radius 2.06 m followed by a straight line, using 144 intervals per cycle and an initial phase offset of 0.228. Baseline values come from the earlier version of `examples/actors/stride.js`, SHA-256 `8717fd450d1a1602447740ef6c49fe2fa980d07f2037239dfe66bf4c469785f9` with LF line endings. Each version uses its own contact windows.
 
 | Rig and motion | Peak contact slide before / now (mm) | Peak ground penetration before / now (mm) | Peak vertical hip acceleration before / now (m/s²) |
 |---|---:|---:|---:|

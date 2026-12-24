@@ -49,14 +49,7 @@ A tiled single-channel 256 × 256 texture supplies the base pattern. A pre-shuff
 
 ## Verification
 
-```powershell
-node --test spec/hares.test.mjs
-node tools/check-hares.mjs
-```
-
-The CPU test covers bone weights, memory cleanup, slope stability, dry spawn placement, deterministic decisions, camera distance, and flight trajectory. During landing, it compares the world positions of both front paws in 1/240 s steps.
-
-The browser test renders the fixed-seed build locally in Chrome. [Measurements](../checks/hares.json) along with [watch](../checks/hares-watch.jpg), [graze](../checks/hares-graze.jpg), and [hop](../checks/hares-hop.jpg) use a dedicated test patch. GPU time covers the full test scene including a 1024² shadow map per frame. The integrated water and vegetation appear separately in the nature example.
+Measurements were recorded locally in Chrome on a dedicated test patch for watch, graze and hop views. GPU time covers the full test scene including a 1024² shadow map per frame. The integrated water and vegetation appear separately in the nature example.
 
 With seed 1954, the pair occupies 2,534,666 bytes in shared geometry buffers. Each animal's body has 23,504 triangles and up to 14,627 guard hairs, excluding the 11 × 17 contact-shadow grid under each animal and textures.
 

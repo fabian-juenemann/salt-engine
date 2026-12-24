@@ -102,21 +102,3 @@ style](./bound-fibres.md) on any other character. The optional helper
 follows bone motion and blend shapes. It has no secondary physics or
 strand-shadow pass. The original texture remains visible under the strands
 and replaces them for small screen sizes.
-
-## Validation
-
-- `node --test spec/adult.test.mjs` checks the asset hash, map sizes, skin,
-  loops, 401 sole samples per clip, gaze, blink, transitions, quantization
-  and protection against shared mutation.
-- `node tools/check-actor.mjs` runs the real controls and both models in
-  desktop Chrome, then checks the adult page with touch emulation and
-  reduced motion. It checks rendered differences for blink, hair and skin
-  light. See [desktop](../checks/actor-studio.jpg) and
-  [mobile emulation](../checks/actor-mobile.jpg).
-- `node tools/measure-actor.mjs` measures [native resolutions](../checks/actor.json).
-  It builds an isolated test page with the same animated scene and a
-  full-viewport canvas. It captures [portrait](../checks/actor-portrait.jpg),
-  [painted base](../checks/actor-painted.jpg), [profile](../checks/actor-profile.jpg),
-  [full figure](../checks/actor-whole.jpg), [wave](../checks/actor-wave.jpg)
-  and [walk](../checks/actor-walk.jpg). The production lab shares screen
-  space with its controls and caps the drawing buffer separately.

@@ -58,7 +58,7 @@ function afterDraw(intervalMs, freshGpuMs, cpuMs, refreshMs) {
 ## How the Controller Decides
 
 1. Three consecutive large overruns can trigger an immediate downscale. When intervals vary strongly and no GPU timing is available, a fourth frame confirms the drop. A single long interval in a normal alternating short/long display cadence must not trigger this path on its own.
-2. Otherwise, eight intervals are evaluated. For the short decision window, the two longest intervals and one peak each from CPU and GPU timings are trimmed; minor overruns typically require a second window. Across 32 intervals, surpluses and repeated drops are also tallied so periodic single-frame drops (which would always be trimmed as the longest sample in the short window) still get caught. When one or two sharp outliers occur, at least one full frame budget of cumulative deficit must remain across 32 intervals after trimming. If CPU time exceeds the frame budget in more than two intervals, this extra attempt is skipped. The [counter-test](../checks/ring-budget.json) also illustrates the limit of this mechanism: when frame intervals cannot change, frame rate stays unchanged despite a single resize.
+2. Otherwise, eight intervals are evaluated. For the short decision window, the two longest intervals and one peak each from CPU and GPU timings are trimmed; minor overruns typically require a second window. Across 32 intervals, surpluses and repeated drops are also tallied so periodic single-frame drops (which would always be trimmed as the longest sample in the short window) still get caught. When one or two sharp outliers occur, at least one full frame budget of cumulative deficit must remain across 32 intervals after trimming. If CPU time exceeds the frame budget in more than two intervals, this extra attempt is skipped. The counter-test also illustrates the limit of this mechanism: when frame intervals cannot change, frame rate stays unchanged despite a single resize.
 3. Target pixel area is derived from available time and measured work, and its square root gives the new axis scale. Each downscale targets 72 to 96 percent of the current side length, clamped by `minScale`. After an additional sample point, a resolution-independent work fraction can be estimated. The original area rule comes from Afterlight WebXR; attribution is listed in [NOTICE.txt](../NOTICE.txt).
 4. Eight presentations are ignored after a downscale and four after an upscale, because in-flight frames and freshly allocated buffers can briefly reflect the previous state. `Stage` also discards stale GPU queries on resize.
 5. With proven headroom, quality can step up after 1.2 seconds of evaluated frame time; weaker evidence requires at least 3.6 seconds. A failed upscale reverts to the last proven scale, and further retries require changed measurements or an explicit scene change.
@@ -69,7 +69,7 @@ At 30 Hz without a GPU timing signal, an unloaded scene can continue reporting t
 
 ## Model Simulations
 
-The [reproducible traces](../checks/budget-traces.json) compare the frozen [previous version](../spec/budget-reference.mjs) against the current class. In the baseline model, CPU and GPU overlap, 80 percent of GPU work scales with pixel area, and presentations snap to integer display refreshes. Ten display rates span 30 to 240 Hz, with GPU timings delayed by one or three frames, arriving every frame, every fourth frame, or not at all.
+The simulation traces compare the frozen previous version against the current class. In the baseline model, CPU and GPU overlap, 80 percent of GPU work scales with pixel area, and presentations snap to integer display refreshes. Ten display rates span 30 to 240 Hz, with GPU timings delayed by one or three frames, arriving every frame, every fourth frame, or not at all.
 
 Each of the 4,800 combinations ran for 540 intervals, with final metrics measured over the last 180. In 2,364 combinations, an interval of at most 331/3 ms was achievable at minimum scale even under the worst modeled timing jitter.
 
@@ -93,7 +93,7 @@ JavaScript overhead increased. Across nine local runs of 262,144 calls each in N
 
 In the initial browser comparisons, both controllers resized immediately after drawing. [The resize-switch investigation](budget-switches.md) documents the presentation glitch discovered there and re-runs the comparison with the corrected order. The numbers below record the starting baseline.
 
-The [desktop log](../checks/budget-browser.json) captures real intervals between drawn frames in Chrome 158 on Windows using ANGLE over Direct3D 11 on AMD Radeon Graphics. Output started at 1,920 x 1,080 with no FPS cap, loaded by a single fullscreen shader quad. After warm-up, the chosen loop count yielded a median calibrated GPU time of 47.31 ms at full size. Both variants received the same shader and load curve, and the legacy comparison preserves its 16-frame startup delay.
+The desktop log captures real intervals between drawn frames in Chrome 158 on Windows using ANGLE over Direct3D 11 on AMD Radeon Graphics. Output started at 1,920 x 1,080 with no FPS cap, loaded by a single fullscreen shader quad. After warm-up, the chosen loop count yielded a median calibrated GPU time of 47.31 ms at full size. Both variants received the same shader and load curve, and the legacy comparison preserves its 16-frame startup delay.
 
 | Desktop test | Intervals | Over 34 ms (before) | Over 34 ms (new controller) | Slowest second (before) | Slowest second (new controller) |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -108,7 +108,7 @@ After 112 heavy frames without a GPU signal, the new controller recovered to ful
 
 For brief load spikes, the benefit is less certain. In the desktop test with 28 heavy frames and hidden GPU timings, downscaling hurt: the previous version stayed at full size throughout and had six fewer slow intervals. Work already queued on the GPU and the cost of resizing can outlast a short burst. When GPU timings were hidden, real queries continued running for independent measurement while the budget received `0`.
 
-In [four additional comparison pairs](../checks/budget-bursts.json), each variant went first twice. Calibration measured 48.53 ms, and all eight runs then used the same 28-heavy-frame shader burst with hidden GPU timings.
+In four additional comparison pairs, each variant went first twice. Calibration measured 48.53 ms, and all eight runs then used the same 28-heavy-frame shader burst with hidden GPU timings.
 
 | Metric across four runs | Previous | New controller |
 | --- | ---: | ---: |
@@ -122,7 +122,7 @@ Slow-interval counts dropped in all four pairs, while the slowest one-second win
 
 ## Mobile Viewport and Image Quality
 
-For the [mobile viewport test](../checks/budget-mobile.json), Chrome emulated touch and a device pixel ratio of 1.75 on the same desktop GPU, starting with an 844 x 390 drawing buffer. This measures a smaller viewport rather than real phone performance.
+For the mobile viewport test, Chrome emulated touch and a device pixel ratio of 1.75 on the same desktop GPU, starting with an 844 x 390 drawing buffer. This measures a smaller viewport rather than real phone performance.
 
 Calibration gave a median GPU time of 49.63 ms. At startup, intervals over 34 ms fell from 83 to 7, and the first resize occurred at 266.7 ms instead of 3,899.7 ms. Over the last 84 intervals, mean FPS rose from 30.92 to 37.90 and per-second minimum from 29 to 37. Across the full startup including the first resize, the minimum was 29 versus 18 previously. After sustained load without a GPU signal, the new controller returned to full size while the previous version stopped at 88 percent axis scale.
 
@@ -137,7 +137,7 @@ On the smaller canvas, the pattern diverges more noticeably from the reference. 
 
 ## Comparison After the Fix
 
-In the [desktop measurement](../checks/budget-current-browser.json) and [mobile viewport measurement](../checks/budget-current-mobile.json), both comparison arms now share the same order: size changes are applied right before the next draw. The legacy controller still keeps its original 16-frame startup wait. The numbers below compare both controllers under identical presentation order; the [separate switch-timing comparison](budget-switches.md) holds the controller constant instead.
+In the desktop measurement and mobile viewport measurement, both comparison arms now share the same order: size changes are applied right before the next draw. The legacy controller still keeps its original 16-frame startup wait. The numbers below compare both controllers under identical presentation order; the [separate switch-timing comparison](budget-switches.md) holds the controller constant instead.
 
 Recalibration measured a median GPU time of 48.64 ms at 1,920 x 1,080 and 49.92 ms at 844 x 390. Again, the mobile run used desktop-GPU emulation, and frame rates remained uncapped in both runs.
 
@@ -160,19 +160,3 @@ The final window met the target in both viewports, while individual seconds duri
 | 112 heavy frames without GPU signal (420 intervals total) | 96 | 20 | 37 | 12 |
 
 After all three load transitions, the new controller returned to full resolution, whereas the legacy controller ended five of the six runs at reduced size. Under light load, full resolution was preserved in both viewports: all four light control runs averaged roughly 60 FPS with at least 59 frames in the weakest one-second window.
-
-## Reproducing the Measurements
-
-Run these commands from the project root. The browser tests use Chrome, a local test server, and the shared GPU measurement queue. Calibration requires WebGL2 with the timer query extension, though the controller itself works without it. JSON logs include SHA-256 checksums of the measured sources.
-
-Without `--at-end`, the browser benchmarks write `budget-current-browser.json` and `budget-current-mobile.json`. Passing `--at-end` reproduces the legacy order and is also used by the repeated short-burst test. Re-running overwrites the corresponding log under `checks`; GPU load and measurements vary between runs.
-
-```sh
-node --test spec/budget.test.mjs spec/pacer.test.mjs spec/runtime.test.mjs spec/resources.test.mjs spec/worker-stage.test.mjs spec/upload-queue.test.mjs
-node tools/check-budget-traces.mjs
-node tools/check-budget.mjs
-node tools/check-budget.mjs --mobile
-node tools/check-budget.mjs --at-end
-node tools/check-budget.mjs --at-end --mobile
-node tools/check-budget-bursts.mjs
-```

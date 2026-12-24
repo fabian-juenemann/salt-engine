@@ -46,4 +46,4 @@ System sampling is opt-in. The host must be `localhost` or `127.0.0.1` and inclu
 
 ## Checks
 
-Run `node --test spec/meter-panel.test.mjs spec/live-meter-gpu.test.mjs`. Verify F2, screen filling, automatic restoration, a clean unmount and zero streams without explicit opt-in.
+Verify F2, screen filling, automatic restoration, a clean unmount and zero streams without explicit opt-in.

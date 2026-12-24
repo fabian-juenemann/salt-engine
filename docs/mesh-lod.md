@@ -84,14 +84,12 @@ original sphere for all variants. Include margin for hysteresis and effects
 such as displacement. The error metric includes appearance and estimates
 geometric deviation. It gives no strict screen-space or Hausdorff guarantee.
 
-## Local verification
+## Local measurements
 
-`node --test spec/mesh-lod.test.mjs` exercises hard edges, groups, split UVs,
-locked vertices, compact arrays and rejection paths. `node tools/mesh-lod.mjs`
-refreshes [the CPU report](../checks/mesh-lod.json). This takes five builds
-after WebAssembly initialization per fixture. A separate three-mesh-bvh check
-measures closest triangles for 1,024 seeded, area-stratified points in each
-direction. Timings exclude these measurements, file loading and rendering.
+The CPU timings below take five builds after WebAssembly initialization per
+fixture. A separate three-mesh-bvh check measures closest triangles for
+1,024 seeded, area-stratified points in each direction. Timings exclude
+these measurements, file loading and rendering.
 
 | Fixture | Source triangles | Coarsest triangles | Source bytes | Coarsest bytes | Peak sampled offset / scale | Median build |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |

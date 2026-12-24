@@ -29,7 +29,7 @@ export function features(canvas,{context,pixelRatio=globalThis.devicePixelRatio|
   caps.colorFloat=supported.has('EXT_color_buffer_float')||supported.has('EXT_color_buffer_half_float');
   caps.linearFloat=supported.has('OES_texture_float_linear');
   caps.parallelCompile=supported.has('KHR_parallel_shader_compile');caps.query=supported.has('EXT_disjoint_timer_query_webgl2');
-  for(const [name,ext] of [['astc','WEBGL_compressed_texture_astc'],['etc2','WEBGL_compressed_texture_etc'],['bc7','EXT_texture_compression_bptc'],['s3tc','WEBGL_compressed_texture_s3tc'],['pvrtc','WEBGL_compressed_texture_pvrtc']]){
+  for(const [name,ext] of [['astc','WEBGL_compressed_texture_astc'],['etc2','WEBGL_compressed_texture_etc'],['bc7','EXT_texture_compression_bptc'],['rgtc','EXT_texture_compression_rgtc'],['s3tc','WEBGL_compressed_texture_s3tc'],['pvrtc','WEBGL_compressed_texture_pvrtc']]){
     if(supported.has(ext))caps.compressed.push(name)
   }
   return caps

@@ -49,5 +49,3 @@ const peaks = previews.get(row)
 `capture(row, buffer, bins?)` upgrades a thumbnail once per recording. Default resolution is 140 bins per second, bounded to 120 through 2400 and the available sample count and byte limit. Repeated captures reuse the first reduction. The least recently used entry leaves first. Treat peak arrays as read-only. The cache keeps no source buffer. Inspect `bytes`, `size`, `captured` or `hasPCM(row)`, then call `clear()` on teardown.
 
 To draw a thumbnail in a canvas's backing pixels, set its fill style and call `waveformBars(ctx, peaks, {sourceSeconds:row.duration, seconds:clip.duration, level:t => trackLevel(clip,t)})`. Import `trackLevel` from [score-editor](score-editor.md). A shorter window trims the source. A longer one repeats it. The optional `level` is a linear gain or a local-time function. `gain` multiplies the displayed height. `step`, `offsetPixels`, `barWidth` and `minimum` use pixels. `maximum` is a fraction of half the canvas height.
-
-Run `node --test spec/audio-scope.test.mjs spec/score.test.mjs` to verify routing, FFT selection, pause, CSS writes, stereo peaks, digest mismatch, bounded storage and lease cleanup.

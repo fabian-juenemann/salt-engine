@@ -68,7 +68,7 @@ Each sample renders real geometry from an off-axis camera. A subpixel offset int
 
 The scene target is linear RGBA16F. For two views the first image is saved in its original half-float format and the shader averages the pair. For longer sequences `precision: 'auto'` prefers a weighted float32 sum when float blending is available. Explicit `'float'` requires `EXT_color_buffer_float` and `EXT_float_blend`. The half-float path uses a running mean for all four channels. It needs half as much accumulator memory. Rounding can still affect changing colors in long sequences, so prefer float32 when capturing hundreds of views. The scene target sets the upper limit on finite input radiance at 65504 per channel.
 
-Exposure, the selected Three tone curve and sRGB encoding are applied once after accumulation. `toneMapping` defaults to the renderer setting. Linear, Reinhard, Cineon, ACES, AgX and Neutral inherit `renderer.toneMappingExposure`. With `NoToneMapping` the default multiplier is 1, matching Three's untonemapped display path. An explicit `exposure` overrides either default and works with every supported curve. Custom tone curves need a separate pipeline.
+Exposure, the selected Three tone curve and sRGB encoding are applied once after accumulation. `toneMapping` defaults to the renderer setting. Linear, Reinhard, Cineon, ACES, AgX and Neutral inherit `renderer.toneMappingExposure`. With `NoToneMapping` the default multiplier is 1, matching Three's untonemapped display path. An explicit `exposure` overrides either default and works with every supported curve. A photo through a `lens` with a [ToneCurve](tone.md) uses that curve, unless `toneMapping` is given. Other custom tone curves need a separate pipeline.
 
 **All exported pixels are 8-bit SDR sRGB.** Internal floating-point rendering preserves highlights above 1 before the final curve. These files contain no HDR metadata or floating-point pixels. The output path does not control HDR displays. For PNG use a transparent clear with black RGB and no scene background if you need alpha. The target should contain premultiplied linear radiance. PNG and tile output convert to straight alpha, JPEG flattens over black.
 
@@ -148,11 +148,9 @@ Pass an `AbortSignal` to cancel. An asynchronous hook or sink must settle before
 
 On success the result includes `width`, `height`, `plan`, frozen `time`, `elapsedMs`, `draws` and `triangles`. The timing includes waits and sink work. Counts use Three renderer statistics, including the photo passes. File results include `encodedBytes`, and `capturePhoto` adds `blob`. Success, cancellation and hook errors all release temporary targets and restore renderer bindings, viewport, scissor, color, clearing, shadow settings and WebGL pixel pack state. Restore application-specific mutations in the hook's own `finally` block.
 
-## Reproducing the checks
+## Measured results
 
-From the source project root, run `node tools/check.mjs --unit photo` for the planner and `node tools/check.mjs --hardware photo` for the Chrome tests. The browser check updates `checks/photo.json` and the four `checks/photo-*.jpg` files. It measures the positions of the cameras passed to the render hook. It also checks decoded PNG pixels, cancellation, a throwing render hook, stream failure, context restoration and frame timing before and after the shutter.
-
-The following figures come from the supplied test scenes in Chrome 158 on AMD Radeon Graphics with ANGLE D3D11. Results depend on the scene, hardware and driver.
+The following figures come from browser test scenes in Chrome 158 on AMD Radeon Graphics with ANGLE D3D11. Results depend on the scene, hardware and driver.
 
 - On a 288 × 162 stripe chart, SSIM against a 256-view reference was 0.529 at one view, 0.827 at four and 0.980 at sixteen.
 - On a 320 × 180 chart with two edges at depths 3 and 9, a radius of 0.24 and 48 views, near focus gave transition widths of 1 and 16 pixels. Far focus gave 15 and 1. The pinhole gave 1 and 1. This test counts red levels from 6 through 251 along each scanline.

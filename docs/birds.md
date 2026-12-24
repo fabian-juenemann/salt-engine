@@ -143,14 +143,10 @@ driver overhead are separate.
 
 ## Verify
 
-```sh
-node --test spec/birds.test.mjs
-node tools/check-birds.mjs
-```
-
-The browser check renders portraits, a banking turn, a glide and a flock.
-It sweeps the projection and frame edge, compiles the standalone material,
-checks visible draw counts, measures five workloads and disposes resources.
+The measurements below come from a browser check that renders portraits, a
+banking turn, a glide and a flock, sweeps the projection and frame edge,
+compiles the standalone material, checks visible draw counts, measures five
+workloads and disposes resources.
 It audits actual WebGL subrange uploads over 60 warmed frames for a perched
 bird and a 128-bird flock using both distance paths. The CPU timing test
 alternates 24 pairs of 24 simulation steps following eight warm-up pairs.
@@ -160,7 +156,7 @@ far and medium shapes across 24 matching poses. The report records mask
 intersection over union and the centroid separation in target pixels.
 It also renders the CPU and instanced versions of the same distant pose
 to check that the vertex shader still follows the reference motion.
-`checks/birds.json` records the device, CPU updates, render submission, GPU
+The report records the device, CPU updates, render submission, GPU
 queries where supported, changed bytes and geometry counts. The timed pass
 renders only the bird group. It includes the clear and buffer updates.
 The sky, branches, scene effects and shadow cache refresh are excluded.

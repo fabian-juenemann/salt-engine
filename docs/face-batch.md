@@ -30,5 +30,3 @@ Both writers grow on demand. `geometry()` and `build(material)` return independe
 An optional `facePalette(material, { green, blue, alpha })` mixes four pigments from one linear RGBA texture. The red weight scales the material and vertex tint. The other weights add the corresponding colours, including the alpha weight. Opacity stays independent. A supplied Three.js Color object stays live for palette animation. Keep weights near a combined value of one for ordinary paint. This changes diffuse colour before lighting. The fourth term does not emit light.
 
 Use a dedicated MeshBasicMaterial, MeshLambertMaterial or MeshStandardMaterial with a `NoColorSpace` map and ordinary UVs. The helper owns that material's WebGL compilation hooks. Keep the map assigned. A [facade atlas](facade.md) supplies a matching data texture, optional authored edges and per-tile UV crops.
-
-Run `node --test spec/face-batch.test.mjs` to inspect atlas bytes, HDR gains and the switch to 32-bit indices.

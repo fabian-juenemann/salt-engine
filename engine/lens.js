@@ -14,6 +14,8 @@ import {createPrepass} from './prepass.js';
 import {createDepthPyramid} from './depth-pyramid.js';
 import {AERIAL_GLSL,hasAerialUniforms} from './aerial.js';
 import {registerCaptureGuard} from './capture-scope.js';
+import {LENS_USES,USES_GLSL,LensVariants,keepShown} from './lens-variants.js';
+import {settling} from './steady-marks.js';
 
 /** Objects on this layer draw after a copy of the scene depth, so soft particles can read it. */
 export const SOFT_LAYER=30;
@@ -31,7 +33,7 @@ void main(){
 const DITHER='if(lensFilm.x>0.)o.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*lensFilm.x;';
 const compose=(output,droplets)=>`
 varying vec2 vUV;
-${VIEW_GLSL}
+${VIEW_GLSL}${USES_GLSL}
 uniform sampler2D beauty,sceneZ;
 uniform vec2 pixel;
 uniform vec4 grade,lens;
@@ -69,7 +71,7 @@ float invZ(float raw){return max(1.e-7,mix(lens.z,lens.w,raw));}
 // First radial coefficient of the inverse lens map. Normalizing by the
 // sensor diagonal keeps circles circular at both portrait and landscape.
 vec2 sourceUV(vec2 uv){
-  if(optics.x==0.)return uv;
+  if(!SALT_LENS_USES(${LENS_USES.distortion})||optics.x==0.)return uv;
   vec2 p=uv*2.-1.;
   float radius2=dot(p*p,optics.yz);
   return .5+.5*p*((1.+optics.x*radius2)/(1.+max(0.,optics.x)));
@@ -89,7 +91,7 @@ vec3 packLight(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}
 // The picture at display size: the EASU image when the canvas is larger.
 vec3 shown(vec2 uv){
   #ifdef UPSCALE
-    if(enlarged>0.)return throughAir(textureLod(lensUpscaled,uv,0.).rgb,uv);
+    if(SALT_LENS_USES(${LENS_USES.upscale})&&enlarged>0.)return throughAir(textureLod(lensUpscaled,uv,0.).rgb,uv);
   #endif
   return exposed(uv);
 }
@@ -99,7 +101,7 @@ vec3 shown(vec2 uv){
 // halved where the cross looks like noise. It runs at display resolution after
 // the temporal resolve, so sharpened detail never returns to the history.
 vec3 sharpen(vec3 c,vec2 uv){
-  vec2 s=enlarged>0.?lensOutPixel:pixel;
+  vec2 s=SALT_LENS_USES(${LENS_USES.upscale})&&enlarged>0.?lensOutPixel:pixel;
   vec3 e=packLight(c),b=packLight(shown(uv-vec2(0.,s.y))),h=packLight(shown(uv+vec2(0.,s.y)));
   vec3 d=packLight(shown(uv-vec2(s.x,0.))),f=packLight(shown(uv+vec2(s.x,0.)));
   float bL=b.g+.5*(b.r+b.b),dL=d.g+.5*(d.r+d.b),eL=e.g+.5*(e.r+e.b),fL=f.g+.5*(f.r+f.b),hL=h.g+.5*(h.r+h.b);
@@ -278,7 +280,7 @@ vec3 halation(vec2 uv){
 // per-frame integer hash, strongest in the mid tones. The dither is
 // interleaved gradient noise (Jimenez 2014) of one output step.
 vec4 lensFinish(vec4 o){
-  if(lensFilm.y>0.){
+  if(SALT_LENS_USES(${LENS_USES.grain})&&lensFilm.y>0.){
     uvec3 v=uvec3(uvec2(gl_FragCoord.xy),uint(lensFilm.w))*1664525u+1013904223u;
     v.x+=v.y*v.z;v.y+=v.z*v.x;v.z+=v.x*v.y;
     v^=v>>16u;
@@ -287,9 +289,9 @@ vec4 lensFinish(vec4 o){
     float l=clamp(dot(o.rgb,vec3(.2126,.7152,.0722)),0.,1.);
     o.rgb=max(o.rgb+n*lensFilm.y*(.3+2.8*l*(1.-l)),0.);
   }
-  if(lensCurtain.y>0.)o.rgb=mix(o.rgb,lensFadeColor,lensCurtain.y);
+  if(SALT_LENS_USES(${LENS_USES.curtain})&&lensCurtain.y>0.)o.rgb=mix(o.rgb,lensFadeColor,lensCurtain.y);
   ${output?'':`if(lensFilm.x>0.)o.rgb+=(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5)*lensFilm.x;`}
-  if(lensCurtain.x>0.)o.rgb*=clamp((min(vUV.y,1.-vUV.y)-lensCurtain.x)/lensCurtain.z+.5,0.,1.);
+  if(SALT_LENS_USES(${LENS_USES.curtain})&&lensCurtain.x>0.)o.rgb*=clamp((min(vUV.y,1.-vUV.y)-lensCurtain.x)/lensCurtain.z+.5,0.,1.);
   return o;
 }
 void main(){
@@ -297,20 +299,20 @@ void main(){
   ${droplets?`vec4 wetLens=saltDroplets(vUV);
   uv=clamp(uv+wetLens.xy,vec2(0.),vec2(1.));`:''}
   vec3 c=shown(uv);
-  if(optics.w>0.)c=sharpen(c,uv);
+  if(SALT_LENS_USES(${LENS_USES.sharpen})&&optics.w>0.)c=sharpen(c,uv);
   float raw=1.;
-  bool lensNeedZ=glass.x>0.||lens.y>0.||lensFog.x>0.||lensWorld>0.;
+  bool lensNeedZ=SALT_LENS_USES(${LENS_USES.blur})&&(glass.x>0.||lens.y>0.)||SALT_LENS_USES(${LENS_USES.fog})&&lensFog.x>0.||SALT_LENS_USES(${LENS_USES.world})&&lensWorld>0.;
   #ifdef OCCLUSION
-  lensNeedZ=lensNeedZ||lensOcclusionMix.x+lensOcclusionMix.y>0.;
+  lensNeedZ=lensNeedZ||SALT_LENS_USES(${LENS_USES.occlusion})&&lensOcclusionMix.x+lensOcclusionMix.y>0.;
   #endif
   #ifdef SKY_AERIAL
   lensNeedZ=true;
   #endif
   if(lensNeedZ)raw=texture2D(sceneZ,SV_CLAMP(sceneZ,uv)).r;
-  if(glass.x>0.||lens.y>0.)c=lensSample(c,raw,uv);
+  if(SALT_LENS_USES(${LENS_USES.blur})&&(glass.x>0.||lens.y>0.))c=lensSample(c,raw,uv);
   #ifdef OCCLUSION
     // Ambient occlusion and contact shadows darken the scene before fog and glow.
-    if(lensOcclusionMix.x+lensOcclusionMix.y>0.&&raw<1.){
+    if(SALT_LENS_USES(${LENS_USES.occlusion})&&lensOcclusionMix.x+lensOcclusionMix.y>0.&&raw<1.){
       vec2 o=mix(vec2(1.),occlusionAt(uv,1./invZ(raw)),lensOcclusionMix);
       float aoVal=o.x*o.y;
       if(lensAoProtect>0.){
@@ -324,20 +326,20 @@ void main(){
     // RGB aerial perspective of the SkyLUT on every opaque surface; the sky itself already holds it.
     if(raw<1.){vec3 ray=worldAt(uv,raw)-eyePos;float span=length(ray);c=saltAerial(c,ray/max(span,1.e-4),span);}
   #endif
-  if(lensFog.x>0.||lensWorld>0.){
+  if(SALT_LENS_USES(${LENS_USES.fog})&&lensFog.x>0.||SALT_LENS_USES(${LENS_USES.world})&&lensWorld>0.){
     vec3 world=worldAt(uv,raw);
-    if(lensWorld>0.)c=worldGrade(c,world);
-    if(lensFog.x>0.)c=heightFog(c,world,raw);
+    if(SALT_LENS_USES(${LENS_USES.world})&&lensWorld>0.)c=worldGrade(c,world);
+    if(SALT_LENS_USES(${LENS_USES.fog})&&lensFog.x>0.)c=heightFog(c,world,raw);
   }
   #ifdef GLOW
-    if(glowGain>0.){
+    if(SALT_LENS_USES(${LENS_USES.glow})&&glowGain>0.){
       // The highlights target is never a subrect (its mips must not see stale texels): plain uv.
       vec3 halo=.38*textureLod(highlights,uv,1.3).rgb+.36*textureLod(highlights,uv,2.9).rgb+.26*textureLod(highlights,uv,4.7).rgb;
       // The highlights hold exposed light (bounded for an 8-bit target); back to scene scale, since c is
       // exposed below. Exposing them twice would square timeExposure.
       c+=halo*(glowGain/(HDR_ENCODE*max(timeExposure,1.e-12)));
     }
-    if(lensFilm.z>0.)c+=halation(uv);
+    if(SALT_LENS_USES(${LENS_USES.halation})&&lensFilm.z>0.)c+=halation(uv);
   #endif
   ${droplets?'c=c*wetLens.z+vec3(wetLens.w);':''}
   c*=vec3(1.+grade.z*.12,1.,1.-grade.z*.12);
@@ -370,7 +372,7 @@ const easu=`
 varying vec2 vUV;
 ${VIEW_GLSL}
 uniform sampler2D beauty;
-uniform vec2 lensEasuScale;
+uniform vec2 lensEasuScale,lensEasuShift;
 vec3 packLight(vec3 c){return c/(1.+max(c.r,max(c.g,c.b)));}
 vec3 tap(ivec2 p,ivec2 last){return packLight(texelFetch(beauty,clamp(p,ivec2(0),last),0).rgb);}
 float luma(vec3 c){return c.g+.5*(c.r+c.b);}
@@ -391,7 +393,8 @@ void lobe(inout vec3 sum,inout float weights,vec2 off,vec2 dir,vec2 len2,float l
 }
 void main(){
   ivec2 last=SV_SIZE(beauty)-1;
-  vec2 pp=gl_FragCoord.xy*lensEasuScale-.5,fp=floor(pp);
+  // Texel i of a shifted view holds the light at i plus the shift.
+  vec2 pp=gl_FragCoord.xy*lensEasuScale-.5-lensEasuShift,fp=floor(pp);
   pp-=fp;
   ivec2 o=ivec2(fp);
   //    b c
@@ -589,6 +592,10 @@ export class LensPass{
       glowGain:u(bloom),knee:u(threshold),enlarged:u(0),optics:u(new Vector4()),
       // Subrect view: active/allocated scale (xy) and active size in texels (zw). Read under SALT_VIEW only.
       saltView:u(new Vector4(1,1,1,1))};
+    /** Shift of this frame in render pixels, for effects that read the depth. Zero unless a still image settles. */
+    this.jitter=new Vector2();
+    /** The StillImage of this pass, or null. It attaches itself. */
+    this.still=null;
     // Active view in texels. Equal to the allocated size unless setSubrect(true) and setView() shrink it.
     this.view=new Vector2(1,1);this._subrect=false;this._aoView={x:1,y:1,kx:1,ky:1};this.prepass=null;this.pyramid=null;this.pyramidActive=false;this.disposed=false;
     this._gl=renderer;
@@ -676,6 +683,14 @@ export class LensPass{
     if(output&&!output.usesSDRShader)this.photoFinal=shader('Salt photo camera',compose(null,droplets),optics,def);
     // setOutput() rebuilds the final pass from these while nothing has patched it yet.
     this._optics=optics;this._pristine=this.final.fragmentShader;
+    // Shader texts of the final pass that the engine wrote, for trimFinal. Droplets bring GLSL of their own.
+    // The defines are a copy, because the materials share def and anyone may write to it.
+    this._known=new Set(output||droplets?[]:[vertex,this._pristine]);this._defines=Object.freeze({...def});
+    // A renderer with another outputBufferType draws canvas passes into a target of its own.
+    this._drawnInto=null;this._redirected=false;
+    // The value of each uniform in the last picture on the canvas, kept from the first trimmed frame on.
+    this._shown=new WeakMap();this._trims=false;
+    if(this.quad._mesh)this.quad._mesh.onBeforeRender=gl=>{this._drawnInto=gl.getRenderTarget()};
     // M2 pipeline (setPipeline), the SkyLUT of the aerial perspective (setSky) and the pass order of the last frame.
     this._pipe=null;this._sky=null;this._guard=null;this._sunWay=new Vector3();
     /** Steps of the last frame while a pipeline is set: sky.update, prepass, pyramid, shadows, vis, sky, main, glow, output. */
@@ -685,14 +700,35 @@ export class LensPass{
     };
     this._draw=(extended=false)=>{
       if(!this._renderer)return;
-      this.quad.material=extended||!this.standardFinal?this.final:this.standardFinal;
-      this.quad.render(this._renderer)
+      const base=!extended&&this.standardFinal||this.final,live=this._renderer.getRenderTarget()===null;
+      this.quad.material=this._variants&&!this.output&&!this._redirected?this._variants.pick(this._renderer,base):base;
+      this._trimmed=this.quad.material!==base;
+      // Three does not upload a uniform with needsUpdate false: the picture keeps the value it showed last. Every full
+      // program needs that value, and one material has several of them, for the canvas and for the targets of photos.
+      let held=null;
+      if(this._trimmed){keepShown(this._shown,base.uniforms);this._trims=true}
+      else if(this._trims){
+        held=[];
+        for(const name in base.uniforms){
+          const uniform=base.uniforms[name];
+          if(uniform?.needsUpdate===false&&this._shown.has(uniform))held.push({uniform,value:uniform.value,shown:this._shown.get(uniform)})
+        }
+      }
+      if(held)for(const {uniform,shown} of held){uniform.value=shown;uniform.needsUpdate=true}
+      // From the first trimmed frame on, full frames count too: a final material set later starts from the last picture.
+      if(live&&!this._trimmed&&this._trims)keepShown(this._shown,base.uniforms,true);
+      try{this.quad.render(this._renderer)}
+      finally{if(held)for(const {uniform,value} of held){uniform.value=value;uniform.needsUpdate=false}}
+      if(live&&this._redirected!==!!this._drawnInto){this._redirected=!!this._drawnInto;this._variants?.clear()}
     };
     const size=renderer.getDrawingBufferSize(new Vector2());
     this.resize(size.x,size.y);
     this.temporal?.motion?._attach(this.temporal);
     this._canvas=renderer.domElement;
-    this._restored=()=>this.cut();
+    this._variants=null;this._trimmed=false;
+    this._lost=()=>{this._variants?.clear();this.still?._lose()};
+    this._restored=()=>{this.cut();this._variants?.clear();this.still?._lose(true)};
+    this._canvas?.addEventListener?.('webglcontextlost',this._lost);
     this._canvas?.addEventListener?.('webglcontextrestored',this._restored)
   }
   get sharpness(){return this._sharpness}
@@ -704,6 +740,22 @@ export class LensPass{
   setSharpen(amount){this.sharpness=amount;return this}
   get dither(){return this._dither}
   set dither(v){this._dither=flag(v,'dither')}
+  /**
+   * Draw the final pass on the canvas with a program that holds only the features in use. The picture is
+   * the same and small GPUs save time. Off by default. Such programs compile in the background and the full
+   * one draws until they are ready, so it needs KHR_parallel_shader_compile. Without it, in photos and with
+   * droplets, a custom output or shader code that the engine did not write, the full program stays.
+   */
+  get trimFinal(){return !!this._variants}
+  set trimFinal(v){
+    if(flag(v,'trimFinal')===!!this._variants)return;
+    if(v)this._variants=new LensVariants(shader('','',{},this._defines),{known:this._known});
+    else{this._variants.dispose();this._variants=null}
+  }
+  /** True when the last frame drew with a trimmed final program. */
+  get trimmed(){return this._trimmed}
+  // An edit that the engine makes to a shader text of its own gives another one. Not for edits by others.
+  _edited(before,after){if(this._known.has(before))this._known.add(after)}
   /** Render-mode amount of ambient occlusion and contact shadows, 0 to 1. Zero skips their passes. */
   get aoFade(){return this._aoFade}
   set aoFade(v){this._aoFade=within(0,1)(v,'ambient occlusion fade')}
@@ -852,6 +904,7 @@ export class LensPass{
     this.photoFinal??=shader('Salt photo camera',compose(null,this.droplets),base,final.defines);
     if(this._subrect)viewDefine(this.photoFinal,true);
     this._aerialInto(this.photoFinal);
+    this._variants?.clear();
     return this
   }
   /** The SkyLUT of the aerial perspective, or null. */
@@ -1066,6 +1119,9 @@ export class LensPass{
   cut(){
     this.history=false;this.lastTime=NaN;this.lastCamera=this.lastScene=null;this._settleSnap=true;
     this.temporal?.reset();this.autoExposure?.reset();this.prepass?.cut();this._pipe?.ssr?.reset();this._pipe?.taau?.reset();
+    this.still?._forget();
+    // Between its frames too: a draw that fails may leave a shift or a buffer behind.
+    if(this.still&&(this.still.count||this.still._armed||this.still.target))this.still.cancel();
     return this
   }
   /**
@@ -1162,7 +1218,7 @@ export class LensPass{
   }
   _easu(){
     if(!this._easuMaterial&&this.enlarges){
-      this._easuMaterial=shader('Salt EASU',easu,{beauty:this.uniforms.beauty,lensEasuScale:u(new Vector2(1,1)),saltView:this.uniforms.saltView},{});
+      this._easuMaterial=shader('Salt EASU',easu,{beauty:this.uniforms.beauty,lensEasuScale:u(new Vector2(1,1)),lensEasuShift:u(new Vector2()),saltView:this.uniforms.saltView},{});
       if(this._subrect)viewDefine(this._easuMaterial,true)
     }
     return this._easuMaterial
@@ -1395,7 +1451,7 @@ export class LensPass{
       scene.background=background;shadows.autoUpdate=auto;shadows.needsUpdate=needs;scene.matrixWorldAutoUpdate=world
     }
   }
-  _upscale(screen,out){
+  _upscale(screen,out,shift){
     let t=this._upscaled;
     if(!t){
       t=this._upscaled=target(this.main.texture.type,false);
@@ -1404,6 +1460,7 @@ export class LensPass{
     if(t.width!==out.x||t.height!==out.y)t.setSize(out.x,out.y);
     const m=this._easu();
     m.uniforms.lensEasuScale.value.set(this.view.x/out.x,this.view.y/out.y);
+    m.uniforms.lensEasuShift.value.set(shift?.x??0,shift?.y??0);
     screen(m,t);
     this.uniforms.lensUpscaled.value=t.texture;
     this.uniforms.lensOutPixel.value.set(1/out.x,1/out.y)
@@ -1463,7 +1520,9 @@ export class LensPass{
     const order=this.passOrder;
     if(pipe)order.length=0;
     const mark=stage.passMark?.(pipe?.sky?'sky':pipe&&pre?'prepass':'scene');
-    let pyramidDone=false;
+    // This picture may be drawn inside a shifted frame of another StillImage, which then goes on as it was.
+    const around=settling.value;settling.value=0;
+    let pyramidDone=false,still=null;
     try{
       // The sky bucket holds only the sky images; the matrix update below belongs to the next pass.
       if(pipe?.sky){this._pipeSky(pipe);stage.passMark?.(pre?'prepass':'scene')}
@@ -1476,7 +1535,8 @@ export class LensPass{
         if(tu.resize(out.x,out.y,m.width,m.height)||jump)tu.reset();
         if(tu.viewWidth!==this.view.x||tu.viewHeight!==this.view.y)tu.setView(this.view.x/m.width,this.view.y/m.height)
       }
-      const shifted=tu?(tu.jitter(c),true):taa?.begin(c,reset),mask=c.layers.mask;
+      still=old===null&&!tu&&!taa&&this.still?._begin(c)?this.still:null;
+      const shifted=tu?(tu.jitter(c),true):still?true:taa?.begin(c,reset),mask=c.layers.mask;
       // Reflections read the previous main image, still in this.main until the sky pass draws.
       const ssrFrame=pipe?.ssr&&!jump&&!this._sized?this._ssrFrame:null;
       if(ssrFrame){ssrFrame.color=this.main.texture;ssrFrame.prevViewProj=this.previous}
@@ -1521,7 +1581,7 @@ export class LensPass{
         // A throw before the main draw (sky pass, a pass mark) must not leave EQUAL depth or a live buffer.
         pre?.endMain();
         if(pipe)pipe.vis?.suspend();
-        c.layers.mask=mask;if(tu)tu.restore(c);else if(shifted)taa.restore(c);scene.matrixWorldAutoUpdate=world;r.autoClearDepth=clearDepth;r.autoClearColor=clearColor;
+        c.layers.mask=mask;if(tu)tu.restore(c);else if(shifted)(still??taa).restore(c);scene.matrixWorldAutoUpdate=world;r.autoClearDepth=clearDepth;r.autoClearColor=clearColor;
         if(pipe)this._unhide(pipe,scene)
       }
       r.autoClear=false;
@@ -1562,13 +1622,14 @@ export class LensPass{
         stage.passMark?.('post')
       }else p.lensOcclusionMix?.value.set(0,0);
       if(this.glint&&(this.bloom>0||p.lensFilm.value.z>0)){screen(this.glint,this.halo);if(pipe)order.push('glow')}
-      if(enlarged&&!tu)this._upscale(screen,stage.output);
+      if(enlarged&&!tu)this._upscale(screen,stage.output,still?this.jitter:null);
       r.autoClear=false;r.setRenderTarget(old,face,mip);
       if(old===null&&!this.output&&r.toneMapping===0&&!this._warnedLinear){
         this._warnedLinear=true;
         console.warn('Salt LensPass: renderer.toneMapping is NoToneMapping without a custom output shader. Leave Stage linear:false so LensPass applies ACES tonemapping once on final output.')
       }
       if(old===null&&this.output?.present)this.output.present(r,this._draw,this.hdr,stage);
+      else if(still)still._draw(screen,stage);
       else this._draw();
       if(pipe)order.push('output');
       if(this._overlays.length&&this.overlaysVisible){
@@ -1582,17 +1643,20 @@ export class LensPass{
     }finally{
       if(r.getRenderTarget()!==old||r.getActiveCubeFace()!==face||r.getActiveMipmapLevel()!==mip)r.setRenderTarget(old,face,mip);
       r.autoClear=auto;r.xr.enabled=xr;
+      settling.value=around;
       stage.passMark?.(mark)
     }
   }
   dispose(){
     if(this.disposed)return;
     this.disposed=true;
+    this._canvas?.removeEventListener?.('webglcontextlost',this._lost);
     this._canvas?.removeEventListener?.('webglcontextrestored',this._restored);
     this._renderer=null;this.cut();
     this.setPipeline(null);this._sky=null;
     for(const o of this._overlays)o.gone=true;
     this._overlays.length=0;
+    this._variants?.dispose();this._variants=null;this.still?.dispose();
     this.standardFinal?.dispose();
     this.photoFinal?.dispose();
     this.temporal?.dispose();this.autoExposure?.dispose();

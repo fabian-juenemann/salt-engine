@@ -41,5 +41,3 @@ Use an indexed triangular `BufferGeometry` with unsigned indices and finite posi
 The signed one-ring displacement is projected onto the input normal and divided by total adjacent edge length. Uniform unit changes preserve this ratio. Tessellation density, boundaries, winding and author-supplied normals affect it. A zero-length normal falls back to local positive Y. This estimate carries no physical thickness or light transport information. Recompute after changing shape or topology. Posed meshes require matching deformation of the broad normal.
 
 Cost grows linearly with triangle count times passes. Temporary typed arrays use about 45 bytes per source vertex. Dispose the geometry with its other GPU attributes. See `examples/scan.js` and `examples/scan-light.js` for an integration with texture charts and moving studio light.
-
-Run `node --test spec/relief.test.mjs` for topology, packing, seam and validation checks.

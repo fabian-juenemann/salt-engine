@@ -39,4 +39,4 @@ Position the vehicle origin at the rear bumper with its local nose pointing alon
 
 ## Work and checks
 
-A merge attempt scans vehicles on its target lane. The temporary entry participates in both safety calculations and stays out of the visible slots. A pending stop scans participating lanes until secured. Test a narrow gap, cancellation, an occupied crossing and a view budget of one in `node --test spec/lane-assist.test.mjs`.
+A merge attempt scans vehicles on its target lane. The temporary entry participates in both safety calculations and stays out of the visible slots. A pending stop scans participating lanes until secured.

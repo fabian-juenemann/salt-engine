@@ -83,5 +83,3 @@ The index uses whole words, selected German and English compounds, adjective end
 Complete answers take priority. If no bike is tagged old, `old bike` can still find bikes with `reason: 'partial'`. An adjective alone cannot satisfy a missing subject. Sound vocabulary is evaluated separately to distinguish environmental recordings from visual effects. Equal scores favor smaller transfers, then key order. All rows share one packed posting table.
 
 For custom packs, supply the English and German names of the object in `tags` and reserve `category` for its wider group. A fish scan might use `category: 'Tiere'`, `tags: ['fish', 'Makrele', 'mackerel']` and its scientific name. This keeps ambiguous words such as `ray` from matching a light when the request is for fish.
-
-Run `node --test spec/asset-search.test.mjs spec/asset-language.test.mjs` for standalone cases. Additional catalog checks run when the corresponding generated packs are present.

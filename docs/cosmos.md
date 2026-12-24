@@ -103,14 +103,9 @@ The full view requests MSAA on suitable desktop configurations.
 `?noaa` disables the request.
 The lab uses no GPU vendor checks.
 
-## Reproduction and provenance
+## Measurements and provenance
 
-`node --test spec/origin.test.mjs spec/cosmos.test.mjs` checks coordinate
-bounds, precision, object lifetime and allocation limits. In the source
-workspace run `node tools/check-cosmos.mjs` for a standalone local build,
-serial Chrome GPU checks and `checks/cosmos.json`. `--quick` runs short
-smoke samples and writes `checks/cosmos-quick.json`. Screenshots are taken
-outside timing windows. The device report distinguishes canvas dimensions,
+The device measurements below distinguish canvas dimensions,
 actual framebuffer pixels, frame intervals, CPU submission time and delayed
 WebGL timer queries. A forced redraw of the same two object-local shadow
 maps provides the comparison for the cached camera move.
@@ -161,7 +156,6 @@ touch viewport at DPR 2 used 624 × 962 internal pixels without MSAA.
 After a pinch and rotation it used 1350 × 476. A physical phone and a
 projector remain untested.
 
-`node tools/check-cosmos.mjs --size` reproduces `checks/cosmos-size.json`.
 Marking six GLSL template initializers as pure increased source size by 144
 bytes. With Three external and esbuild 0.28.2, a consumer of `Starfield`
 alone went from 10,335 to 4,810 bytes (gzip 4,657 to 2,452). `Planet` alone

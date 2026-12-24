@@ -62,5 +62,3 @@ An inactive update takes constant work. Distant ladders skip collision and terra
 On one Node 24 run with 64 static boxes, two near the path, the median of five batches of 25,000 active updates was about 0.0005 ms per call without rendering. Moving any box invalidates the region and requires another scan. Adding Ladder to an existing Swim bundle cost about 1.9 kB gzip with minified ES2022 and external Three.js.
 
 The capsule sweeps cover the full length of each leg against boxes. Terrain callbacks are sampled at intervals of at most 6 cm up to 256 intervals per leg. Use boxes for thin barriers. The path assumes static, upright landings. Moving platforms, hand animation and coordination between multiple people on a ladder belong to the game.
-
-Run `node --test spec/ladder.test.mjs` for both directions, camera continuity at 8 to 240 Hz, irregular timing, obstructions, ownership and recovery.

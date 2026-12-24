@@ -129,14 +129,9 @@ Propagation copies the options per emitter and retains a reference to the positi
 
 Speaker filters and travel delay belong to individual voices. Sharing filters after mixing would alter processing order relative to time-varying delays, and per-voice wiring also preserves each voice's original mixer group along with its volume, music ducking, and reverb send. For many moving vehicles with only a few audible sources, use the smaller [traffic mixer](traffic-sound.md).
 
-## Verification in the source repository
+## Measurements
 
-```sh
-node --test spec/propagation.test.mjs
-node tools/check-propagation.mjs
-```
-
-On December 13, 2026, the browser run rendered real 24 kHz stereo samples in an `OfflineAudioContext` under Headless Chrome 158 on Windows using local test tones and synthetic contacts, saving measurements to `checks/propagation.json`. This does not substitute for hardware listening tests or speech intelligibility measurements.
+On December 13, 2026, the browser run rendered real 24 kHz stereo samples in an `OfflineAudioContext` under Headless Chrome 158 on Windows using local test tones and synthetic contacts. This does not substitute for hardware listening tests or speech intelligibility measurements.
 
 | Measurement | Result |
 | --- | --- |

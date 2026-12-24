@@ -173,21 +173,10 @@ The replay records eleven spheres at 90 fixed steps per second for seven simulat
 
 ### Verified Bugs and Design Decisions
 
-The original findings live in `notes/vibe-engines.md`, section 2, in the source repository. `spec/director.test.mjs` covers both cases.
-
 1. Three keys at 0, 1, and 2 seconds specified vertical FOVs of 60 deg, omitted, and 30 deg. Sampling at 1.5 s, 2 s, and 1.5 s previously returned 60 deg, 30 deg, 30 deg. The updated track inherits the last explicit lens per key and caches each camera's initial FOV for leading unset keys, so the same sequence now deterministically yields **45 deg, 30 deg, 45 deg**.
 2. An exception inside `cue.fire` previously left `running=true`. When an error occurs during an active sequence, `Director` now stops its audio group, clears captions, returns camera control, and rethrows the error. A version counter prevents an old cue from starting further sounds if the cue itself triggered a restart. Tests also cover exceptions in gates, `sample`, and completion callbacks.
 
 Comparing against Threedog raised test questions about world targets and error recovery, though the implementation was written independently. Notes from an optimization review with Gemini 4 Neon led to direct indexed lookup on sorted captions, testing sound boundaries on gates, and auditing audio-clock sync. Its proposed full rewrite of the film controller was declined because it would have changed overlapping-caption handling and guaranteed cue delivery. Actual audio hardware output latency remains outside these measurements.
-
-### Reproduction in the Source Repository
-
-```sh
-node --test spec/director.test.mjs spec/views.test.mjs spec/time.test.mjs
-node tools/check-cine.mjs
-```
-
-The browser run creates a temporary local copy and uses Chrome plus the shared GPU lock. `--quick` shortens execution without overwriting the measurement file; `--quick --cpu` tests the Canvas fallback path. The standard profile may adjust internal resolution. `?native=1` forces fixed pixels up to 1920 x 1200 in GPU tests; `?low=1` lowers geometry, shadows, and anti-aliasing. Verified settings and raw data are stored in `checks/cine.json` in the source repository.
 
 ### Measurement on December 13, 2026
 

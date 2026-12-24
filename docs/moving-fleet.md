@@ -31,5 +31,3 @@ Add markers to a lit scene at identity. For large areas, split into patches and 
 - Both methods own the [Three.js material compilation hooks](https://threejs.org/docs/pages/Material.html). Apply them before first use with WebGLRenderer. They add no per-object update loop. The caller owns the materials and geometries.
 - `coastalWater(light, { sea, deep })` returns an optional shader material for a plane with world-space vertices. Update the supplied Lighting clock separately. It samples animated noise and sky light without a second scene render. Geometry reflections, refraction and underwater views require separate techniques.
 - `createBeacon([x,y,z], { diameter, depth, color, name })` adds a camera-facing additive halo in one draw. Set `material.opacity` explicitly, initially zero. Depth moves the halo toward the camera in world units. Keep this small to avoid lighting through walls. Dispose the returned geometry and material when done.
-
-Run `node --test spec/moving-fleet.test.mjs spec/formula-harbour.test.mjs` to check pivots, shared uniforms, absolute playback, program patches and motion bounds.

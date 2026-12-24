@@ -48,4 +48,4 @@ async function inspect(key) {
 
 ## Checks
 
-Run `node --test spec/asset-preview.test.mjs`. Inspect the first and last shelf rows, keyboard focus, a failed selection and rapid replacements while monitoring the catalog reservation peak. Compare a static view against a spinning one. Only the latter should keep requesting frames.
+Inspect the first and last shelf rows, keyboard focus, a failed selection and rapid replacements while monitoring the catalog reservation peak. Compare a static view against a spinning one. Only the latter should keep requesting frames.

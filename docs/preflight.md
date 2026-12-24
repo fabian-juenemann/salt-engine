@@ -68,7 +68,7 @@ The small measurement reuses the full-size texture with a smaller viewport and s
 
 ## Measurement in Full HD
 
-The [browser test](../checks/preflight.json) uses the same full-screen shader and 618 loop iterations as the [reference measurement](../checks/budget-current-browser.json). In that reference, the first second from the first drawn frame contained 24 additional frames, and the weakest sliding one-second window started 33.3 ms later with 23 frames. That reference defines the workload; fresh control runs are used for the actual comparison.
+The browser test uses the same full-screen shader and 618 loop iterations as the reference measurement. In that reference, the first second from the first drawn frame contained 24 additional frames, and the weakest sliding one-second window started 33.3 ms later with 23 frames. That reference defines the workload; fresh control runs are used for the actual comparison.
 
 Two freshly launched Chrome processes on the same AMD Radeon under Windows each ran one heavy pass with and one without the probe. The first process ran without the probe first; the second ran with the probe first. Each run used a new WebGL context, the same prepared scene, `fps: 0`, `minFps: 30`, and standard adaptive resolution. Because the first context in a process was especially expensive, the table compares the first and second runs across both processes separately. The CSS viewport stayed 1,920 × 1,080 pixels throughout.
 
@@ -107,7 +107,7 @@ The light control scene (103 loop iterations) ran last in both processes. A sing
 
 ### Why measurements run sequentially
 
-An [earlier experiment](../checks/preflight-batch.json) submitted three passes together after a small warmup, making it impossible to cancel them once queued. The current implementation waits for each result in turn and can skip subsequent passes.
+An earlier experiment submitted three passes together after a small warmup, making it impossible to cancel them once queued. The current implementation waits for each result in turn and can skip subsequent passes.
 
 | Call duration | Batched submission | Sequential submissions |
 | --- | ---: | ---: |
@@ -117,11 +117,6 @@ An [earlier experiment](../checks/preflight-batch.json) submitted three passes t
 
 Sequential submissions added lead time under heavy load, while cutting the light scene from three measurements down to one. Because the two experiments ran at different times, GPU load and clock speeds may also have differed between them. `preflight` remains strictly optional; applications with a tight time-to-first-frame budget can call `stage.start()` directly.
 
-## Reproducing measurements
+## Module size
 
-Run these commands in the source repository. The browser check requires Chrome with WebGL2 and the `EXT_disjoint_timer_query_webgl2` extension, using the shared queue across two separate browser sessions. The reference file remains untouched; re-running replaces `checks/preflight.json` with time series, quality metrics, and SHA-256 checksums of the relevant sources. Bundled standalone with Three.js externalized, the module measured 4,001 bytes minified and 1,827 bytes gzipped.
-
-```sh
-node --test spec/preflight.test.mjs spec/budget.test.mjs
-node tools/check-preflight.mjs
-```
+Bundled standalone with Three.js externalised, the module measured 4,001 bytes minified and 1,827 bytes gzipped.

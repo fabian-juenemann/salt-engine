@@ -56,6 +56,46 @@ export function compileForTarget(renderer,root,camera,scene,target){
   }finally{renderer.setRenderTarget(old,face,mip);restore?.()}
 }
 
+// One pixel that needs the same programs as the given target.
+export function pixelFor(target){
+  if(!target?.isWebGLRenderTarget)return null;
+  const pixel=target.clone();
+  // A clone shares a depth texture that its target only borrows, and three would shrink it.
+  pixel.depthTexture=null;
+  pixel.setSize(1,1);
+  return pixel
+}
+
+// Drivers finish a program at its first draw, which can take longer than the link.
+// This draws one object alone, under the lights of its scene, into the pixel of
+// pixelFor. The picture, its counts and the shadow maps stay as they are.
+export function drawForTarget(renderer,object,camera,scene,pixel){
+  if(!renderer.isWebGLRenderer||!pixel?.isWebGLRenderTarget)return;
+  const none=()=>{};
+  const alone=(of,more)=>Object.create(of,Object.fromEntries(Object.entries({
+    visible:true,children:[],onBeforeRender:none,onAfterRender:none,...more
+  }).map(([key,value])=>[key,{value,writable:true}])));
+  // A pass may show the object on a layer that the camera does not have between frames.
+  const parts=[alone(object,{frustumCulled:false,material:object.material,layers:camera.layers})];
+  scene.traverseVisible(o=>{if(o.isLight)parts.push(alone(o))});
+  const old=renderer.getRenderTarget(),face=renderer.getActiveCubeFace(),mip=renderer.getActiveMipmapLevel();
+  const restore=preserveArea(renderer,old,renderer.getContext(),pixel);
+  const shadows=renderer.shadowMap,{autoUpdate,needsUpdate}=shadows;
+  // The frame number goes on. With an old one, three would take the next frame for this one and upload nothing new.
+  const xr=renderer.xr.enabled,clear=renderer.autoClear,{frame,...counts}=renderer.info.render;
+  try{
+    shadows.autoUpdate=shadows.needsUpdate=renderer.xr.enabled=false;
+    renderer.autoClear=true;
+    renderer.setRenderTarget(pixel);
+    renderer.render(alone(scene,{children:parts,background:null,overrideMaterial:null,matrixWorldAutoUpdate:false}),camera)
+  }finally{
+    // The settings first, so that nothing the driver says can leave the shadows or the headset off.
+    Object.assign(shadows,{autoUpdate,needsUpdate});
+    renderer.xr.enabled=xr;renderer.autoClear=clear;Object.assign(renderer.info.render,counts);
+    renderer.setRenderTarget(old,face,mip);restore()
+  }
+}
+
 export function trackForLoss(renderer,owned){
   if(!(renderer instanceof WebGLRenderer)||renderer.getContext().isContextLost()||renderer.xr.isPresenting)return false;
   const token={gl:renderer.getContext(),binding:own(own(renderer,'properties'),'get')};

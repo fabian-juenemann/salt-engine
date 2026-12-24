@@ -42,4 +42,4 @@ A standard [gamepad](https://developer.mozilla.org/en-US/docs/Web/API/Gamepad_AP
 
 ## Cost and checks
 
-`sample(dt)` returns the same object each frame. The absolute throttle is defined only during a lever drag. Read it before the next sample. `clear()` releases held input and pointer capture. Call it when pausing. `dispose()` or aborting the supplied `signal` removes listeners and restores temporary touch styles. No listeners are installed until binding. Verify touch cancellation, focus loss and press edges with `node --test spec/flight-controls.test.mjs`.
+`sample(dt)` returns the same object each frame. The absolute throttle is defined only during a lever drag. Read it before the next sample. `clear()` releases held input and pointer capture. Call it when pausing. `dispose()` or aborting the supplied `signal` removes listeners and restores temporary touch styles. No listeners are installed until binding.

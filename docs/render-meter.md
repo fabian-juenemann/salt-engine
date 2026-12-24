@@ -10,13 +10,6 @@ The button reads the current renderer’s WebGL context once. It shows the drive
 
 **GPU P95 / Bildbudget** uses the existing five-second GPU samples and the Stage target in milliseconds. Custom loops without a target use 33.33 ms for 30 FPS. **Budgetanteil** estimates the percentage of that time used by the scene’s GPU commands at P95. For example, 40 ms at a 33.33 ms target is 120%. A dash means no valid GPU times are available. Timer support alone cannot supply a duration. The separate Windows **Gesamtsystem** panel covers all processes.
 
-In the checkout, one shared script serves the instrumented live lab pages. After changing only the meter, rebuild this script and reload the page.
-
-```sh
-node --input-type=module -e "import {buildMeter} from './tools/lab-js.mjs'; await buildMeter('dist/lab-next')"
-node tools/lab-next.mjs --quay
-```
-
 For private kit exports, start MCP with `--meter` or connect with `meter:true` and call `salt_build` again. Serve the newly returned directory. Keep previous content-addressed builds intact.
 
 ## Stage integration
@@ -87,4 +80,4 @@ Distributions use retained completions up to five seconds old, including the lef
 
 `heapBytes` comes from the optional [browser heap counter](https://developer.mozilla.org/en-US/docs/Web/API/Performance/memory). A shared heap may include other pages or omit workers. Geometry and texture counts, managed pool usage and heap estimates describe different scopes. Avoid adding them into a single RAM or VRAM total.
 
-See [TypeScript declarations](../engine/render-meter.d.ts) and [boundary tests](../spec/render-meter.test.mjs).
+See [TypeScript declarations](../engine/render-meter.d.ts).

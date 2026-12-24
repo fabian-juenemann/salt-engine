@@ -154,3 +154,118 @@ test('A crowded ray may reduce the search radius to zero without losing equal-di
   const args = [camera, 0, 0, 640, 640, 100, { limit: 5 }];
   assert.deepEqual(picker.pick(...args), reference(data, spec, ...args));
 });
+
+test('A rank judges every row in the disc before the limit applies', () => {
+  const data = catalogue(20000, 3), spec = { stride: 3, scale: .02 };
+  const camera = new PerspectiveCamera(52, 16 / 9, .1, 2000);
+  camera.position.z = 900;
+  camera.updateMatrixWorld();
+  const picker = createSkyPicker(data, spec), w = 1280, h = 720;
+  // Some rows are large symbols: they come first, but only inside their outline.
+  const size = index => index % 97 ? 6 : 20 + index % 60;
+  const rank = ({ index, distPx }) => distPx > size(index) ? Infinity : index % 97 ? 1 : 0;
+  let behind = 0;
+  for (const [nx, ny] of [[0, 0], [.1, -.2], [-.3, .15], [.02, .3]]) for (const limit of [1, 6]) {
+    const all = reference(data, spec, camera, nx, ny, w, h, 80, { limit: Infinity });
+    const wanted = all.filter(hit => rank(hit) < Infinity).sort((a, b) => rank(a) - rank(b) || a.distPx - b.distPx).slice(0, limit);
+    const hits = picker.pick(camera, nx, ny, w, h, 80, { limit, rank });
+    assert.deepEqual(hits.map(p => p.index), wanted.map(p => p.index));
+    assert.ok(hits.length && hits.every(hit => hit.rank === rank(hit) && Math.abs(hit.x - data[hit.index * 3] * .02) < 1e-12));
+    behind = Math.max(behind, all.findIndex(hit => hit.index === hits[0].index));
+  }
+  assert.ok(behind > 24, 'a symbol behind ' + behind + ' closer centres');
+  for (const nothing of [NaN, null, undefined, '0', false]) assert.deepEqual(picker.pick(camera, 0, 0, w, h, 80, { rank: () => nothing }), []);
+  assert.deepEqual(picker.pick(camera, 0, 0, w, h, 80, { rank: 1 }), []);
+  // Without a rank the records and their order stay as they were, also in reused ones.
+  assert.ok(!('rank' in picker.pick(camera, 0, 0, w, h, 80)[0]));
+  const out = picker.pick(camera, 0, 0, w, h, 80, { rank }), first = out[0];
+  assert.ok(out.length && out.every(hit => 'rank' in hit), out.length + ' hits');
+  assert.deepEqual(picker.pick(camera, .1, -.2, w, h, 80, { out }), picker.pick(camera, .1, -.2, w, h, 80));
+  assert.ok(out.includes(first) && out.every(hit => !('rank' in hit)), out.length + ' reused hits');
+});
+
+test('A rank function may ask the same picker about another place', () => {
+  const data = catalogue(20000, 3), camera = new PerspectiveCamera(52, 16 / 9, .1, 2000);
+  camera.position.z = 900;
+  camera.updateMatrixWorld();
+  const picker = createSkyPicker(data, { scale: .02 }), w = 1280, h = 720;
+  const plain = ({ index, distPx }) => distPx + index % 7;
+  const wanted = picker.pick(camera, 0, 0, w, h, 80, { limit: 6, rank: plain });
+  const there = picker.pick(camera, .6, -.5, w, h, 40, { rank: plain }), near = picker.pick(camera, .6, -.5, w, h, 40);
+  assert.ok(wanted.length === 6 && there.length && near.length);
+  let calls = 0;
+  const nested = hit => {
+    const { index, distPx, depth, x, y, z } = hit;
+    // One query with a rank of its own and one without.
+    if (calls++ % 50 === 0) {
+      assert.deepEqual(picker.pick(camera, .6, -.5, w, h, 40, { rank: plain }), there);
+      assert.deepEqual(picker.pick(camera, .6, -.5, w, h, 40), near);
+    }
+    assert.deepEqual(hit, { index, distPx, depth, x, y, z });
+    return plain(hit);
+  };
+  assert.deepEqual(picker.pick(camera, 0, 0, w, h, 80, { limit: 6, rank: nested }), wanted);
+  assert.ok(calls > 60);
+});
+
+test('A margin reaches symbols whose centre lies just outside the viewport', () => {
+  const data = catalogue(20000, 3), spec = { stride: 3, scale: .02 }, w = 1280, h = 720;
+  const camera = new PerspectiveCamera(52, w / h, .1, 2000);
+  camera.position.z = 700;
+  camera.updateMatrixWorld();
+  const picker = createSkyPicker(data, spec), rank = ({ distPx }) => distPx <= 12 ? 0 : Infinity;
+  // The same place in a larger window sees everything around the smaller one.
+  const m = 200, wide = camera.clone();
+  wide.setViewOffset(w, h, -m, -m, w + 2 * m, h + 2 * m);
+  let outside = 0;
+  for (const [x, y] of [[1, 100], [1279, 350], [600, 1], [900, 719], [2, 2], [1278, 718], [640, 360]]) for (const margin of [0, 12, 60]) for (const limit of [3, 400]) {
+    const nx = 2 * x / w - 1, ny = 1 - 2 * y / h, W = w + 2 * m, H = h + 2 * m;
+    const across = index => { const p = new Vector3().fromArray(data, 3 * index).multiplyScalar(.02).project(camera); return Math.abs(p.x) <= 1 + 2 * margin / w && Math.abs(p.y) <= 1 + 2 * margin / h; };
+    const all = reference(data, spec, wide, 2 * (x + m) / W - 1, 1 - 2 * (y + m) / H, W, H, 60, { limit: Infinity }).filter(hit => across(hit.index));
+    outside += margin && all.some(hit => { const p = new Vector3(hit.x, hit.y, hit.z).project(camera); return Math.max(Math.abs(p.x), Math.abs(p.y)) > 1; }) ? 1 : 0;
+    assert.deepEqual(picker.pick(camera, nx, ny, w, h, 60, { margin, limit }).map(p => p.index), all.slice(0, limit).map(p => p.index), [x, y, margin, limit].join());
+    const near = all.filter(hit => hit.distPx <= 12).slice(0, limit);
+    assert.deepEqual(picker.pick(camera, nx, ny, w, h, 60, { margin, limit, rank }).map(p => p.index), near.map(p => p.index), 'ranked ' + [x, y, margin, limit].join());
+  }
+  assert.ok(outside > 10, outside + ' views with a centre outside');
+  // A symbol of 12 px, two pixels outside the left edge, under a tap one pixel inside.
+  const one = createSkyPicker(new Int16Array([-642, 0, -10]), { scale: 1 }), flat = new OrthographicCamera(-640, 640, 360, -360, 1, 100);
+  const tap = margin => one.pick(flat, -639 / 640, 0, w, h, 14, { margin, rank }).map(p => Math.round(p.distPx));
+  assert.deepEqual([tap(undefined), tap(0), tap(1), tap(12)], [[], [], [], [3]]);
+  for (const margin of [-1, NaN, Infinity, '12']) assert.deepEqual(tap(margin), []);
+});
+
+const wideView = () => {
+  const camera = new PerspectiveCamera(52, 16 / 9, .1, 2000);
+  camera.position.z = 900;
+  camera.updateMatrixWorld();
+  return camera;
+};
+const plain = ({ index, distPx }) => distPx + index % 7;
+
+test('A nested query may use the output array of the outer one', () => {
+  const data = catalogue(20000, 3), camera = wideView(), w = 1280, h = 720;
+  const picker = createSkyPicker(data, { scale: .02 }), wanted = picker.pick(camera, 0, 0, w, h, 80, { limit: 6, rank: plain });
+  const out = [];
+  let calls = 0;
+  const hits = picker.pick(camera, 0, 0, w, h, 80, { limit: 6, out, rank(hit) {
+    const value = plain(hit);
+    if (calls++ % 9 === 0) assert.ok(picker.pick(camera, .6, -.5, w, h, 40, { out, ...calls % 2 && { rank: plain } }).length);
+    return value;
+  } });
+  assert.equal(hits, out);
+  assert.deepEqual(hits, wanted);
+  // The records of the array are used again.
+  const before = new Set(out);
+  assert.ok(picker.pick(camera, .1, 0, w, h, 80, { limit: 6, out, rank: plain }).every(hit => before.has(hit)));
+});
+
+test('A disposal inside the ranking ends the query with an empty result', () => {
+  const data = catalogue(20000, 3), camera = wideView();
+  for (const last of [1, 2, 40]) {
+    const gone = createSkyPicker(data, { scale: .02 }), kept = [{ index: 1 }];
+    let judged = 0;
+    const result = gone.pick(camera, 0, 0, 1280, 720, 80, { out: kept, rank(hit) { if (++judged === last) gone.dispose(); return plain(hit); } });
+    assert.deepEqual([result === kept, result.length, judged, gone.built], [true, 0, last, false]);
+  }
+});

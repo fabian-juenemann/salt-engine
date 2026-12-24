@@ -1,5 +1,6 @@
 import type {Texture,WebGLRenderer} from 'three';
 import type {AssetPool} from './lifetime.js';
+import type {BlockEncoder} from './block-textures.js';
 export function mipBytes(width:number,height:number):number;
 /** Check once whether the native bitmap decoder honours vertical flipping. */
 export function probeBitmapFlipY():Promise<boolean>;
@@ -10,8 +11,21 @@ export function uploadViaImageBitmap(stage:{renderer:WebGLRenderer;disposed:bool
    allowFlipY?:boolean;
    /** Checked before decoding and before transferring the pixels. */
    cancelled?:()=>boolean;
+   /**
+    * Decode the encoded bytes of each image instead of its element, which keeps the main thread free.
+    * They are read again through the HTTP cache, so a server that forbids storing sends them twice.
+    * A failed read or an image of another size falls back to the element. Beyond that the file behind the
+    * address has to stay the same. A request that nobody waits for any more is cancelled. Defaults to false.
+    */
+   refetch?:boolean;
    /** Interrupt a pending decode and release temporary bitmaps as they arrive. */
    signal?:AbortSignal;
+   /**
+    * Awaited once the pixels are decoded, right before they go to the GPU, so that a large upload can wait
+    * for a quiet moment. The function returns false if this fails or the texture has changed meanwhile.
+    * A stage without own() cannot end this wait when it is disposed. Pass a signal there.
+    */
+   before?:()=>unknown;
  }):Promise<boolean>;
 export interface ImageView {
  width:number;
@@ -25,6 +39,8 @@ export interface ImageView {
  retainSource?:boolean;
  wrapX?:boolean;
  wrapY?:boolean;
+ /** Set to false to keep this view as decoded pixels in a bank with a block encoder. */
+ blocks?:boolean;
  /** Cancel this lease during loading. Call release() after a successful load. */
  signal?:AbortSignal;
 }
@@ -38,6 +54,12 @@ export class ImageBank{
   parallel?:()=>number;
   /** Worker deadline in milliseconds. Defaults to 12000. */
   timeoutMs?:number;
+  /** Give up a download after this many milliseconds without data. The load fails with a TimeoutError and the next
+   * acquire() asks again. Defaults to 0, no limit. */
+  stallMs?:number;
+  /** Turn loaded pictures into blocks where they pass the rule of this encoder. A lease is ready before that, and its
+   * texture changes in place. The caller disposes the encoder. */
+  blocks?:Pick<BlockEncoder,'supports'|'encode'>|null;
   /** Main-thread decoder. Acts as fallback if workers are enabled. */
   decodeImage?:(blob:Blob,width:number,height:number,signal:AbortSignal)=>Promise<ImageBitmap|HTMLCanvasElement>});
  readonly pool:AssetPool;

@@ -38,4 +38,4 @@ const meshData = casing.geometry()
 
 `coachFinish(color,roughness,metalness=0,kind=0)` takes a Three color representation, unit roughness and metalness, and a material kind from 0 to 15. `patch` takes divisions, a point callback returning XYZ with optional ambient visibility, and an optional winding reversal or facing vector. `ellipsoid` takes centre, radii, optional longitude and latitude divisions, then lower and upper latitude. `pivot()` tags subsequent geometry for a rotor. `pivot(true)` tags a fixed carrier and `body()` restores joint zero. Deform in the vertex shader and keep culling padding large enough. A standard material without the normal decode will shade this layout incorrectly.
 
-Both byte budgets exclude indices, construction scratch, textures and instance data. Use `node --test spec/packed-shell.test.mjs spec/quay-cars.test.mjs spec/formula-car.test.mjs` to check seam continuity, angular error, packed IDs and silhouette payload.
+Both byte budgets exclude indices, construction scratch, textures and instance data.

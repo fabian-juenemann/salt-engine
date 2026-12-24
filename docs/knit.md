@@ -17,4 +17,4 @@ export function wool(light) {
 - The optional `knitGLSL` fragment declares `float knitRib(vec2 uv, vec3 worldPosition, inout vec3 normal)` and `float knitSheen(vec3 normal, vec3 view)`. The first returns the albedo multiplier and updates a unit normal. The second returns grazing intensity. Run derivative functions in uniform control flow. Keep the unperturbed normal for shadow bias.
 - Stitches are a surface approximation. They do not change the silhouette or cast separate shadows. For moving fabric combine the material with the [cloth solver](./cloth.md). Avoid degenerate UVs. The example uses the same knit functions with the portrait lighting rig.
 
-See [types](../engine/knit.d.ts) and [composition tests](../spec/ceramics.test.mjs).
+See [types](../engine/knit.d.ts).

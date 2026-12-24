@@ -32,4 +32,4 @@ Use the full, unreflected camera for `fit(out,camera,width,height,rows)`. `flipX
 
 Four corner projections use one reusable matrix. No new render target or pass is created. `pad` is a pair of fractions of full target size. Include your largest distortion. `border` adds two filter pixels by default. Allow additional room for mip filtering. Give the target a dedicated owner, restore shared renderer state after use and invalidate any cached view when the exposed rectangle grows.
 
-Off-axis and non-perspective lenses keep all permitted rows. So does an opening crossing the near plane. A scissor reduces shaded area while vertex cost can remain unchanged. Pair with `sector-culling` for curved background meshes. Test both sides of the doorway, rolling views and maximum sample displacement. Run `node --test spec/aperture.test.mjs spec/portal-scenery.test.mjs`.
+Off-axis and non-perspective lenses keep all permitted rows. So does an opening crossing the near plane. A scissor reduces shaded area while vertex cost can remain unchanged. Pair with `sector-culling` for curved background meshes. Test both sides of the doorway, rolling views and maximum sample displacement.

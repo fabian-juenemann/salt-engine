@@ -52,4 +52,4 @@ Supply trusted GLSL. A motion body may `return false` to cull a particle. On eve
 
 A batch draws one instanced quad per seed. The seed cost is 16 bytes, plus 16 for an optional anchor. Perspective velocity correction and small-width alpha compensation default on. The perspective-camera shader enforces a 1.6 pixel minimum width. Additive overlap can become fill-rate limited. Use fewer particles on smaller devices. The dynamic envelope disables automatic frustum culling, so hide a whole distant batch explicitly.
 
-Run `node --test spec/plume-effects.test.mjs` and inspect a burst with fog disabled and enabled. Check sampled anchors after a rewind. Three describes [instanced buffers](https://threejs.org/docs/pages/InstancedBufferGeometry.html) and [3D texture storage](https://threejs.org/docs/pages/Data3DTexture.html).
+Inspect a burst with fog disabled and enabled. Check sampled anchors after a rewind. Three describes [instanced buffers](https://threejs.org/docs/pages/InstancedBufferGeometry.html) and [3D texture storage](https://threejs.org/docs/pages/Data3DTexture.html).

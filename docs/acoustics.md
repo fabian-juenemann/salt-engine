@@ -56,5 +56,3 @@ Use `setBlocker(id, box)` again after a box moves. Box coordinates are copied. `
 With three mixer probes and three segments per query, at most nine BVH raycasts run per update. Dynamic box checks and triangle reuse can reduce that number. This limits calls, while the work inside each traversal depends on the geometry.
 
 `room.trace(listener, source, { key, indirect: false })` requests only the direct path. Use a stable object for `key` across queries. The default allows detours. The result gives `kind`, `obstruction`, `distance`, `door`, `path`, `segments`, `rays`, `reused` and `limited`. Read `path` for successful clear or door routes. The additional `via` field snapshots the chosen door center as a world-space Vector3 or returns null for every other route. [Soundscape](soundscape.md) uses it to redirect the apparent source to the opening. `room.report()` provides current geometry counts and cumulative query counters.
-
-Run `node --test spec/acoustics.test.mjs` for a synthetic partition with an opening, moving blockers, cache revalidation and comparison against direct Three raycasts.

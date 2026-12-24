@@ -56,4 +56,4 @@ stage.use(({camera,time,dimensions},dt) => {
 
 ## Checks
 
-Run `node --test spec/dive-effects.test.mjs spec/underwater-descent.test.mjs`. Check that the CPU seed buffer version stays constant as coverage changes. Enter and leave water twice, then teleport. History should reset on crossings and cuts should produce no exit splash.
+Check that the CPU seed buffer version stays constant as coverage changes. Enter and leave water twice, then teleport. History should reset on crossings and cuts should produce no exit splash.

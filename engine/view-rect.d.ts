@@ -5,7 +5,7 @@ import type { Material, WebGLRenderTarget } from 'three';
  * (xy: active / allocated size, zw: active size in texels); SV(uv) maps a logical uv onto the
  * active corner, SV_SIZE(sampler) is the active texel size (integer exact, equal to viewSize on
  * the CPU) and SV_CLAMP(sampler, uv) maps like SV and clamps to [0.5 / T, (A - 0.5) / T], so a
- * bilinear tap never reads unwritten texels. Without the define all three are the identity.
+ * bilinear tap never reads unwritten texels. Without the define SV and SV_CLAMP are the identity.
  */
 export const VIEW_GLSL: string;
 /** Active texels of allocated size T at scale k: floor(T * k + 1/2), clamped to [1, T]. Matches SV_SIZE. */

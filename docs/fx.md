@@ -149,7 +149,7 @@ Append `?low` to try the low profile and `?ldr` for the 8-bit path. The default 
 
 ## Example measurements
 
-A lab run used headless Chrome 158 with integrated AMD Radeon graphics and ANGLE D3D11. The touch profile is a smaller emulated viewport on the same GPU. Actual phones can behave differently. Frame intervals include browser scheduling. GPU means come from available timer queries. These are whole-scene measurements. Use the isolated comparisons below when estimating the cost of a single effect. The source workspace stores the runs in `checks/fx.json` and `checks/fx-mobile.json`.
+A lab run used headless Chrome 158 with integrated AMD Radeon graphics and ANGLE D3D11. The touch profile is a smaller emulated viewport on the same GPU. Actual phones can behave differently. Frame intervals include browser scheduling. GPU means come from available timer queries. These are whole-scene measurements. Use the isolated comparisons below when estimating the cost of a single effect.
 
 | Condition | 1080p FPS | 1080p frame p95, ms | 1080p GPU mean, ms | 390 × 660 FPS | 390 × 660 GPU mean, ms |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -169,13 +169,13 @@ One 1080p callback interval reached 50 ms during the camera orbit and another re
 
 Estimated lens target sizes totaled 23.69 MiB in the standard profile and 2.94 MiB in the low profile. Material pool usage was 27.00 and 6.75 MiB. Both profiles fetched 5.94 MiB of source material files. The first eight test frames with additional effects required no new buffer or texture uploads and no shader compilation. Closing each stage returned tracked geometry, texture, program and material-pool counters to zero.
 
-## Verification in the source workspace
+## Verification notes
 
-Run `node --test spec/fx.test.mjs` for deterministic state, slot and ownership checks. With the local lab materials already prepared, `node tools/check-fx.mjs --proof` builds an isolated loopback page and records timing and visual comparisons at a 1920 × 1080 drawing size. It uses a 1920 × 1222 browser viewport to leave room for the controls. Add `--mobile` for a 390 × 844 touch viewport emulated in the same desktop browser. This only tests the layout and low profile on the host GPU.
+The recorded proof runs built an isolated loopback page at a 1920 × 1080 drawing size (with a 1920 × 1222 browser viewport to leave room for controls) and a 390 × 844 touch viewport emulated in the same desktop browser. This only tests the layout and low profile on the host GPU.
 
-The `live` sample uses 180 browser callbacks after 20 warm-up frames, with the original simulation clock. Other profiles advance simulation by 1/30 second per frame for repeatable comparisons while recording actual callback intervals. `combined` and `close` activate the burst, glass, spotlight, focus rack and moving shutter together. The test also checks warm uploads, final resource counts, camera cuts, depth occlusion and independent controls. Resource counts describe objects tracked by the renderer and library. The operating system and GPU driver manage their own caches.
+The `live` sample used 180 browser callbacks after 20 warm-up frames, with the original simulation clock. Other profiles advanced simulation by 1/30 second per frame for repeatable comparisons while recording actual callback intervals. `combined` and `close` activated the burst, glass, spotlight, focus rack and moving shutter together. The checks also verified warm uploads, final resource counts, camera cuts, depth occlusion and independent controls. Resource counts describe objects tracked by the renderer and library. The operating system and GPU driver manage their own caches.
 
-Use `--validate --reduced` or `--validate --ldr` for the accessibility and 8-bit cases. `--fallback` checks the message and absence of material requests without WebGL 2. The following comparisons require GPU timer queries and floating-point color targets.
+Additional profiles covered reduced motion, 8-bit fallback and WebGL-disabled startup. The following comparisons required GPU timer queries and floating-point color targets.
 
 | Option | Comparison |
 | --- | --- |

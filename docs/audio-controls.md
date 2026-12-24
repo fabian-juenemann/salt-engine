@@ -51,4 +51,4 @@ document.body.append(button)
 
 `tonePulse(destination, frequency, start, length, level, type='sine')` creates one native oscillator and gain, with an 8 ms attack and exponential release. Use positive Hz and level, start in audio seconds and length above 8 ms. Both disconnect on end. Reuse a sample for dense effects. Use [BufferTrack](buffer-track.md) for seekable timelines.
 
-No module timer or audio device runs on import. Run `node --test spec/audio-controls.test.mjs` for pacing at 30 to 144 Hz, parameter counts, delayed release, clock scheduling and cleanup.
+No module timer or audio device runs on import.

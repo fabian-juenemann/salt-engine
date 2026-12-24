@@ -44,6 +44,17 @@
     "verify": "Track two points during sideways motion. Their relative positions should change. Halve render height and check apparent size at the same display size. A zero fade must hide field.root."
   },
   {
+    "id": "space-star-catalogue",
+    "title": "Draw millions of catalogue stars at a limited cost",
+    "tags": ["stars", "Sterne", "catalogue", "Gaia", "streaming", "Sternenhimmel", "point cloud"],
+    "modules": ["star-field"],
+    "when": "A star catalogue has more entries than one buffer should hold, or its faint stars flicker and turn into a grey fog. Use a perspective camera and a target with floating point colours.",
+    "do": "Pack the table once with node tools/star-pack.mjs. Load the field, call update after the camera has moved, then prepare before the scene is rendered. Pass the place of the camera as eye in the unit of the file when the camera stays near the origin.",
+    "code": "import { loadStarField } from 'saltkit-webgl/star-field'\nconst stars = await loadStarField('data/stars', { stars: 200000 })\nscene.add(stars.group)\nfunction beforeDraw(renderer, camera, width, height, eye) {\n  stars.update(camera, { width, height, eye, white: 5 })\n  stars.prepare(renderer)\n  return stars.refining\n}",
+    "tradeoff": "Inside a dense cloud the light is only an estimate until the cells of the nearest stars have arrived. There is no dust between the stars and the camera. The head of ten million stars takes about 0.6 MB.",
+    "verify": "Read report() along a flight: stars must stay below the limit and failed at zero. Lower the stars option to a tenth. The picture gets softer, but its overall brightness must stay the same."
+  },
+  {
     "id": "space-galaxy-cost",
     "title": "Reduce the cost of galactic dust while retaining sharp stars",
     "tags": ["galaxy", "Milchstraße", "Staub", "volume", "GPU", "Auflösung"],

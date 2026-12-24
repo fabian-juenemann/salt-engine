@@ -1,6 +1,6 @@
 {
   "name": "saltkit-webgl",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "license": "Apache-2.0",
   "description": "Salt Engine: lightweight, tree-shakeable WebGL2 3D toolkit tuned for integrated GPUs, with headless verification and Code-Mode MCP for AI agents.",
   "type": "module",
@@ -150,6 +150,11 @@
       "import": "./engine/blizzard.js",
       "default": "./engine/blizzard.js"
     },
+    "./block-textures": {
+      "types": "./engine/block-textures.d.ts",
+      "import": "./engine/block-textures.js",
+      "default": "./engine/block-textures.js"
+    },
     "./bokeh-plate": {
       "types": "./engine/bokeh-plate.d.ts",
       "import": "./engine/bokeh-plate.js",
@@ -234,6 +239,16 @@
       "types": "./engine/grab.d.ts",
       "import": "./engine/grab.js",
       "default": "./engine/grab.js"
+    },
+    "./point-spread": {
+      "types": "./engine/point-spread.d.ts",
+      "import": "./engine/point-spread.js",
+      "default": "./engine/point-spread.js"
+    },
+    "./tone": {
+      "types": "./engine/tone.d.ts",
+      "import": "./engine/tone.js",
+      "default": "./engine/tone.js"
     },
     "./type3d": {
       "types": "./engine/type3d.d.ts",
@@ -840,6 +855,11 @@
       "import": "./engine/material-set.js",
       "default": "./engine/material-set.js"
     },
+    "./surface-approach": {
+      "types": "./engine/surface-approach.d.ts",
+      "import": "./engine/surface-approach.js",
+      "default": "./engine/surface-approach.js"
+    },
     "./math": {
       "types": "./engine/math.d.ts",
       "import": "./engine/math.js",
@@ -994,6 +1014,11 @@
       "types": "./engine/plume-effects.d.ts",
       "import": "./engine/plume-effects.js",
       "default": "./engine/plume-effects.js"
+    },
+    "./point-triangles": {
+      "types": "./engine/point-triangles.d.ts",
+      "import": "./engine/point-triangles.js",
+      "default": "./engine/point-triangles.js"
     },
     "./point-visibility": {
       "types": "./engine/point-visibility.d.ts",
@@ -1520,10 +1545,25 @@
       "import": "./engine/sprite-grove.js",
       "default": "./engine/sprite-grove.js"
     },
+    "./star-cells": {
+      "types": "./engine/star-cells.d.ts",
+      "import": "./engine/star-cells.js",
+      "default": "./engine/star-cells.js"
+    },
+    "./star-field": {
+      "types": "./engine/star-field.d.ts",
+      "import": "./engine/star-field.js",
+      "default": "./engine/star-field.js"
+    },
     "./static-surface": {
       "types": "./engine/static-surface.d.ts",
       "import": "./engine/static-surface.js",
       "default": "./engine/static-surface.js"
+    },
+    "./steady-marks": {
+      "types": "./engine/steady-marks.d.ts",
+      "import": "./engine/steady-marks.js",
+      "default": "./engine/steady-marks.js"
     },
     "./stellar": {
       "types": "./engine/stellar.d.ts",
@@ -1589,6 +1629,11 @@
       "types": "./engine/strip-mask.d.ts",
       "import": "./engine/strip-mask.js",
       "default": "./engine/strip-mask.js"
+    },
+    "./still-image": {
+      "types": "./engine/still-image.d.ts",
+      "import": "./engine/still-image.js",
+      "default": "./engine/still-image.js"
     },
     "./stroke": {
       "types": "./engine/stroke.d.ts",
@@ -1898,6 +1943,7 @@
     "./LLMS.md": "./LLMS.md",
     "./llms.txt": "./llms.txt",
     "./tools/salt-client.mjs": "./tools/salt-client.mjs",
+    "./tools/star-pack.mjs": "./tools/star-pack.mjs",
     "./flora": {
       "types": "./engine/flora/index.d.ts",
       "import": "./engine/flora/index.js",
@@ -2078,6 +2124,16 @@
       "import": "./engine/slope-map.js",
       "default": "./engine/slope-map.js"
     },
+    "./foil": {
+      "types": "./engine/foil.d.ts",
+      "import": "./engine/foil.js",
+      "default": "./engine/foil.js"
+    },
+    "./smooth-edges": {
+      "types": "./engine/smooth-edges.d.ts",
+      "import": "./engine/smooth-edges.js",
+      "default": "./engine/smooth-edges.js"
+    },
     "./rig-inspect": {
       "types": "./engine/rig-inspect.d.ts",
       "import": "./engine/rig-inspect.js",
@@ -2203,6 +2259,11 @@
       "import": "./engine/prewarm.js",
       "default": "./engine/prewarm.js"
     },
+    "./recede": {
+      "types": "./engine/recede.d.ts",
+      "import": "./engine/recede.js",
+      "default": "./engine/recede.js"
+    },
     "./pinch": {
       "types": "./engine/pinch.d.ts",
       "import": "./engine/pinch.js",
@@ -2232,6 +2293,21 @@
       "types": "./engine/shader-patch.d.ts",
       "import": "./engine/shader-patch.js",
       "default": "./engine/shader-patch.js"
+    },
+    "./picture-distance": {
+      "types": "./engine/picture-distance.d.ts",
+      "import": "./engine/picture-distance.js",
+      "default": "./engine/picture-distance.js"
+    },
+    "./reference-image": {
+      "types": "./engine/reference-image.d.ts",
+      "import": "./engine/reference-image.js",
+      "default": "./engine/reference-image.js"
+    },
+    "./ab-timing": {
+      "types": "./engine/ab-timing.d.ts",
+      "import": "./engine/ab-timing.js",
+      "default": "./engine/ab-timing.js"
     }
   },
   "sideEffects": false,
@@ -2251,13 +2327,14 @@
     "API.md",
     "NOTICE.txt",
     "tools/salt-client.mjs",
+    "tools/star-pack.mjs",
     "LLMS.md",
     "llms.txt",
     "LICENSE"
   ],
   "scripts": {
     "test": "node --test --test-concurrency=1 tests/*.test.mjs && npm run test:types && npm run check:package",
-    "test:types": "tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext tests/root.types.mts tests/galaxy-volume.types.mts tests/resolved-galaxy.types.mts tests/stellar.types.mts",
+    "test:types": "tsc --noEmit --strict --target ES2022 --module NodeNext --moduleResolution NodeNext tests/root.types.mts tests/galaxy-volume.types.mts tests/resolved-galaxy.types.mts tests/stellar.types.mts tests/star-field.types.mts tests/globe.types.mts tests/light.types.mts tests/foil.types.mts tests/smooth-edges.types.mts tests/surface-approach.types.mts",
     "check:package": "node tools/package.mjs --check && node tools/update-ai-reference.mjs --check && node tools/check-package.mjs --check"
   },
   "devDependencies": {

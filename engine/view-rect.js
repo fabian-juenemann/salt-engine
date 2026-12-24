@@ -4,14 +4,15 @@
 // its logical uv in [0, 1] over that corner: SV(uv) = uv * saltView.xy, where
 // saltView.xy is active size / allocated size. SV_SIZE(s) is the active texel
 // size of a sampler, SV_CLAMP(s, uv) maps like SV and keeps a bilinear tap
-// inside the written texels of s. Without SALT_VIEW the macros are the
-// identity. Changing the view only writes uniforms and viewports: 0
-// allocations, 0 program compiles.
+// inside the written texels of s. Without SALT_VIEW the macros are the identity.
+// Changing the view only writes uniforms and viewports: 0 allocations, 0
+// program compiles.
 //
 // SV_SIZE is integer exact: with A the active main size (saltView.zw) and F
 // the allocated main size, a target of T texels has max(1, floor(T * A / F + 1/2))
 // active texels. viewTarget computes the same value on the CPU, so the shader
-// and the viewport never disagree by a texel on odd views.
+// and the viewport never disagree by a texel on odd views. GPUs have no integer
+// division: a float estimate, at most one off, is corrected with exact products.
 
 /** GLSL prelude. Include guarded, so a shader can contain it more than once. */
 export const VIEW_GLSL = `
@@ -20,8 +21,12 @@ export const VIEW_GLSL = `
 #ifdef SALT_VIEW
 uniform vec4 saltView;
 #define SV(uv) ((uv)*saltView.xy)
-#define SV_FULL ivec2(saltView.zw/saltView.xy+.5)
-#define SV_SIZE(s) max(ivec2(1),(textureSize(s,0)*ivec2(saltView.zw+.5)*2+SV_FULL)/(2*SV_FULL))
+ivec2 saltViewSize(ivec2 size){
+  ivec2 full=ivec2(saltView.zw/saltView.xy+.5),n=ivec2(vec2(size)*saltView.xy+.5);
+  ivec2 rest=2*size*ivec2(saltView.zw+.5)+full-2*full*n;
+  return max(ivec2(1),n+ivec2(greaterThanEqual(rest,2*full))-ivec2(lessThan(rest,ivec2(0))));
+}
+#define SV_SIZE(s) saltViewSize(textureSize(s,0))
 #define SV_CLAMP(s,uv) clamp(SV(uv),.5/vec2(textureSize(s,0)),(vec2(SV_SIZE(s))-.5)/vec2(textureSize(s,0)))
 #else
 #define SV(uv) (uv)

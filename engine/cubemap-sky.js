@@ -16,6 +16,27 @@ import {
 } from 'three';
 
 const DEFAULT_FACES = ['px.webp', 'nx.webp', 'py.webp', 'ny.webp', 'pz.webp', 'nz.webp'];
+const OPTIONS = { premultiplyAlpha: 'none', colorSpaceConversion: 'none' };
+
+// A browser decodes a loaded <img> on the page itself, which then stood still for 86 to 154 ms with 2048 x 2048 texels
+// on a laptop. The same bytes come from its cache and decode on another thread.
+// They come within five seconds or not at all, because the encoder takes one picture after another.
+async function decode(image, signal) {
+  signal.throwIfAborted();
+  const request = new AbortController(), stop = () => request.abort(signal.reason), limit = setTimeout(stop, 5000);
+  signal.addEventListener('abort', stop, { once: true });
+  try {
+    const response = await fetch(image.currentSrc || image.src, { cache: 'force-cache', signal: request.signal,
+      referrerPolicy: image.referrerPolicy || '', credentials: image.crossOrigin === 'use-credentials' ? 'include' : 'same-origin' });
+    if (response.ok) return await createImageBitmap(await response.blob(), OPTIONS);
+    void response.body?.cancel().catch(() => {}); // Nobody reads the page that comes with an error.
+  } catch { /* the loaded picture has to do */ } finally {
+    clearTimeout(limit);
+    signal.removeEventListener('abort', stop);
+  }
+  signal.throwIfAborted();
+  return createImageBitmap(image, OPTIONS);
+}
 
 export function createCubemapSky({
   fallback = null,
@@ -25,7 +46,8 @@ export function createCubemapSky({
   enabled = true,
   renderOrder = -480,
   name = 'Cubemap Sky Rig',
-  onUpgrade = null
+  onUpgrade = null,
+  blocks = null
 } = {}) {
   const root = new Group();
   root.name = name;
@@ -38,6 +60,15 @@ export function createCubemapSky({
   let defaultFrame = null;
   let disposed = false;
   const euler = new Euler(0, 0, 0, 'YXZ');
+  const closing = new AbortController();
+
+  // The sky shows the pictures at once. Later the same texture takes over the blocks, one decoded face at a time.
+  function pack(cube) {
+    const { naturalWidth: width, naturalHeight: height } = cube.image?.[0] ?? {};
+    if (!blocks?.supports({ width, height }) || typeof createImageBitmap !== 'function') return;
+    blocks.encode(cube.image.map(image => () => decode(image, closing.signal)),
+      { width, height, name, into: cube, signal: closing.signal }).catch(() => { /* the pictures stay */ });
+  }
 
   if (enabled && path) {
     const loader = new CubeTextureLoader();
@@ -93,6 +124,7 @@ void main() {
       root.add(cubeMesh);
       if (fallback?.root) fallback.root.visible = false;
       onUpgrade?.(cube);
+      if (!disposed) pack(cube);
     }, undefined, () => { /* keep fallback silently */ });
   }
 
@@ -128,6 +160,7 @@ void main() {
     },
     dispose() {
       disposed = true;
+      closing.abort();
       fallback?.dispose?.();
       cubeGeo?.dispose();
       cubeMat?.dispose();

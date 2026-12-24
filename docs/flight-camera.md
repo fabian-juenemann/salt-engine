@@ -32,4 +32,4 @@ Set `snap = true` after a teleport. If the scene uses [TravelLens](travel-lens.m
 
 ## Cost and checks
 
-The rig reuses its vectors and quaternions. It samples `heightAt` under the outside camera, with one additional lookup if the pose lacks `agl`. It clears the higher of terrain or `seaLevel` by 1.05 m. It does not test buildings between camera and subject. The outside near plane ranges from 0.33 to 1.65 m. The cockpit uses 0.078 m to preserve nearby details. Default `far` is 46,000 m. Vertical `fov` and `cockpitFov` are degrees. Use `node --test spec/flight-camera.test.mjs` to check wraparound, cockpit orientation, paused gestures and ground clearance.
+The rig reuses its vectors and quaternions. It samples `heightAt` under the outside camera, with one additional lookup if the pose lacks `agl`. It clears the higher of terrain or `seaLevel` by 1.05 m. It does not test buildings between camera and subject. The outside near plane ranges from 0.33 to 1.65 m. The cockpit uses 0.078 m to preserve nearby details. Default `far` is 46,000 m. Vertical `fov` and `cockpitFov` are degrees.

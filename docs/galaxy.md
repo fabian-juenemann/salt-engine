@@ -7,6 +7,13 @@ negative X there frames the galactic centre. One radius can represent
 roughly 50,000 light years for camera planning. The arm paths, colours,
 stellar populations and cloud complexes form an artistic model.
 
+The galactic chapter of `examples/voyage.js` shows this model. A separate
+module, `engine/galaxy-warped.js`, draws the Milky Way with a fitted warp and
+with declines and layer heights guided by the literature. Its page,
+[MILKY-WAY.md](../MILKY-WAY.md), lists where it departs from the
+measurements. It draws its resolved stars smaller, for scenes that add
+catalogue stars.
+
 ## A camera approach
 
 Use a perspective camera and a linear HDR target. This example expects a
@@ -15,7 +22,8 @@ for twelve seconds. The stage owns the two disposable resources.
 
 ```js
 import { Vector3 } from 'three'
-import { buildGalaxy, LensPass, Stage } from 'saltkit-webgl'
+import { LensPass, Stage } from 'saltkit-webgl'
+import { buildGalaxy } from 'saltkit-webgl/galaxy'
 
 const stage = new Stage({ canvas: document.querySelector('canvas') })
 const galaxy = stage.own(buildGalaxy({ scene: stage.scene, seed: 173 }))
@@ -128,25 +136,13 @@ shader text or image is bundled.
 
 ## Review
 
-Run `node --test spec/galaxy.test.mjs` for deterministic fields, transforms,
-fades, resource release and interrupted preparation. To compare images
-with and without Lens and time the galaxy layers, run the following
-command from the repository root.
-
-```sh
-node tools/review-galaxy.mjs orbit dive cross sun --both --compare --bench --scale=.5 --lean-scale=.75 --quality=.86
-```
-
-The comparison uses the same camera and ACES tone mapping. Images go to
-`build/test-galaxy-images`, separate from the ephemeral test bundle. The
-GPU timing includes preparation, compositing and points. It excludes
-Lens and all other scene content.
-
 The following medians are from eight disjoint-checked WebGL timer queries
 per view on Chrome 158, AMD Radeon Graphics, ANGLE D3D11. The full view
 integrated into 960 by 540 pixels and the lean view into 720 by 405.
 These are short stationary measurements. A moving scene adds other
-rendering costs and can have different frame times.
+rendering costs and can have different frame times. The GPU timing includes
+preparation, compositing and points, and excludes Lens and all other scene
+content.
 
 | View | 1920 by 1080 | 960 by 540 lean |
 | --- | ---: | ---: |
@@ -162,9 +158,21 @@ wisps are softer. The atlas and number of light sources also differ.
 
 ## Warped disc (`saltkit-webgl/galaxy-warped`)
 
-`buildGalaxy({ scene, lean, seed, warpOnset = 0.60 })` in
-`saltkit-webgl/galaxy-warped` adds the analytical Gaia S-warp shared between JS
-`warpHeight(x, z, onset)` and the GLSL `uWarpOnset` uniform. `DEFAULT_WARP_ONSET`
-is `0.60` (`~9.2 kpc`, outside the solar circle at `0.53`), keeping the inner
-disc and solar neighbourhood flat in agreement with Romero-Gomez et al. (2019)
-and Poggio et al. (2020).
+`buildGalaxy({ scene, lean, seed, warpOnset = 0.60, temporal = false })` in
+`saltkit-webgl/galaxy-warped` combines the six spiral arm segments of Reid et
+al. (2019) (`engine/galactic-structure.js`) with the outer disc warp of Poggio
+et al. (2025, equations 6 and 7 and Table 2, classical Cepheids), including its
+twisting line of nodes and an illustrative positive anticentre corrugation,
+shared between JS `warpHeight(x, z, onset)` and the GLSL `uWarpOnset` uniform.
+`DEFAULT_WARP_ONSET` is `0.60` (`9.20 kpc`, outside the solar circle at
+`0.53`), blending the warp in smoothly to keep the inner disc and solar
+neighbourhood flat. See [MILKY-WAY.md](../MILKY-WAY.md) for the equations,
+departures from the measurements and the deterministic checks in
+`tests/galactic-structure.test.mjs` and `tests/galaxy-warped.test.mjs`.
+
+Setting `temporal: true` enables interleaved marching: moving views march a
+quarter of the integration target per frame (or half where the image is clean)
+and reproject the rest from the previous image, while a view at rest gains
+samples until `galaxy.refining` becomes `false`. Call `galaxy.cut()` on scene
+or camera cuts, and set `galaxy.temporal = false` for exported frames that must
+depend only on the current view.

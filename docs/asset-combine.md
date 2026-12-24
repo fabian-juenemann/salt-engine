@@ -72,5 +72,3 @@ The fixture test also transcoded every one of the three 2048 × 2048 images and 
 
 The tool uses [glTF-Transform mergeDocuments](https://github.com/donmccurdy/glTF-Transform/blob/main/packages/functions/src/document-utils.ts), [unpartition](https://github.com/donmccurdy/glTF-Transform/blob/main/packages/functions/src/unpartition.ts) and [dedup](https://github.com/donmccurdy/glTF-Transform/blob/main/packages/functions/src/dedup.ts) for the graph, single binary buffer and exact resource reuse. Image comparison uses matching MIME, dimensions and bytes. Material and mesh labels are protected during deduplication. Mesh deduplication is skipped when variants could differ. [Meshoptimizer](https://github.com/zeux/meshoptimizer/tree/master/gltf) handles compressed geometry. The tool preserves cooked precision and skips another geometry quantization, filtering or hierarchy-flattening pass. Salt supplies the placement contract, integrity checks, budget accounting and readback verification.
 
-Run `node --test spec/asset-combine.test.mjs` for independent Salt and Three checks. The optional coffee cases require the home pack.
-

@@ -7,6 +7,7 @@ import {
   ACESFilmicToneMapping, AgXToneMapping, NeutralToneMapping
 } from 'three';
 import { compileForTarget } from './context.js';
+import { toneFunction } from './tone.js';
 
 const PNG='image/png', JPEG='image/jpeg';
 const curves={
@@ -210,6 +211,7 @@ void main(){
     gl_FragColor*=weight;
   #endif
 }`;
+const PARS='#include <tonemapping_pars_fragment>';
 const resolve=`
 uniform highp sampler2D pupil;
 #ifdef PHOTO_SUM
@@ -220,7 +222,7 @@ uniform highp sampler2D pair;
 uniform int leftPixel,topPixel;
 uniform float weight;
 #define toneMappingExposure photoExposure
-#include <tonemapping_pars_fragment>
+${PARS}
 void main(){
   // Flip in the final pass so the pack buffer is already in file order.
   ivec2 at=ivec2(leftPixel+int(gl_FragCoord.x),topPixel-int(gl_FragCoord.y));
@@ -244,14 +246,16 @@ void main(){
 // The pass materials stay with their renderer, one set per variant, so a second photo, or a first
 // photo after warmPhoto(), links no program. A set is one or two small programs; at most 48 sets exist.
 const kept=/* @__PURE__ */new WeakMap();
-function photoMaterials(renderer,{samples,precision,toneMapping,type}){
+// lensTone: saltTone() of a ToneCurve on the lens. Only the set of the latest one is kept.
+function photoMaterials(renderer,{samples,precision,toneMapping,type},lensTone=''){
   const sum=samples>2,mean=sum&&precision==='half',pair=samples===2,opaque=type===JPEG;
-  const curve=curves[toneMapping];
+  const curve=lensTone?'saltTone':curves[toneMapping];
   const key=curve+(sum?' sum':'')+(mean?' mean':'')+(pair?' pair':'')+(opaque?' opaque':'');
   let cache=kept.get(renderer);
   if(!cache)kept.set(renderer,cache=new Map());
   let set=cache.get(key);
-  if(set)return set;
+  if(set?.lensTone===lensTone)return set;
+  set?.add?.dispose();set?.tone.dispose();
   const defines={PHOTO_CURVE:curve};
   if(sum)defines.PHOTO_SUM=1;
   if(mean)defines.PHOTO_MEAN=1;
@@ -264,13 +268,18 @@ function photoMaterials(renderer,{samples,precision,toneMapping,type}){
   // Half-float additions can lose even constant values over long sequences.
   // Use a running mean, with one common blend coefficient for RGBA. Float32
   // retains the weighted sum and needs no per-view blend-color update.
-  set={uniforms,mean,
+  set={uniforms,mean,lensTone,
     add:sum?shader('Salt linear integration',accumulate,{transparent:true,
       blendSrc:mean?ConstantAlphaFactor:OneFactor,blendDst:mean?OneMinusConstantAlphaFactor:OneFactor}):null,
-    tone:shader('Salt still',resolve)};
+    tone:shader('Salt still',lensTone?resolve.replace(PARS,()=>PARS+'\n'+lensTone):resolve)};
   cache.set(key,set);
   return set
 }
+// A ToneCurve on the lens is the look of the live picture. A curve named in the options comes first, and without tone
+// mapping in the renderer the live picture has none either. An output set after the curve brings a photo camera
+// without it, so the final pass is asked as well.
+const toneOfLens=(renderer,lens,asked)=>lens&&asked===undefined&&renderer.toneMapping!==NoToneMapping?
+  toneFunction(lens.standardFinal??lens.photoFinal??lens.final)||toneFunction(lens.final):'';
 // One oversized triangle in clip space.
 function triangle(){
   const geometry=new BufferGeometry();
@@ -278,7 +287,7 @@ function triangle(){
   return geometry
 }
 
-function passes(renderer,p,own){
+function passes(renderer,p,own,lensTone){
   const gl=renderer.getContext();
   function target(w,h,type,depthBuffer=false){
     const t=own(new WebGLRenderTarget(w,h,{type,depthBuffer,stencilBuffer:false,
@@ -295,7 +304,7 @@ function passes(renderer,p,own){
   if(pair)pair.type=HalfFloatType;
   const output=target(p.tileWidth,p.tileHeight,UnsignedByteType);
   const geometry=own(triangle());
-  const {uniforms,add,tone,mean}=photoMaterials(renderer,p);
+  const {uniforms,add,tone,mean}=photoMaterials(renderer,p,lensTone);
   uniforms.pupil.value=pupil.texture;uniforms.total.value=total?.texture??null;uniforms.pair.value=pair;
   uniforms.weight.value=1/p.samples;uniforms.photoExposure.value=p.exposure;
   uniforms.leftPixel.value=p.padding;uniforms.topPixel.value=h-1-p.padding;
@@ -603,7 +612,7 @@ async function expose(stage,options,sink,mode){
     if(lost||stage.lost||gl.isContextLost())throw Error('Graphics context lost during photo')
   }
   check();
-  const plan=devicePlan(stage,{...options,lens,overlayLens},mode);
+  const plan=devicePlan(stage,{...options,lens,overlayLens},mode),lensTone=toneOfLens(r,lens,options.toneMapping);
   if(lens&&plan.tiles!==1)throw RangeError('A photo through the lens must fit one tile. Use a smaller size or a larger byte budget.');
   if(overlayLens&&plan.tiles!==1)throw RangeError('A photo with lens overlays must fit one tile. Use a smaller size, a larger byte budget or overlays: false.');
   const aim=photoCamera(r,stage.camera,plan),restore=snapshot(r,scene);
@@ -623,7 +632,7 @@ async function expose(stage,options,sink,mode){
       release=()=>stage.pause(false)
     }
     r.info.autoReset=false;r.info.reset();r.xr.enabled=false;
-    const {pupil,integrate}=passes(r,plan,own),read=readback(gl,plan,check,own);
+    const {pupil,integrate}=passes(r,plan,own,lensTone),read=readback(gl,plan,check,own);
     output=mode==='tiles'?{tile:sink}:own(plan.type===JPEG?jpegOutput(plan):pngOutput(plan,sink,check));
     if(output.start)await output.start();
     for(let i=0;i<plan.tiles;i++){
@@ -715,7 +724,7 @@ export async function warmPhoto(stage,{lens=null,samples=[1,2,16],type=PNG,preci
   const before=r.info.programs?.length??0;
   const materials=new Set();
   for(const n of counts){
-    const set=photoMaterials(r,{samples:n,precision:resolved,toneMapping:tone,type});
+    const set=photoMaterials(r,{samples:n,precision:resolved,toneMapping:tone,type},toneOfLens(r,lens,toneMapping));
     if(set.add)materials.add(set.add);
     materials.add(set.tone)
   }

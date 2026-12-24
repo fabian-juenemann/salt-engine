@@ -93,15 +93,9 @@ A single shared quad (two triangles per creature) with premultiplied alpha combi
 - These counters measure typed-array payload data only; JavaScript objects, driver overhead, shaders, shared lighting, and render targets are not included. The distant path uses the existing `particleBatch` from `engine/particles.js`. The provenance of this layout is documented in `NOTICE.txt`.
 - `life.dispose()` and `distant.dispose()` remove their groups and release their materials, buffers, and textures. Any passed-in lighting and flowers remain owned by the application.
 
-## Measurement and reproduction
+## Measurements
 
-```powershell
-node --test spec/pollinators.test.mjs
-node tools/check-pollinators.mjs
-node tools/check-pollinators.mjs --tune
-```
-
-The local browser run on December 13, 2026 used Headless Chrome 158, ANGLE on Direct3D 11, and AMD Radeon Graphics (device ID 0x15BF). `checks/pollinators.json` stores resolution, camera cases, CPU times, GPU times, and behavior checks. `checks/pollinators-tuning.json` compares the wing mask against a solid-color control quad with identical geometry. `--preview` verifies images and behavior without running new timing benchmarks.
+The local browser run on December 13, 2026 used Headless Chrome 158, ANGLE on Direct3D 11, and AMD Radeon Graphics (device ID 0x15BF), recording resolution, camera cases, CPU times, GPU times, and behaviour checks, and comparing the wing mask against a solid-colour control quad with identical geometry.
 
 For the values below, an orthographic camera draws the distant population into an RGBA8 target without MSAA. Each WebGL2 timer query wraps six draw calls without clearing the target, and the per-call value is the measured time divided by six. After 12 warmup blocks, 48 queries were evaluated per case. These are isolated GPU times; the full scene budget also includes terrain, post-processing, and presentation.
 
@@ -116,5 +110,3 @@ For the values below, an orthographic camera draws the distant population into a
 The daytime case contained 1,000 bees and 1,000 butterflies. Dusk used 800 bees, 600 butterflies, and 600 fireflies. All five cases submit 4,000 triangles in a single draw call with an unchanged instance buffer. The pixel check at 640 × 360 detected 77,037 changed pixels after 0.2 s, and the image at t = 0 and at exactly 64 s was identical.
 
 The 1080p daytime case exceeds 0.1 ms; the solid-color control run already took about 0.18 ms. Individual GPU queries showed outliers up to several milliseconds. In close-up shots rendered directly to the window with MSAA, p95 reached roughly 16 ms; that scene included 14 test flowers totaling 143,472 triangles. Median GPU times for the pair view were 1.44 ms without visitors and 1.79 ms with visitors. These measurements apply to this machine, resolution, and test setup.
-
-The captures `checks/pollinators-bee.jpg`, `checks/pollinators-butterfly.jpg`, `checks/pollinators-pair.jpg`, `checks/pollinators-flight.jpg`, `checks/pollinators-night.jpg`, and `checks/pollinators-cloud.jpg` come directly from the technical test scene.

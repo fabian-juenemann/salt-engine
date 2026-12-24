@@ -45,4 +45,4 @@ Inspect `auto`, `course`, `completed`, `touch`, `last`, `damage`, `failure` and 
 
 ## Cost and checks
 
-Only an advancing pilot runs the 120 Hz physics and guidance. A tour evaluates five terrain probes ahead of the aircraft per update. Keep the height sampler cheap. Guidance cannot guarantee clearance in tight turns or steep terrain. The model is for games. Check approach contacts at your field height and orientation with `node --test spec/flight-pilot.test.mjs`.
+Only an advancing pilot runs the 120 Hz physics and guidance. A tour evaluates five terrain probes ahead of the aircraft per update. Keep the height sampler cheap. Guidance cannot guarantee clearance in tight turns or steep terrain. The model is for games.

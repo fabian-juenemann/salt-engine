@@ -120,6 +120,35 @@ For a display that supports extended output, awaiting the presenter's `ready` pr
 
 Change `focus`, `aperture`, `shutter`, `sharpness`, `distortion`, `exposure`, `reducedMotion` or `bloom` directly. `lens.focusAt(camera, worldPoint)` selects the plane through a target. Focus uses axial distance even off center. With the optional half-size path, footprints up to 1.75 pixels retain full sampling. A smooth transition ends at 3.25 pixels. Depth-aware reconstruction protects edges. Very fine patterns and rapid movement can still differ visibly from full resolution.
 
+Set `lens.trimFinal = true` to save time in the final pass on integrated GPUs. The full program holds every feature behind a branch, so switching one on needs no compile, but such a GPU pays for the size of the program even while the branches are closed. With this option the pass draws with a program that holds only the features in use. The formulas and texture reads of the features in use stay the same. A set of features has to last for 12 frames before its program compiles in the background. The full program draws until then, and in the frame a feature is switched on. Photos and browsers without `KHR_parallel_shader_compile` keep the full program, and so does a program that fails to link. `lens.trimmed` tells whether the last frame used a trimmed one. In one view of a galaxy survey at 1920 x 1080, a trimmed pass with sharpening took 2.32 ms on a Radeon 740M at 800 MHz, 2.49 ms at the 95th percentile.
+
+Only shader code of the engine is trimmed: the final pass as `LensPass` writes it, also with the edits of `LensGlare`, `SoftGlow` and `ShadowToe`. A material that replaces `lens.final` is trimmed as well if it takes over this code, its defines, its uniforms, its blending and all other settings. Everything else keeps the full program: droplets, a custom output, a changed shader, an `onBeforeCompile`, a stencil test, a uniform with `needsUpdate = false` (it stays at the value it has at that moment), or a renderer that draws canvas passes into a buffer of its own.
+
+### A still image at rest
+
+`StillImage` lets a view that stands still settle into the mean of 13 frames, each shifted by a fraction of a pixel. Edges, thin lines and small lights then get the light of the whole pixel. The Stage draws one of these frames per display frame and stops after the last one.
+
+```js
+import { StillImage } from 'saltkit-webgl/still-image';
+
+const still = stage.own(new StillImage(stage));
+await still.prepare(); // while the application loads
+stage.start(dt => {
+  if (!still.count) time += dt; // all frames of one picture show one moment
+  placeCamera();
+  stage.continuous = moving;
+  still.update(!moving);
+});
+```
+
+Pass `true` only while nothing moves, loads or fades. Every `stage.request()`, a cut, another size and a changed camera show the live picture in the same frame, and the next rest starts again. The first frame of a picture has no shift and looks like the live one, so nothing jumps on the way in. Only [steady and even points and lines](steady-marks.md#with-a-still-image) change there, because the mean smooths them.
+
+The mean is taken after glow and tone mapping, in the linear light of the display. It is the mean of the live pictures, so a view does not get brighter or darker while it settles. A mean of the scene light before the glow or before the tone curve makes small stars fainter. A slight sharpening grows with the mean and gives detail on surfaces the strength it has in a live frame. The dither comes last.
+
+One half-float buffer of the size of the canvas exists while the picture settles (`still.bytes`). It is free again after the last frame. Without `EXT_color_buffer_float` or `EXT_color_buffer_half_float` the picture stays live. It also stays live with grain, a curtain, a custom output, temporal antialiasing, or a final material with its own `onBeforeCompile`. Without `KHR_parallel_shader_compile` only `prepare()` compiles, so that a rest never blocks the first input. Pass a material to `prepare(material)` if the application swaps `lens.final`.
+
+`still.take()` draws the finished picture at once for a saved image. It leaves out the Stage step and the tasks of `stage.use()`, so draw one frame before it. Effects of your own that read the depth can use `lens.jitter`, the shift of the frame in render pixels.
+
 The radial map uses squared radius relative to the sensor's half diagonal. It crops positive distortion to keep all samples in range. For picking, pass the displayed normalized device coordinates through `lens.sourceNDC(ndc, reusableVector)` before `raycaster.setFromCamera`. This is a one-coefficient radial approximation. It does not model a specific body camera. Pointer mapping deliberately ignores transient droplets.
 
 The optional droplet layer supplies `glsl` and `uniforms`. Its GLSL function `vec4 saltDroplets(vec2 screenUV)` returns a two-component displacement in UV units, a light multiplier and an additive light value. The dry value is `vec4(0., 0., 1., 0.)`. The gain and additive light apply before grading. The scene meter and history stay clean.
@@ -208,9 +237,7 @@ Metering adds eight bytes of image storage. The optional blur targets are includ
 
 ## Test protocol
 
-Run `node --test spec/lens.test.mjs` and `node tools/check-lens.mjs` from the source project. The browser test renders a native 1920 × 1080 chart with analytic sinusoidal bars, a tilted occluder, moving edges and high-frequency patterns. It reads diagnostic pixels outside the timed loops. An independent paced walk uses two planes, camera roll, a cut and reduced motion. GPU times cover all draws in each test image. `lens.bytes` estimates target storage, excluding driver alignment, the display, scene assets and process memory.
-
-The optional `--quick` run skips timing and screenshot output. `--trial` sweeps maximum history across all eight jitter phases. `--blur`, `--edge`, `--walk`, `--warmup` and `--context` isolate the optical paths, depth rejection, walking controller, shader preparation and WebGL restoration. The full run writes `checks/lens.json` and two chart views in the source project.
+Run `node --test tests/lens-pose.test.mjs tests/still-image.test.mjs` for camera pose reuse and still-image settling checks. The measurements below were recorded from a native 1920 × 1080 browser test chart with analytic sinusoidal bars, a tilted occluder, moving edges and high-frequency patterns, reading diagnostic pixels outside the timed loops, plus an independent paced walk with two planes, camera roll, a cut and reduced motion. GPU times cover all draws in each test image. `lens.bytes` estimates target storage, excluding driver alignment, the display, scene assets and process memory.
 
 ### Reading the results
 
@@ -222,7 +249,7 @@ The optional `--quick` run skips timing and screenshot output. `--trial` sweeps 
 
 ### Results on the development laptop
 
-The 13 December 2026 run used headless Chrome 158, ANGLE on Direct3D 11 and the integrated Radeon 740M. The browser reported AMD device 0x15BF. The drawing buffer and viewport were both 1920 × 1080 with a pixel ratio of 1. Adaptive resolution was off. The source project records the device string, shader source file hashes and measurements in `checks/lens.json`.
+The 13 December 2026 run used headless Chrome 158, ANGLE on Direct3D 11 and the integrated Radeon 740M. The browser reported AMD device 0x15BF. The drawing buffer and viewport were both 1920 × 1080 with a pixel ratio of 1. Adaptive resolution was off.
 
 Both walks used five draws, two surfaces, compact TAA, automatic exposure, .08 distortion, .28 sharpening and .18 shutter. Lens targets occupied an estimated 39.55 MiB. In the paced walk, peak vertical displacement was 25.6 mm and peak roll was 0.016 radians. Both fell to zero in reduced motion mode.
 
@@ -276,7 +303,7 @@ A separate light step from .045 to .72 moved the target from +2.002 to -1.998 EV
 
 ### Moving object tests
 
-Run `node --test spec/velocity.test.mjs` and `node tools/check-velocity.mjs` in the source project. The full report is in `checks/velocity.json`. The comparison sheet in `checks/velocity.png` shows reference images, camera-only TAA and tracked results. The test uses the same laptop and WebGL path as the lens measurements. It runs scenes at 1920 × 1080 except for a 1600 × 900 contour test and a 640 × 360 context restoration test.
+The measurements below used the same laptop and WebGL path as the lens measurements, comparing reference images, camera-only TAA and tracked results at 1920 × 1080 (except for a 1600 × 900 contour test and a 640 × 360 context restoration test).
 
 The figure wears a high-frequency grid in front of a striped wall. One sleeve follows two bones, the visor changes shape and two instanced panels switch buffer positions every frame. The reference averages a 4 × 4 grid of samples at the final pose. Lower RMS is better. The tracked column uses three rigid registrations and three reactive ones. The box column uses a single reactive volume. The single-sample column has no TAA.
 

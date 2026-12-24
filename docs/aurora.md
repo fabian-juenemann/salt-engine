@@ -77,5 +77,4 @@ static reflection probe retains the sky at capture time.
 
 `dispose()` detaches the mesh and releases its geometry, material and texture.
 A repeated call is safe. Seeking a disposed sky throws. See
-`spec/aurora.test.mjs` for deterministic playback and lifetime checks, and
 `examples/portal-fjord.js` for the working pier scene.

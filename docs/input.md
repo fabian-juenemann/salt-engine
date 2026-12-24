@@ -59,5 +59,3 @@ Click or Tab to focus. The canvas receives a tab stop when missing. Existing lab
 When pausing the stage, also pause input and resume both from a native button. Pass `onControl: enabled => { input.pause(!enabled); if (enabled) rig.sync() }` to a director. For fixed-step physics, read edges once per game frame and queue them until a simulation tick consumes them. Call `input.dispose()` yourself when outside a stage.
 
 For on-demand rendering, wake the stage on device events. Keep requesting frames while `!input.paused && (input.active || rig.moving)`. The rig reports true until its yaw, pitch or orbit distance finishes damping. Continue polling a connected gamepad since stick movement has no equivalent DOM event. Call `frame()` on each requested frame. An idle sample scans no action bindings. Drag coordinates still use current canvas bounds to account for layout changes.
-
-Run `node --test spec/input.test.mjs` and `node tools/check-input.mjs`. Chrome tests use desktop and touch emulation with simulated gamepads and pointer lock.

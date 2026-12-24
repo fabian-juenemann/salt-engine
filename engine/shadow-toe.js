@@ -184,8 +184,9 @@ export class ShadowToe {
         prevUniform:mat.uniforms[SHADOW_TOE_UNIFORM]
       });
     }
-    for(const {mat,patched} of this._records){
+    for(const {mat,prevShader,patched} of this._records){
       mat.fragmentShader=patched;
+      lens._edited?.(prevShader,patched);
       mat.uniforms[SHADOW_TOE_UNIFORM]=this.uniform;
       mat.needsUpdate=true;
     }
@@ -219,7 +220,9 @@ export class ShadowToe {
     if(this.disposed)return;
     this.disposed=true;
     for(const r of this._records){
-      r.mat.fragmentShader=unpatch(r.mat.fragmentShader,r);
+      const before=r.mat.fragmentShader;
+      r.mat.fragmentShader=unpatch(before,r);
+      this.lens?._edited?.(before,r.mat.fragmentShader);
       if(r.hadUniform)r.mat.uniforms[SHADOW_TOE_UNIFORM]=r.prevUniform;
       else delete r.mat.uniforms[SHADOW_TOE_UNIFORM];
       r.mat.needsUpdate=true;

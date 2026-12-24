@@ -22,6 +22,7 @@ uniform vec3 uEye;
 uniform vec4 uProfile; // height scale, distortion, bulge luminosity, depth limit
 uniform vec4 uLight;   // opacity, angular radius in px, atlas side, sample budget
 uniform vec4 uTint;    // unresolved light from old (RGB) and young (A) stars
+uniform float uShare;  // share of the steps, 1 for all of them
 float square(float x){return x*x;}
 float ridge(float x){return 1./square(1.+x*x);}
 float warp(vec2 p){
@@ -57,7 +58,15 @@ void main(){
   float mid=clamp(-o.z/safe.z,nearT,farT);
   float hit=clamp((warp(o.xy+d.xy*mid)-o.z)/safe.z,nearT,farT);
   float focus=mix((hit-nearT)/span,.5,edge);
-  float n=floor(mix(10.,uLight.w,smoothstep(8.,128.,uLight.y))*(.69+.31*(1.-smoothstep(.20,.64,abs(d.z))))+.5);
+  float raw=mix(10.,uLight.w,smoothstep(8.,128.,uLight.y))*(.69+.31*(1.-smoothstep(.20,.64,abs(d.z))));
+  float full=floor(raw+.5);
+  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
+  // Between half and all of the steps, some pixels take all and the others half.
+  // While the share rises, each pixel changes once. A rising number of steps would
+  // move the samples of every pixel in every frame, and a dust lane would waver.
+  // A small disc keeps its steps: it covers few pixels.
+  bool whole=grain<2.*uShare-1.;
+  float n=whole?full:max(min(full,13.),.5*raw);
   float inv=1./n;
   // A bulge can make the enclosing box much taller than a thin disc.
   float coreStep=min(.116,2.4*h/uProfile.w);
@@ -69,14 +78,14 @@ void main(){
   // The youngest associations and gas occupy a thinner layer than the
   // evolved population. Scale the amplitude with the inverse thickness
   // to conserve the column integral for a uniform, face-on patch.
-  float thin=1.+min(1.1,9.*h)*clamp((n-8.)*.125,0.,1.);
+  float thin=1.+min(1.1,9.*h)*clamp((full-8.)*.125,0.,1.);
   vec3 youngColour=thin*vec3(.245,.343,.605)*uTint.a;
   vec3 emission=thin*vec3(1.05,.17,.35);
   float dust=2.72*thin;
-  float grain=fract(52.982*fract(dot(gl_FragCoord.xy,vec2(.06711,.005837))));
   // Once individual clusters resolve, the near camera magnifies the
   // sampling grain of the surrounding gas. Reduce the jitter in that view.
-  float jitter=.50+.135*uTint.a*(grain-.5);
+  // With half of the steps it would show as dots at the edge of a dust lane.
+  float jitter=whole?.50+.135*uTint.a*(grain-.5):.50;
   for(int i=0;i<42;i++){
     if(float(i)>=n)break;
     float u=min(1.,float(i+1)*inv);
@@ -168,12 +177,21 @@ function validCluster(c){
     Number.isFinite(c.peak)&&c.peak>0&&c.peak<=1;
 }
 
+// The star shader reads the colour bytes 98 to 157 as members of a cluster.
+const reserved=(x,i)=>i%2===1&&x>97&&x<158;
+function validCatalogue({position,light},count){
+  return position instanceof Int16Array&&light instanceof Uint8Array&&
+    light.length>0&&light.length%2===0&&position.length===1.5*light.length&&light.length<=2*count&&
+    !light.some(reserved);
+}
+
 // Concentrate faint samples near a star-forming region after the general
 // population has been packed. Keep both the draw count and the original
 // random sequence outside the region. No extra vertex attributes are needed.
-function concentrate(clusters,data,size,seed,position,colour,placed){
-  const next=random(seed^0x5d6e93);
-  let slot=0,core=null;
+// Behind a catalogue the groups take free slots instead, and no star moves.
+function concentrate(clusters,data,size,seed,position,colour,placed,known){
+  const next=random(seed^0x5d6e93),end=known?colour.length/2:placed;
+  let slot=known,core=null;
   for(const {centre,radius,count,peak,extension} of clusters){
     for(let i=0;i<count;i++){
       // Sample a compact 3D population, optionally along a short filament.
@@ -189,7 +207,8 @@ function concentrate(clusters,data,size,seed,position,colour,placed){
       // Only reassign dim points within 8% of the disc radius. The cursor
       // visits each existing point at most once, even in a sparse field.
       for(;;slot++){
-        if(slot>=placed)return core;
+        if(slot>=end)return {core,slot};
+        if(known)break;
         if(colour[2*slot]>51)continue;
         const dx=position[3*slot]/32767-centre.x,dy=position[3*slot+1]/32767-centre.y;
         const dz=position[3*slot+2]/32767-centre.z;
@@ -203,16 +222,21 @@ function concentrate(clusters,data,size,seed,position,colour,placed){
       slot++;
     }
   }
-  return core;
+  return {core,slot};
 }
 
-function makePopulation(data,size,count,seed,height,bend,clusters) {
+function makePopulation(data,size,count,seed,height,bend,clusters,catalogue) {
   const next=random(seed);
-  const position=new Int16Array(count*3), colour=new Uint8Array(count*2);
+  // Catalogued stars replace the synthetic population. Nothing invented is
+  // mixed in, except the groups that the caller asks for by name.
+  const known=catalogue ? catalogue.light.length/2 : 0;
+  const slots=known ? Math.min(count,(clusters??[]).reduce((n,c)=>n+c.count,known)) : count;
+  const position=new Int16Array(slots*3), colour=new Uint8Array(slots*2);
   const youngHeight=.57*height/Math.min(2.1,1+9*height);
   const spread=clamp(.14*height,.003,.012);
-  let placed=0,companions=0,cx,cy,cz;
-  for(let i=0;i<count;i++){
+  if(known){position.set(catalogue.position);colour.set(catalogue.light)}
+  let placed=known,companions=0,cx,cy,cz;
+  for(let i=0;i<count&&!known;i++){
     let x,y,j,young,old;
     const grouped=companions>0;
     if(grouped){
@@ -249,7 +273,12 @@ function makePopulation(data,size,count,seed,height,bend,clusters) {
     colour[2*placed+1]=Math.round(255*(hot?.62+.38*next():.38*next()));
     placed++;
   }
-  const core=clusters?.length&&placed?concentrate(clusters,data,size,seed,position,colour,placed):null;
+  let core=null;
+  if(clusters?.length&&placed){
+    const groups=concentrate(clusters,data,size,seed,position,colour,placed,known);
+    core=groups.core;
+    if(known)placed=groups.slot;
+  }
   const g=new BufferGeometry();
   g.setAttribute('position',new BufferAttribute(position,3,true));
   g.setAttribute('aStar',new BufferAttribute(colour,2,true));
@@ -259,7 +288,7 @@ function makePopulation(data,size,count,seed,height,bend,clusters) {
 
 /** A unit disc in XY, with thickness along Z. Position and rotate its root in world space. */
 export function buildStellarDisc({pixels,size,seed=1,height=.03,bend=.04,bulge=.2,
-    tint=[1,.87,.74],count=16000,samples=32,clusters}={}){
+    tint=[1,.87,.74],count=16000,samples=32,clusters,catalogue}={}){
   if(!(pixels instanceof Uint8Array)||!Number.isInteger(size)||size<4||size>4096||pixels.length!==size*size*4)
     throw RangeError('Expected a square RGBA8 stellar atlas');
   if(!Number.isSafeInteger(seed)||!Number.isInteger(count)||count<0||count>250000||
@@ -270,6 +299,8 @@ export function buildStellarDisc({pixels,size,seed=1,height=.03,bend=.04,bulge=.
     if(!Array.isArray(clusters))throw RangeError('Invalid stellar clusters');
     for(const c of clusters)if(!validCluster(c))throw RangeError('Invalid stellar cluster');
   }
+  if(catalogue!==undefined&&!validCatalogue(catalogue??{},count))
+    throw RangeError('Invalid stellar catalogue');
   const root=new Group();
   const map=new DataTexture(pixels,size,size);
   map.minFilter=LinearMipmapLinearFilter;map.magFilter=LinearFilter;
@@ -279,12 +310,12 @@ export function buildStellarDisc({pixels,size,seed=1,height=.03,bend=.04,bulge=.
   const depth=Math.max(bulge>0?.36:0,6.1*height+Math.abs(bend));
   const field=new Float32Array([tint[0],tint[1],tint[2],1]);
   const uniforms={uEye:{value:eye},uDisc:{value:map},uProfile:{value:[height,bend,bulge,depth]},
-    uLight:{value:light},uTint:{value:field}};
+    uLight:{value:light},uTint:{value:field},uShare:{value:1}};
   const volume=new Mesh(new BoxGeometry(2,2,2*depth),new ShaderMaterial({
     name:'Stellar volume',uniforms,vertexShader,fragmentShader,side:BackSide,
     transparent:true,depthWrite:false,blending:CustomBlending,blendSrc:OneFactor,blendDst:OneMinusSrcAlphaFactor
   }));
-  const {geometry,core}=makePopulation(pixels,size,count,seed,height,bend,clusters);
+  const {geometry,core}=makePopulation(pixels,size,count,seed,height,bend,clusters,catalogue);
   const stellar=core?new Float32Array([1,1,1,0]):light;
   const stars=new Points(geometry,new ShaderMaterial({
     name:'Stellar associations',uniforms:{uLight:core?{value:stellar}:uniforms.uLight},
@@ -324,5 +355,10 @@ export function buildStellarDisc({pixels,size,seed=1,height=.03,bend=.04,bulge=.
     closed=true;root.removeFromParent();root.clear();
     map.dispose();volume.geometry.dispose();volume.material.dispose();stars.geometry.dispose();stars.material.dispose();
   }
-  return {root,volume,stars,sample,dispose,atlasBytes:pixels.byteLength,pointBytes:count*8};
+  return {root,volume,stars,sample,dispose,atlasBytes:pixels.byteLength,pointBytes:8*geometry.attributes.position.count,
+    get stepShare(){return uniforms.uShare.value},
+    set stepShare(share){
+      if(!(Number.isFinite(share)&&share>=.5&&share<=1))throw RangeError('Expected a share of the steps from .5 to 1');
+      uniforms.uShare.value=share
+    }};
 }

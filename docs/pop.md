@@ -2,14 +2,7 @@
 
 The source project includes an offline check for objects that suddenly appear, disappear or change detail as the camera moves. It also checks for flashes, missed cuts and lost tracking. The check compares visible color with the previous image in both directions. A flagged region calls for a visual review. It can be a deliberate change in lighting or animation.
 
-Run the deterministic suite from the source project.
-
-```sh
-node --test spec/pop.test.mjs
-node tools/pop-check.mjs
-```
-
-The browser suite writes `checks/pop.json` and `checks/pop.png`. The latter shows the previous and current images followed by a residual heat map. The region with the greatest total residual has an outline. The two previews have a display gamma adjustment for readability. All measurements use the original bytes. The browser test takes over the local GPU test slot for its run.
+The browser suite compares previous and current images and produces a residual heat map where the region with the greatest total residual has an outline. The two previews have a display gamma adjustment for readability. All measurements use the original bytes. The browser test takes over the local GPU test slot for its run.
 
 Each scene records a SHA-256 digest of the ordered frame digests. Each frame digest covers the reduced RGBA image with opaque alpha. The suite rebuilds the scene with injected faults and repeats the run. Both the color digest and the event frame numbers must match. Drivers and browser versions can differ in rasterization, so the exact equality test uses the same device and session.
 
@@ -17,12 +10,7 @@ Each scene records a SHA-256 digest of the ordered frame digests. Each frame dig
 
 Place consecutive, equally sized PNG, JPEG or WebP screenshots in one directory. Number them in playback order. The reader sorts names numerically, so frame 2 precedes frame 10. Supply each cut as the zero-based index of the first frame of the new shot. With `--cuts 24,80`, the tool skips the comparisons from 23 to 24 and from 79 to 80. It checks the following pairs normally.
 
-```sh
-node tools/pop-check.mjs --images checks/camera --fps 60 --cuts 24,80 --save
-node tools/pop-check.mjs --images checks/camera --mask checks/hud.png --json --strict
-```
-
-The image reader uses the project's development dependency `sharp`. It reduces image width to 320 pixels by default, preserving the aspect ratio. Pass `--width 640` for small objects. The mask is stretched to the analysis dimensions. Values above 127 exclude pixels such as a score display or a fixed cursor. The reader ignores image alpha. `--save` writes `checks/pop-images.json` and `--trace` includes every comparison. The report hashes the optional binary mask and ordered analysis pixels with SHA-256. `--strict` sets a failing exit status on any detected event, lost tracking or a run with no comparisons.
+The image reader uses the project's development dependency `sharp`. It reduces image width to 320 pixels by default, preserving the aspect ratio. Pass `--width 640` for small objects. The mask is stretched to the analysis dimensions. Values above 127 exclude pixels such as a score display or a fixed cursor. The reader ignores image alpha. `--save` writes the image report and `--trace` includes every comparison. The report hashes the optional binary mask and ordered analysis pixels with SHA-256. `--strict` sets a failing exit status on any detected event, lost tracking or a run with no comparisons.
 
 The screenshot path estimates a single integer translation. It samples edges, caps each matching error at 48 and accepts a shift only if it reduces the average error by over 10%. A local color search handles smaller movement. Use `--max-pan 0` for a locked camera. Use the depth path for rotation, strong parallax or changing focal length.
 
@@ -32,14 +20,12 @@ The browser adapter reads a WebGL 2 color target with a conventional depth textu
 
 At 1920 × 1080 with a 320 × 180 analysis grid and six samples per axis, each output pixel covers a 6 × 6 block. The adapter records two actual colors per block in RGB565. At an edge it selects the center surface and the surface with the greatest depth difference. A second depth fits into the unused alpha bytes. This lets a railing and a wall behind it follow separate paths. The most different color from the center is kept separately to retain thin trim between surfaces. The four RGBA8 attachments require a total of 921,600 bytes of readback per frame, one ninth of a full 1080p RGBA8 color image.
 
-The following source-project module expects a renderer, scene and camera supplied by the caller. The `pose` callback advances the application, sets the camera and applies any changes in visibility. It may await resources. Gate their arrival on an explicit frame number to reproduce streaming problems.
+The following example expects a renderer, scene, camera, `PopCapture` and `replay` supplied by the caller. The `pose` callback advances the application, sets the camera and applies any changes in visibility. It may await resources. Gate their arrival on an explicit frame number to reproduce streaming problems.
 
 ```js
 import { DepthTexture, WebGLRenderTarget } from 'three'
-import { PopCapture } from '../tools/pop-capture.mjs'
-import { replay } from '../tools/pop.mjs'
 
-export async function inspectRun(renderer, scene, camera, pose) {
+export async function inspectRun(renderer, scene, camera, pose, { PopCapture, replay }) {
   const width = 320, height = 180
   const source = new WebGLRenderTarget(1920, 1080, {
     depthTexture: new DepthTexture(1920, 1080)
@@ -67,7 +53,7 @@ export async function inspectRun(renderer, scene, camera, pose) {
 }
 ```
 
-When checking any already recorded frames, import `PopCheck` from `tools/pop.mjs`, construct it with `{ width, height }`, then call `push(frame)` in order. Each frame needs tightly packed top-down `rgba` bytes. A nonzero byte in the optional per-pixel `mask` ignores that sample. Camera frames also carry a `Float32Array` named `depth` with values in [0, 1] and a column-major `viewProjection` matrix. Use the same input mode across each shot. A frame may supply `cut: true` and a `label`.
+When checking any already recorded frames, construct `PopCheck` with `{ width, height }`, then call `push(frame)` in order. Each frame needs tightly packed top-down `rgba` bytes. A nonzero byte in the optional per-pixel `mask` ignores that sample. Camera frames also carry a `Float32Array` named `depth` with values in [0, 1] and a column-major `viewProjection` matrix. Use the same input mode across each shot. A frame may supply `cut: true` and a `label`.
 
 The first push returns null. Subsequent pushes return a comparison or a cut marker. The reader copies the input and retains the latest frame. Its `heat` array is valid until the next push. `report({ trace: true })` includes all comparisons, while `report()` keeps only events, cuts, tracking losses and aggregate metrics. `reset()` clears the run. The higher-level `replay` helper advances the clock by frame number. Its optional `onFrame` callback receives `{ frame, time, dt, cut, step, rgba, heat }`.
 
@@ -93,7 +79,7 @@ Use the same settings, image dimensions, asset schedule and camera path when com
 
 ## Recorded run
 
-The integrated Radeon 740M WebGL 2 run in `checks/pop.json` covers 802 frames in ten sequences. After three marked cuts, the tool compared 789 pairs. All 13 injected changes were detected at their expected frames. Of the 776 other comparisons, one deliberate 180 degree turn without a cut marker lost tracking. The remaining 775 produced no alarms. The separate repeat of the 65-frame fault sequence produced identical frame digests and the same six events. The contact sheet in `checks/pop.png` shows selected pairs with display gamma and their measured residuals.
+The integrated Radeon 740M WebGL 2 run covers 802 frames in ten sequences. After three marked cuts, the tool compared 789 pairs. All 13 injected changes were detected at their expected frames. Of the 776 other comparisons, one deliberate 180 degree turn without a cut marker lost tracking. The remaining 775 produced no alarms. The separate repeat of the 65-frame fault sequence produced identical frame digests and the same six events. The contact sheet shows selected pairs with display gamma and their measured residuals.
 
 | Sequence | Result |
 | --- | --- |
@@ -105,7 +91,7 @@ The integrated Radeon 740M WebGL 2 run in `checks/pop.json` covers 802 frames in
 | InstanceField | Abrupt switch detected at frame 21. The same switch spread across 22 transition frames stayed below the alarm limit |
 | StreamWorld | Without a proxy, 12 uncovered frames and an event at frame 12. With a proxy and 21 transition frames, zero uncovered frames and no event |
 
-In the first gallery run, a ceiling light clipped at the top edge triggered alarms at frames 39 and 106. Limiting the secondary color test to complete footprints removed both. A separate regression in `spec/pop.test.mjs` exercises all four borders, a real color change on the main surface and a mixed pixel on a stationary border.
+In the first gallery run, a ceiling light clipped at the top edge triggered alarms at frames 39 and 106. Limiting the secondary color test to complete footprints removed both. A separate regression exercises all four borders, a real color change on the main surface and a mixed pixel on a stationary border.
 
 ### Measurement cost
 

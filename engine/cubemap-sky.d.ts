@@ -1,4 +1,5 @@
 import type { Camera, CubeTexture, Group, Quaternion } from 'three';
+import type { BlockEncoder } from './block-textures.js';
 
 export interface SkyFallback {
   root: Group;
@@ -16,6 +17,8 @@ export interface CubemapSkyOptions {
   renderOrder?: number;
   name?: string;
   onUpgrade?: ((cube: CubeTexture) => void) | null;
+  /** Turn the faces into blocks after they are shown, if they pass the rule of this encoder. */
+  blocks?: Pick<BlockEncoder, 'supports' | 'encode'> | null;
 }
 
 export interface CubemapSky {
